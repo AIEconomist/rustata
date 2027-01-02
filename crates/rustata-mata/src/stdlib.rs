@@ -6397,6 +6397,20 @@ fn next_utf8_unit(bytes: &[u8]) -> (usize, Option<char>) {
     (1, None)
 }
 
+/// The next character for the functions that count characters or columns. Black-box Stata 19.5: the
+/// bytes of a character that breaks off (`E4 B8` of `E4 B8 AD`) are one, any other wrong byte is one.
+fn next_character(bytes: &[u8]) -> (usize, Option<char>) {
+    match next_utf8_unit(bytes) {
+        (_, None) => {
+            let start = &bytes[..bytes.len().min(4)];
+            let broken = std::str::from_utf8(start).err();
+            let len = broken.map_or(1, |e| e.error_len().unwrap_or(start.len()));
+            (len, None)
+        }
+        found => found,
+    }
+}
+
 /// Display-column width of one Unicode scalar or invalid UTF-8 byte in StataNow/SE 19.5
 /// (`udstrlen()`, `udsubstr()`, `sprintf("%uds")`), verified by exhaustive BMP + upper-plane sweep.
 #[inline]
@@ -6411,7 +6425,7 @@ fn count_utf8_units(bytes: &[u8]) -> usize {
     let mut n = 0usize;
     let mut i = 0usize;
     while i < bytes.len() {
-        let (len, _) = next_utf8_unit(&bytes[i..]);
+        let (len, _) = next_character(&bytes[i..]);
         i += len;
         n += 1;
     }
@@ -6423,11 +6437,25 @@ pub(crate) fn display_columns(text: &str) -> usize {
     count_display_cols(text.as_bytes())
 }
 
-fn count_display_cols(bytes: &[u8]) -> usize {
+/// `udsubstr(text, from, columns)`.
+pub fn display_substr(text: &[u8], from: f64, columns: Option<f64>) -> MataResult<Vec<u8>> {
+    let columns = columns.map_or(MataReal::MISSING, MataReal::new);
+    let part = substr_one(
+        text,
+        MataReal::new(from),
+        columns,
+        SubstrMode::UnicodeDisplay,
+    )?;
+    Ok(part.as_bytes().to_vec())
+}
+
+/// `udstrlen(text)`.
+#[must_use]
+pub fn count_display_cols(bytes: &[u8]) -> usize {
     let mut cols = 0usize;
     let mut i = 0usize;
     while i < bytes.len() {
-        let (len, ch) = next_utf8_unit(&bytes[i..]);
+        let (len, ch) = next_character(&bytes[i..]);
         i += len;
         cols += stata_display_width(ch);
     }
@@ -6471,7 +6499,7 @@ fn substr_one(bytes: &[u8], b: MataReal, l: MataReal, mode: SubstrMode) -> MataR
                     byte_to = i;
                     break;
                 }
-                let (len, _) = next_utf8_unit(&bytes[i..]);
+                let (len, _) = next_character(&bytes[i..]);
                 i += len;
                 idx += 1;
             }
@@ -6508,7 +6536,7 @@ fn substr_one(bytes: &[u8], b: MataReal, l: MataReal, mode: SubstrMode) -> MataR
             let mut i = 0usize;
             let mut idx = 0usize;
             while i < bytes.len() && idx < start_idx {
-                let (len, _) = next_utf8_unit(&bytes[i..]);
+                let (len, _) = next_character(&bytes[i..]);
                 i += len;
                 idx += 1;
             }
@@ -6516,7 +6544,7 @@ fn substr_one(bytes: &[u8], b: MataReal, l: MataReal, mode: SubstrMode) -> MataR
             let mut byte_to = byte_from;
             let mut cols = 0usize;
             while i < bytes.len() {
-                let (len, ch) = next_utf8_unit(&bytes[i..]);
+                let (len, ch) = next_character(&bytes[i..]);
                 let w = stata_display_width(ch);
                 if let Some(limit) = max_cols
                     && cols.saturating_add(w) > limit

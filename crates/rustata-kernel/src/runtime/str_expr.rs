@@ -617,8 +617,10 @@ pub(crate) fn is_string(expr: &Expr, session: &StataSession) -> bool {
             "cond" => args.get(1).is_some_and(|arg| is_string(arg, session)),
             "substr" | "trim" | "strtrim" | "ltrim" | "strltrim" | "rtrim" | "strrtrim"
             | "itrim" | "stritrim" | "word" | "lower" | "upper" | "strlower" | "strupper"
-            | "proper" | "strproper" | "usubstr" | "subinstr" | "string" | "strofreal"
-            | "regexs" | "ustrregexs" | "regexr" | "ustrregexrf" | "ustrregexra" => true,
+            | "proper" | "strproper" | "usubstr" | "udsubstr" | "subinstr" | "string"
+            | "strofreal" | "regexs" | "ustrregexs" | "regexr" | "ustrregexrf" | "ustrregexra" => {
+                true
+            }
             name => Made::named(name, args.len()).is_some(),
         },
         _ => false,

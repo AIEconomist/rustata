@@ -29,10 +29,10 @@ use crate::estimation::result::{
 };
 use crate::runtime::ado_loader::{
     OpenBrackets, OptionToken, ParsedCatFvOp, VarlistRules, base_mark_selection, bind_command_line,
-    check_brackets, check_expression, expand_numlist, expand_varlist, expand_varlist_tagged,
-    is_non_cat_fv_op, lagged_factor, parse_cat_fv_op, quoted_end, requote_string_option,
-    resolve_var_abbrev, scan_syntax_options, split_top_hash_pieces, split_top_level_words,
-    strip_enclosing_quotes, typed_number,
+    check_brackets, check_expression, cut_token, expand_numlist, expand_varlist,
+    expand_varlist_tagged, is_non_cat_fv_op, lagged_factor, parse_cat_fv_op, quoted_end,
+    requote_string_option, resolve_var_abbrev, scan_syntax_options, split_top_hash_pieces,
+    split_top_level_words, strip_enclosing_quotes, typed_number,
 };
 use crate::runtime::expr::{eval_expr, eval_inline_expr, eval_scalar_expr, parse_expr};
 use crate::runtime::expr_ext::{
@@ -3366,75 +3366,26 @@ fn exec_on_colon_parse(session: &mut StataSession, rest: &str) -> Result<(), Ses
 // _getfilename
 // ---------------------------------------------------------------------------------------------
 
-/// Strip one outer layer of Stata compound quotes (`"..."'`) or double quotes (`"..."`) when
-/// the entire trimmed string is a single quoted literal; returns `None` if unclosed or followed
-/// by extra text.
-fn parse_single_stata_arg(input: &str) -> Result<Option<String>, SessionError> {
-    let trimmed = input.trim();
-    if trimmed.is_empty() {
-        return Ok(None);
-    }
-    let bytes = trimmed.as_bytes();
-    if bytes.starts_with(b"`\"") {
-        let mut depth = 1usize;
-        let mut i = 2usize;
-        while i + 1 < bytes.len() {
-            if bytes[i..].starts_with(b"`\"") {
-                depth += 1;
-                i += 2;
-                continue;
-            }
-            if bytes[i..].starts_with(b"\"'") {
-                depth -= 1;
-                if depth == 0 {
-                    let inner = &trimmed[2..i];
-                    if trimmed[i + 2..].trim().is_empty() {
-                        return Ok(Some(inner.to_string()));
-                    }
-                    return Err(SessionError::syntax("invalid syntax"));
-                }
-                i += 2;
-                continue;
-            }
-            i += 1;
-        }
-        return Err(SessionError::syntax("unclosed compound quote"));
-    }
-    if bytes[0] == b'"' {
-        let Some(end) = trimmed[1..].find('"') else {
-            return Err(SessionError::syntax("unclosed quote"));
-        };
-        let inner = &trimmed[1..1 + end];
-        if trimmed[2 + end..].trim().is_empty() {
-            return Ok(Some(inner.to_string()));
-        }
-        return Err(SessionError::syntax("invalid syntax"));
-    }
-    if trimmed.contains(|c: char| c.is_whitespace() || c == ',') {
-        return Err(SessionError::syntax("invalid syntax"));
-    }
-    Ok(Some(trimmed.to_string()))
-}
-
-/// `_getfilename <filename>`: return the basename (after the last `/` or `\`) in `r(filename)`.
-/// Empty input or `""` succeeds with an empty `r()`; a trailing separator (`a/b/`, `/`) or extra
-/// tokens/options returns `r(198)` (black-box verified against Stata 19.5).
+/// `_getfilename name`: the name without its folder in `r(filename)`. Black-box Stata 19.5: the one
+/// argument is cut at `/`, `\` and `:` as by `gettoken`, and the last piece is the result. A piece in
+/// quotes of its own is never cut, so the folder stays in `` `""a/b.tex""' ``. Nothing behind the last
+/// separator, or a second argument, is r(198); no name at all gives no result.
 fn exec_getfilename(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
     session.r_returns_mut().clear();
-    let Some(path) = parse_single_stata_arg(rest)? else {
-        return Ok(());
-    };
-    if path.trim().is_empty() {
-        return Ok(());
+    let (path, after) = cut_token(rest.trim(), " ")?;
+    if !after.trim().is_empty() {
+        return Err(SessionError::syntax("invalid syntax"));
     }
-    let basename = match path.rfind(['/', '\\']) {
-        Some(idx) => &path[idx + 1..],
-        None => path.as_str(),
-    };
-    if basename.is_empty() {
+    let (mut name, mut left) = (String::new(), path.as_str());
+    while !left.is_empty() {
+        (name, left) = cut_token(left, r"/\:")?;
+    }
+    if matches!(name.as_str(), "/" | r"\" | ":") {
         return Err(SessionError::runtime(198, "invalid filename"));
     }
-    session.r_returns_mut().set_macro("filename", basename);
+    if !name.is_empty() {
+        session.r_returns_mut().set_macro("filename", name);
+    }
     Ok(())
 }
 

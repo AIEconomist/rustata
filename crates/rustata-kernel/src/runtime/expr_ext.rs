@@ -158,6 +158,10 @@ pub fn eval_ext_function(
         // Names a matrix for `el()` and the like, see `resolve_matrix_arg()`.
         "__stata_r" => return Ok(sysmiss()),
         "autocode" => return fn_autocode(vals),
+        "udstrlen" => return fn_udstrlen(vals),
+        "udsubstr" => return fn_udsubstr(vals),
+        // The old name of `strmatch()`.
+        "match" => return crate::expr::eval_strmatch(name, vals),
         "hypergeometricp" => return fn_hypergeometric(name, vals, false),
         "hypergeometric" => return fn_hypergeometric(name, vals, true),
         _ => {}
@@ -1160,6 +1164,25 @@ fn fn_ustrlen(vals: &[StataValue]) -> Result<StataValue, SessionError> {
     check_arity("ustrlen", vals, 1, 1)?;
     let s = lossy(str_arg(&vals[0])?);
     Ok(num_value(s.chars().count() as f64))
+}
+
+/// `udstrlen(s)`: the columns that `s` takes on the screen.
+fn fn_udstrlen(vals: &[StataValue]) -> Result<StataValue, SessionError> {
+    check_arity("udstrlen", vals, 1, 1)?;
+    let columns = rustata_mata::stdlib::count_display_cols(str_arg(&vals[0])?);
+    Ok(num_value(columns as f64))
+}
+
+/// `udsubstr(s, from, columns)`: the characters from number `from` on that fit into the columns.
+fn fn_udsubstr(vals: &[StataValue]) -> Result<StataValue, SessionError> {
+    check_arity("udsubstr", vals, 3, 3)?;
+    let s = str_arg(&vals[0])?;
+    let (from, columns) = (vals[1].as_num()?.finite(), vals[2].as_num()?.finite());
+    let part = from.map(|from| rustata_mata::stdlib::display_substr(s, from, columns));
+    let part = part
+        .transpose()
+        .map_err(|_| SessionError::runtime(909, "no room for the text"))?;
+    Ok(str_value(part.unwrap_or_default()))
 }
 
 /// `fmtwidth(s)`: the columns a value under the format `s` takes, missing if `s` is no format.

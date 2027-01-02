@@ -20,6 +20,7 @@ mod crater_m3b_parity;
 mod data_commands;
 mod data_glue_fn_parity;
 mod dataset_dta;
+mod display_columns_and_file_names;
 mod egen_cut;
 mod egen_random_draws;
 mod elementary_functions;

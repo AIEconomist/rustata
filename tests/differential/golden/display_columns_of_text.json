@@ -1,0 +1,1543 @@
+{
+  "schema_version": 1,
+  "case_id": "display_columns_of_text",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {},
+    "matrices": {},
+    "sample": null,
+    "dataset": {
+      "dataset_label": null,
+      "n_obs": 16,
+      "variables": [
+        {
+          "name": "t",
+          "storage_type": {
+            "kind": "str",
+            "width": 40
+          },
+          "label": null,
+          "display_format": "%40s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "abc"
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": "漢字"
+            },
+            {
+              "kind": "str",
+              "value": "a漢b字c"
+            },
+            {
+              "kind": "str",
+              "value": "éx"
+            },
+            {
+              "kind": "str",
+              "value": "a\tb\u0001"
+            },
+            {
+              "kind": "str",
+              "value": "x😀y"
+            },
+            {
+              "kind": "str",
+              "value": "a​­b"
+            },
+            {
+              "kind": "str",
+              "value": "ｱＡ"
+            },
+            {
+              "kind": "str",
+              "value": "각±"
+            },
+            {
+              "kind": "str",
+              "value": "﻿a　"
+            },
+            {
+              "kind": "str",
+              "value": "กิ"
+            },
+            {
+              "kind": "str_bytes",
+              "value": [
+                97,
+                255,
+                98
+              ]
+            },
+            {
+              "kind": "str_bytes",
+              "value": [
+                97,
+                230,
+                188,
+                98,
+                229
+              ]
+            },
+            {
+              "kind": "str_bytes",
+              "value": [
+                192,
+                128,
+                97,
+                128
+              ]
+            },
+            {
+              "kind": "str_bytes",
+              "value": [
+                237,
+                160,
+                128,
+                97
+              ]
+            }
+          ]
+        },
+        {
+          "name": "columns",
+          "storage_type": {
+            "kind": "float"
+          },
+          "label": null,
+          "display_format": "%9.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 3.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 4.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 7.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 3.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 5.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 4.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 4.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 4.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 3.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 5.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 4.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 3.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 4.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 4.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 4.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "fits",
+          "storage_type": {
+            "kind": "float"
+          },
+          "label": null,
+          "display_format": "%9.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "three",
+          "storage_type": {
+            "kind": "float"
+          },
+          "label": null,
+          "display_format": "%9.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 4.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 4.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 4.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 4.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 4.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 4.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 4.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 4.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 4.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 4.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 4.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 4.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 4.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 4.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 4.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 4.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "shown",
+          "storage_type": {
+            "kind": "float"
+          },
+          "label": null,
+          "display_format": "%9.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 6.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 8.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 14.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 6.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 10.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 8.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 8.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 8.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 6.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 10.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 8.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 6.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 8.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 8.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 8.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "parts",
+          "storage_type": {
+            "kind": "str",
+            "width": 217
+          },
+          "label": null,
+          "display_format": "%217s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "|a|ab|abc|ab||abc||c|c|c|c||c|||||||||a|ab|abc|ab||abc||b|bc|bc|bc||bc||c|c|c|c||c|||||||||a|ab|abc|ab||abc||c|c|c|c||c||||||||"
+            },
+            {
+              "kind": "str",
+              "value": "||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||"
+            },
+            {
+              "kind": "str",
+              "value": "|||||||||字|字|字||字||||||||||漢|漢|漢||漢字|||字|字|字||字|||||||||||||||||漢|漢|漢||漢字|||字|字|字||字||||||||"
+            },
+            {
+              "kind": "str",
+              "value": "|b|b|b字|b||b字c||c|c|c|c||c|||||||||a|a|a漢|a||a漢b字c|||漢|漢b|漢||漢b字c||b|b|b字|b||b字c|||||||||a|a|a漢|a||a漢b字c||c|c|c|c||c||||||||"
+            },
+            {
+              "kind": "str",
+              "value": "|e|é|éx|é||éx||x|x|x|x||x|||||||||e|é|éx|é||éx||́|́x|́x|́x||́x||x|x|x|x||x|||||||||e|é|éx|é||éx||x|x|x|x||x||||||||"
+            },
+            {
+              "kind": "str",
+              "value": "|b|b\u0001|b\u0001|b\u0001||b\u0001||||||||||||||||a|a\t|a\tb|a\t||a\tb\u0001||\t|\tb|\tb\u0001|\tb||\tb\u0001||b|b\u0001|b\u0001|b\u0001||b\u0001|||||||||a|a\t|a\tb|a\t||a\tb\u0001|||||||||||||||"
+            },
+            {
+              "kind": "str",
+              "value": "|x|x|x😀|x||x😀y||y|y|y|y||y|||||||||x|x|x😀|x||x😀y|||😀|😀y|😀||😀y||y|y|y|y||y|||||||||x|x|x😀|x||x😀y||y|y|y|y||y||||||||"
+            },
+            {
+              "kind": "str",
+              "value": "|​|​­|​­b|​­||​­b||b|b|b|b||b|||||||||a|a​|a​­|a​||a​­b||​|​­|​­b|​­||​­b||­|­b|­b|­b||­b|||||||||a|a​|a​­|a​||a​­b||b|b|b|b||b||||||||"
+            },
+            {
+              "kind": "str",
+              "value": "|||||||||Ａ|Ａ|Ａ||Ａ||||||||||ｱ|ｱ|ｱ||ｱＡ|||Ａ|Ａ|Ａ||Ａ|||||||||||||||||ｱ|ｱ|ｱ||ｱＡ|||Ａ|Ａ|Ａ||Ａ||||||||"
+            },
+            {
+              "kind": "str",
+              "value": "||||||||±|±|±|±||±||||||||||각|각±|각||각±||±|±|±|±||±|||||||||||||||||각|각±|각||각±||±|±|±|±||±||||||||"
+            },
+            {
+              "kind": "str",
+              "value": "||﻿|﻿a|﻿||﻿a　|||　|　|　||　||||||||||﻿|﻿a|﻿||﻿a　||a|a|a　|a||a　|||　|　|　||　||||||||||﻿|﻿a|﻿||﻿a　|||　|　|　||　||||||||"
+            },
+            {
+              "kind": "str",
+              "value": "|ก|กิ|กิ|กิ||กิ||||||||||||||||ก|กิ|กิ|กิ||กิ||ิ|ิ|ิ|ิ||ิ||||||||||||||||ก|กิ|กิ|กิ||กิ|||||||||||||||"
+            },
+            {
+              "kind": "str_bytes",
+              "value": [
+                124,
+                97,
+                124,
+                97,
+                255,
+                124,
+                97,
+                255,
+                98,
+                124,
+                97,
+                255,
+                124,
+                124,
+                97,
+                255,
+                98,
+                124,
+                124,
+                98,
+                124,
+                98,
+                124,
+                98,
+                124,
+                98,
+                124,
+                124,
+                98,
+                124,
+                124,
+                124,
+                124,
+                124,
+                124,
+                124,
+                124,
+                124,
+                97,
+                124,
+                97,
+                255,
+                124,
+                97,
+                255,
+                98,
+                124,
+                97,
+                255,
+                124,
+                124,
+                97,
+                255,
+                98,
+                124,
+                124,
+                255,
+                124,
+                255,
+                98,
+                124,
+                255,
+                98,
+                124,
+                255,
+                98,
+                124,
+                124,
+                255,
+                98,
+                124,
+                124,
+                98,
+                124,
+                98,
+                124,
+                98,
+                124,
+                98,
+                124,
+                124,
+                98,
+                124,
+                124,
+                124,
+                124,
+                124,
+                124,
+                124,
+                124,
+                124,
+                97,
+                124,
+                97,
+                255,
+                124,
+                97,
+                255,
+                98,
+                124,
+                97,
+                255,
+                124,
+                124,
+                97,
+                255,
+                98,
+                124,
+                124,
+                98,
+                124,
+                98,
+                124,
+                98,
+                124,
+                98,
+                124,
+                124,
+                98,
+                124,
+                124,
+                124,
+                124,
+                124,
+                124,
+                124,
+                124
+              ]
+            },
+            {
+              "kind": "str_bytes",
+              "value": [
+                124,
+                230,
+                188,
+                124,
+                230,
+                188,
+                98,
+                124,
+                230,
+                188,
+                98,
+                229,
+                124,
+                230,
+                188,
+                98,
+                124,
+                124,
+                230,
+                188,
+                98,
+                229,
+                124,
+                124,
+                229,
+                124,
+                229,
+                124,
+                229,
+                124,
+                229,
+                124,
+                124,
+                229,
+                124,
+                124,
+                124,
+                124,
+                124,
+                124,
+                124,
+                124,
+                124,
+                97,
+                124,
+                97,
+                230,
+                188,
+                124,
+                97,
+                230,
+                188,
+                98,
+                124,
+                97,
+                230,
+                188,
+                124,
+                124,
+                97,
+                230,
+                188,
+                98,
+                229,
+                124,
+                124,
+                230,
+                188,
+                124,
+                230,
+                188,
+                98,
+                124,
+                230,
+                188,
+                98,
+                229,
+                124,
+                230,
+                188,
+                98,
+                124,
+                124,
+                230,
+                188,
+                98,
+                229,
+                124,
+                124,
+                98,
+                124,
+                98,
+                229,
+                124,
+                98,
+                229,
+                124,
+                98,
+                229,
+                124,
+                124,
+                98,
+                229,
+                124,
+                124,
+                124,
+                124,
+                124,
+                124,
+                124,
+                124,
+                124,
+                97,
+                124,
+                97,
+                230,
+                188,
+                124,
+                97,
+                230,
+                188,
+                98,
+                124,
+                97,
+                230,
+                188,
+                124,
+                124,
+                97,
+                230,
+                188,
+                98,
+                229,
+                124,
+                124,
+                229,
+                124,
+                229,
+                124,
+                229,
+                124,
+                229,
+                124,
+                124,
+                229,
+                124,
+                124,
+                124,
+                124,
+                124,
+                124,
+                124,
+                124
+              ]
+            },
+            {
+              "kind": "str_bytes",
+              "value": [
+                124,
+                128,
+                124,
+                128,
+                97,
+                124,
+                128,
+                97,
+                128,
+                124,
+                128,
+                97,
+                124,
+                124,
+                128,
+                97,
+                128,
+                124,
+                124,
+                128,
+                124,
+                128,
+                124,
+                128,
+                124,
+                128,
+                124,
+                124,
+                128,
+                124,
+                124,
+                124,
+                124,
+                124,
+                124,
+                124,
+                124,
+                124,
+                192,
+                124,
+                192,
+                128,
+                124,
+                192,
+                128,
+                97,
+                124,
+                192,
+                128,
+                124,
+                124,
+                192,
+                128,
+                97,
+                128,
+                124,
+                124,
+                128,
+                124,
+                128,
+                97,
+                124,
+                128,
+                97,
+                128,
+                124,
+                128,
+                97,
+                124,
+                124,
+                128,
+                97,
+                128,
+                124,
+                124,
+                97,
+                124,
+                97,
+                128,
+                124,
+                97,
+                128,
+                124,
+                97,
+                128,
+                124,
+                124,
+                97,
+                128,
+                124,
+                124,
+                124,
+                124,
+                124,
+                124,
+                124,
+                124,
+                124,
+                192,
+                124,
+                192,
+                128,
+                124,
+                192,
+                128,
+                97,
+                124,
+                192,
+                128,
+                124,
+                124,
+                192,
+                128,
+                97,
+                128,
+                124,
+                124,
+                128,
+                124,
+                128,
+                124,
+                128,
+                124,
+                128,
+                124,
+                124,
+                128,
+                124,
+                124,
+                124,
+                124,
+                124,
+                124,
+                124,
+                124
+              ]
+            },
+            {
+              "kind": "str_bytes",
+              "value": [
+                124,
+                160,
+                124,
+                160,
+                128,
+                124,
+                160,
+                128,
+                97,
+                124,
+                160,
+                128,
+                124,
+                124,
+                160,
+                128,
+                97,
+                124,
+                124,
+                97,
+                124,
+                97,
+                124,
+                97,
+                124,
+                97,
+                124,
+                124,
+                97,
+                124,
+                124,
+                124,
+                124,
+                124,
+                124,
+                124,
+                124,
+                124,
+                237,
+                124,
+                237,
+                160,
+                124,
+                237,
+                160,
+                128,
+                124,
+                237,
+                160,
+                124,
+                124,
+                237,
+                160,
+                128,
+                97,
+                124,
+                124,
+                160,
+                124,
+                160,
+                128,
+                124,
+                160,
+                128,
+                97,
+                124,
+                160,
+                128,
+                124,
+                124,
+                160,
+                128,
+                97,
+                124,
+                124,
+                128,
+                124,
+                128,
+                97,
+                124,
+                128,
+                97,
+                124,
+                128,
+                97,
+                124,
+                124,
+                128,
+                97,
+                124,
+                124,
+                124,
+                124,
+                124,
+                124,
+                124,
+                124,
+                124,
+                237,
+                124,
+                237,
+                160,
+                124,
+                237,
+                160,
+                128,
+                124,
+                237,
+                160,
+                124,
+                124,
+                237,
+                160,
+                128,
+                97,
+                124,
+                124,
+                97,
+                124,
+                97,
+                124,
+                97,
+                124,
+                97,
+                124,
+                124,
+                97,
+                124,
+                124,
+                124,
+                124,
+                124,
+                124,
+                124,
+                124
+              ]
+            }
+          ]
+        },
+        {
+          "name": "from_end",
+          "storage_type": {
+            "kind": "str",
+            "width": 4
+          },
+          "label": null,
+          "display_format": "%9s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "c"
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": "漢b"
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": ""
+            }
+          ]
+        },
+        {
+          "name": "in_mata",
+          "storage_type": {
+            "kind": "float"
+          },
+          "label": null,
+          "display_format": "%9.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 303.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 204.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 507.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 303.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 505.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 304.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 404.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 204.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 203.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 305.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 304.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 303.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 404.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 404.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 404.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "cut_in_mata",
+          "storage_type": {
+            "kind": "str",
+            "width": 40
+          },
+          "label": null,
+          "display_format": "%40s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "bc|bc"
+            },
+            {
+              "kind": "str",
+              "value": "|"
+            },
+            {
+              "kind": "str",
+              "value": "字|字"
+            },
+            {
+              "kind": "str",
+              "value": "漢|漢b"
+            },
+            {
+              "kind": "str",
+              "value": "́x|́x"
+            },
+            {
+              "kind": "str",
+              "value": "\tb|\tb"
+            },
+            {
+              "kind": "str",
+              "value": "😀|😀y"
+            },
+            {
+              "kind": "str",
+              "value": "​­|​­"
+            },
+            {
+              "kind": "str",
+              "value": "Ａ|Ａ"
+            },
+            {
+              "kind": "str",
+              "value": "±|±"
+            },
+            {
+              "kind": "str",
+              "value": "a|a　"
+            },
+            {
+              "kind": "str",
+              "value": "ิ|ิ"
+            },
+            {
+              "kind": "str_bytes",
+              "value": [
+                255,
+                98,
+                124,
+                255,
+                98
+              ]
+            },
+            {
+              "kind": "str_bytes",
+              "value": [
+                230,
+                188,
+                98,
+                124,
+                230,
+                188,
+                98
+              ]
+            },
+            {
+              "kind": "str_bytes",
+              "value": [
+                128,
+                97,
+                124,
+                128,
+                97
+              ]
+            },
+            {
+              "kind": "str_bytes",
+              "value": [
+                160,
+                128,
+                124,
+                160,
+                128
+              ]
+            }
+          ]
+        }
+      ],
+      "value_labels": {},
+      "characteristics": [],
+      "sort_keys": [],
+      "unordered_tie_keys": null
+    },
+    "stdout": "Number of observations (_N) was 0, now 16.\n(16 missing values generated)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(16 missing values generated)\n(16 missing values generated)\n(14 missing values generated)\n(16 missing values generated)\n(16 missing values generated)\n",
+    "output_files": {},
+    "completed": true
+  }
+}

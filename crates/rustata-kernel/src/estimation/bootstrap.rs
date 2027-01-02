@@ -2167,14 +2167,14 @@ const ROW_FUNCTIONS: &str = "abbrev abs acos acosh asin asinh atan atan2 atanh a
     day daysinmonth det diag0cnt dofC dofc dofm dofq dofw dofy dow doy el exp F Fden float floor \
     fprob Ftail halfyear hh index inlist inrange int invchi2 invchi2tail invF invFtail invlogit \
     invnchi2 invnchi2tail invnorm invnormal invt invttail irecode isleapyear issymmetric itrim \
-    length ln lngamma lnnormal lnnormalden log log10 logit lower ltrim matmissing max mdy mi min \
-    missing mm mod mofd month monthly mreldif nchi2 nchi2tail normal normalden normd normprob \
-    plural proper qofd quarter quarterly real regexm regexr reldif round rownumb rowsof rtrim \
-    scalar sign sin sinh sqrt ss string stritrim strlen strlower strltrim strmatch strofreal \
-    strpos strproper strreverse strrpos strrtrim strtoname strtrim strupper subinstr subinword \
-    substr t tan tanh tC tc td tin tm tprob tq trace trim trunc ttail tw twithin uchar upper \
-    ustrlen ustrregexm ustrregexra ustrregexrf ustrreverse usubstr week wofd word wordcount year \
-    ym yofd yq";
+    length ln lngamma lnnormal lnnormalden log log10 logit lower ltrim match matmissing max mdy \
+    mi min missing mm mod mofd month monthly mreldif nchi2 nchi2tail normal normalden normd \
+    normprob plural proper qofd quarter quarterly real regexm regexr reldif round rownumb rowsof \
+    rtrim scalar sign sin sinh sqrt ss string stritrim strlen strlower strltrim strmatch \
+    strofreal strpos strproper strreverse strrpos strrtrim strtoname strtrim strupper subinstr subinword \
+    substr t tan tanh tC tc td tin tm tprob tq trace trim trunc ttail tw twithin uchar udstrlen \
+    udsubstr upper ustrlen ustrregexm ustrregexra ustrregexrf ustrreverse usubstr week wofd word \
+    wordcount year ym yofd yq";
 
 /// What reads another row than its own.
 const ROW_ORDER: &str = r"\[|\b_n\b|\bsum\s*\(";

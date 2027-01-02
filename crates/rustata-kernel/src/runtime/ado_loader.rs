@@ -3555,6 +3555,16 @@ fn next_token(s: &str, opts: &TokenizeOpts) -> Result<NextToken, SessionError> {
     Ok(plain(j))
 }
 
+/// The next token of `text` with the separators `parse`, as `gettoken` reads it, and the text behind it.
+pub(super) fn cut_token<'a>(text: &'a str, parse: &str) -> Result<(String, &'a str), SessionError> {
+    let opts = TokenizeOpts {
+        parse: Some(parse.chars().collect()),
+        ..TokenizeOpts::default()
+    };
+    let next = next_token(text, &opts)?;
+    Ok((next.token, &text[next.rest_start..]))
+}
+
 /// The options of `gettoken` and `tokenize`, with the names in `qed()` and `match()`. As for any
 /// built-in command they are lower case and given once (black-box Stata 19.5). `tokenize` has only
 /// `parse()`.

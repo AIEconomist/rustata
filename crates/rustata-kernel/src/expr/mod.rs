@@ -123,6 +123,13 @@ pub fn eval_fn_pack(
     Some(eval_pack(session, lower, vals))
 }
 
+/// `strmatch(s, pattern)`, also under its old `name`.
+pub(crate) fn eval_strmatch(name: &str, vals: &[StataValue]) -> Result<StataValue, SessionError> {
+    arity(name, vals, 2, 2)?;
+    let (s, pattern) = (text(&vals[0])?, text(&vals[1])?);
+    Ok(num(f64::from(u8::from(str_expr::strmatch(s, pattern)))))
+}
+
 fn eval_pack(
     session: &StataSession,
     lower: &str,
@@ -170,11 +177,7 @@ fn eval_pack(
             let pos = str_expr::strrpos(hay, needle);
             Ok(num(pos as f64))
         }
-        "strmatch" => {
-            arity(lower, vals, 2, 2)?;
-            let (s, pattern) = (text(&vals[0])?, text(&vals[1])?);
-            Ok(num(f64::from(u8::from(str_expr::strmatch(s, pattern)))))
-        }
+        "strmatch" => eval_strmatch(lower, vals),
         "strtoname" | "plural" | "subinword" => str_expr::made(lower, vals),
         "ustrregexra" => {
             arity(lower, vals, 3, 4)?;
