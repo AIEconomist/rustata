@@ -7611,11 +7611,16 @@ fn matrix_opaccum(session: &mut StataSession, text: &str) -> Result<(), SessionE
     let (main, opts_raw) = crate::commands::split_options(text);
     let (name, rest) = split_matrix_target(main, "opaccum")?;
     let (mut group, mut opvar, mut noconstant) = (None, None, false);
+    let shortened = |word: &str, name: &str| word.len() >= 2 && name.starts_with(word);
     for opt in crate::commands::parse_options(opts_raw)? {
         let one = |list: &str| crate::commands::resolve_varlist(session.dataset(), list, false);
         match (opt.raw_name.as_str(), opt.arg.as_deref()) {
-            ("group", Some(list)) => group = Some(one(list)?),
-            ("opvar", Some(list)) => opvar = Some(one(list)?),
+            (word, Some(list)) if group.is_none() && shortened(word, "group") => {
+                group = Some(one(list)?);
+            }
+            (word, Some(list)) if opvar.is_none() && shortened(word, "opvar") => {
+                opvar = Some(one(list)?);
+            }
             (word, None) if word.len() >= 3 && "noconstant".starts_with(word) => noconstant = true,
             _ => return Err(SessionError::option_not_allowed(&opt.raw_name)),
         }
@@ -7631,6 +7636,9 @@ fn matrix_opaccum(session: &mut StataSession, text: &str) -> Result<(), SessionE
     let mut body = parse_accum_body(rest)?;
     if body.weight.is_some() {
         return Err(SessionError::runtime(101, "weights not allowed"));
+    }
+    if noconstant && body.varlist.trim().is_empty() {
+        return Err(SessionError::syntax("varlist required with noconstant"));
     }
     if body.varlist.contains(['.', '#']) {
         let text = "factor variables and time-series operators not allowed";
@@ -11873,9 +11881,9 @@ pub(super) fn split_parenthesized_constraints(
             break;
         }
         if bytes[i] != b'(' {
-            // Top-level algebraic operator (`=`, `+`, `-`, `*`, `/`) after a parenthesized
+            // Top-level algebraic operator (`=`, `+`, `-`, `*`, `/`, `^`) after a parenthesized
             // subexpression: this is a single expression, not a list of `(constraint)` groups.
-            if matches!(bytes[i], b'=' | b'+' | b'-' | b'*' | b'/') {
+            if matches!(bytes[i], b'=' | b'+' | b'-' | b'*' | b'/' | b'^') {
                 return Ok(None);
             }
             return Err(SessionError::syntax(

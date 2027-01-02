@@ -144,9 +144,22 @@ Report as a follow-up, never as blocking: a difference that needs malformed synt
 - Stata behaviour that looks wrong but has a golden or a pinned value. For example, `regress` clears `e()` on r(2000) and keeps it on r(2001).
 - `sysuse auto` failing with r(601): Rustata does not ship StataCorp's data.
 - Two deliberate differences: temporary names skip names the data already uses (`w2_harness_self_tests.rs`), and `fracreg` with two offsets applies each to its own part (`fracreg.rs`).
-- **Approved numerical improvements over Stata.** The default stays strict parity with Stata: semantics, degrees of freedom, tie-breaking, missing values, base levels, error codes. Do not flag a divergence that a maintainer has approved explicitly and where all four hold: (1) the model and the estimand are the same; (2) Stata fails or gives a demonstrably wrong number because of floating-point overflow or cancellation, shown by an analytic or shift-invariance identity; (3) well-conditioned inputs still match Stata in a golden recorded from live Stata; (4) a separate invariance or analytic test pins the improved result. An improvement that nobody approved is a finding.
+- **Approved numerical improvements over Stata.** The default stays strict parity with Stata: semantics, degrees of freedom, tie-breaking, missing values, base levels, error codes. Do not flag a divergence that a maintainer has approved explicitly and where all four hold: (1) the model and the estimand are the same; (2) Stata fails or gives a demonstrably wrong number because of floating-point overflow or cancellation, shown by an analytic or shift-invariance identity; (3) well-conditioned inputs still match Stata in a golden recorded from live Stata; (4) a separate invariance or analytic test pins the improved result. An improvement that nobody approved is a finding. The approved ones are [listed below](#approved-intentional-divergences).
 - Last-digit differences between native, WASM and thread counts within the [numeric policy](../adr/2026-12-13-cross-target-numeric-policy.md).
 - Plain sequential sums in Mata that look slow. The order is part of the contract.
+
+## Approved Intentional Divergences
+
+A maintainer has decided that Rustata gives the mathematically correct result here, where Stata 19.5 has a confirmed defect. Don't report the decision again. Do report a wrong number, a missing test of the kind described above, or the same treatment of a case that isn't in this table.
+
+| Command and input | What Stata 19.5 does | What is approved | In Rustata |
+|---|---|---|---|
+| `xtpoisson, fe` with a large regressor, such as a calendar year ([#7](https://github.com/AIEconomist/rustata/issues/7)) | Stops with r(430) | Converge to the fit that a shift of the regressor doesn't change | Not yet: r(430) too |
+| `gmm` with numerical derivatives and a large regressor ([#10](https://github.com/AIEconomist/rustata/issues/10)) | Wrong standard errors | The standard errors that `derivative()` gives | Not yet |
+| `nl` with an outcome in the millions ([#64](https://github.com/AIEconomist/rustata/issues/64)) | Returns zeros as a converged fit | The fit of the rescaled outcome | Not yet |
+| `glm`, `xtreg, mle` and `xttobit` with an outcome of about 1e12 ([#69](https://github.com/AIEconomist/rustata/issues/69)) | Wrong standard errors | Those of the rescaled outcome | `glm` |
+| `gmm, xtinstruments()` with clusters out of panel order, or a lowest panel number that starts late | The result changes when the panels are renumbered | The result that no renumbering changes | Not yet: a clear error |
+| `nlcom` and `testnl` close to a pole or with tiny slopes | Its numerical derivative loses accuracy or changes sign | The exact derivative, and r(498) where there is none, as at a jump of `floor()` | Yes |
 
 ## Limits for a reviewer
 

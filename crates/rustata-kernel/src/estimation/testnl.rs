@@ -205,6 +205,17 @@ fn names_variable(session: &StataSession, text: &str) -> bool {
     while let Some(c) = rest.chars().next() {
         let len = rest.find(|c| !is_word(c)).unwrap_or(rest.len());
         if len == 0 {
+            // `.a` is a missing value, and `1.a` is not.
+            let before = text[..text.len() - rest.len()].chars().next_back();
+            let mut ahead = rest.chars();
+            if matches!((ahead.next(), ahead.next()), (Some('.'), Some('a'..='z')))
+                && !named
+                && !before.is_some_and(is_word)
+                && !ahead.as_str().starts_with(is_word)
+            {
+                rest = ahead.as_str();
+                continue;
+            }
             brackets += i32::from(c == '[') - i32::from(c == ']');
             named = c == ']' || (named && matches!(c, '.' | '#'));
             rest = &rest[c.len_utf8()..];
@@ -237,12 +248,21 @@ pub fn exec_testnl(session: &mut StataSession, rest: &str) -> Result<(), Session
     let (main, options) = split_options(rest);
     let fit = posted(session)?;
     let (mut mtest, mut df_r, mut nosvyadjust) = (None, None, false);
+    let mut seen = Vec::new();
     for option in parse_options(options)? {
+        let first = option.raw_name.chars().next();
+        if seen.contains(&first) {
+            return Err(SessionError::option_not_allowed(&option.raw_name));
+        }
+        seen.push(first);
         match (option.raw_name.as_str(), option.arg.as_deref()) {
             ("mt" | "mte" | "mtes" | "mtest", arg) => mtest = Mtest::parse(arg)?,
             ("df", Some(".")) => df_r = None,
             ("df", Some(arg)) => df_r = crate::runtime::ado_loader::positive_number_option(arg)?,
-            (name, Some(_)) if name.len() >= 4 && "iterate".starts_with(name) => {}
+            (name, Some(arg)) if name.len() >= 4 && "iterate".starts_with(name) => {
+                let count = arg.trim().parse::<u32>();
+                count.map_err(|_| SessionError::syntax("iterate() invalid"))?;
+            }
             (name, None) if name.len() >= 5 && "nosvyadjust".starts_with(name) => {
                 nosvyadjust = true;
             }

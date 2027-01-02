@@ -24693,6 +24693,23 @@ fn derivatives_near_poles_peaks_and_flat_places() {
         ("1e-5", "1e-3 + exp(-5e6*_b[a])", "5e6*exp(-50)"),
         ("0", "abs(_b[a])", "0"),
         ("3", "1e6 + _b[a]", "1"),
+        // Few digits are left of `1 - p`: a short step sees no change, or only that of a factor.
+        ("24.5", "1e9*(1 - invlogit(_b[a]))", "1e9*invlogit(-24.5)"),
+        ("1", "1e9*(1 - invlogit(22*_b[a]))", "22e9*invlogit(-22)"),
+        ("6.3", "1e9*(1 - normal(_b[a]))", "1e9*normalden(6.3)"),
+        (
+            "0",
+            "1e6*(normal(4 + 1e6*_b[a]) - normal(4))",
+            "1e12*normalden(4)",
+        ),
+        (
+            "2",
+            "1e9*_b[a]*(1 - invlogit(12*_b[a]))",
+            "1e9*(24*invlogit(-24) - invlogit(-24))",
+        ),
+        // The first step is too long for the largest number.
+        ("0", "exp(7.05e7*_b[a])", "7.05e7"),
+        ("-800", "1 + invlogit(_b[a])", "0"),
     ];
     let mut session = rustata_kernel::StataSession::new(".");
     for (at, term, slope) in cases {
@@ -24712,6 +24729,113 @@ fn derivatives_near_poles_peaks_and_flat_places() {
             "{command}"
         );
     }
+}
+
+/// Close to a pole or with tiny slopes Stata's own derivatives lose their digits or change their
+/// sign. These follow from the formulas, and don't change with the unit of a regressor.
+#[test]
+fn tests_near_poles_match_their_formulas_in_every_unit() {
+    let script = r##"
+foreach unit in 1 1e3 1e6 1e8 {
+    matrix B = (1e-6*`unit', .3, .5)
+    matrix V = (4e-14*`unit'^2, 1e-10*`unit', 0 \ 1e-10*`unit', .01, 0 \ 0, 0, .04)
+    foreach side in rownames colnames {
+        matrix `side' V = x z one
+    }
+    matrix colnames B = x z one
+    ereturn post B V
+    * The ratio of two slopes, both ways: in the second the small one is the pole.
+    scalar variance = 4e-14/.3^2 - 2*1e-10*1e-6/.3^3 + .01*1e-12/.3^4
+    testnl _b[x]/_b[z] = 3e-6*`unit'
+    assert reldif(r(chi2), (1e-6/.3 - 3e-6)^2/variance) < 1e-6
+    nlcom _b[z]/_b[x]
+    matrix W = r(V)
+    assert reldif(W[1,1]*`unit'^2, variance*(.3/1e-6)^4) < 1e-6
+    * Two predictions, at 0 and at 50,000 units.
+    testnl exp(_b[one]) = exp(_b[one] + 50000/`unit'*_b[x])
+    scalar rise = exp(.55) - exp(.5)
+    assert reldif(r(chi2), rise^2/(rise^2*.04 + (50000*exp(.55))^2*4e-14)) < 1e-6
+}
+"##;
+    rustata_kernel::StataSession::new(".")
+        .run_script(script)
+        .unwrap();
+}
+
+/// Two words that only look like a variable and like the function `sum()`.
+#[test]
+fn missing_values_and_variables_called_sum_parity() {
+    let script = r##"
+set obs 24
+gen id = 1 + int((_n - 1)/6)
+gen t = 1 + mod(_n - 1, 6)
+gen s = 1 + mod(_n, 3)
+gen double age = 20 + mod(_n*7, 11)
+gen double sum = sin(_n) + 2
+gen double y = 1 + .5*sum + mod(_n, 5)/10
+regress y sum
+foreach test in "_b[sum] = 1 + .a" "_b[sum] = 1 + a" "_b[sum] = .5 + .2*.5" "_b[sum] = 1 + .age" {
+    capture testnl `test'
+    scalar code`++i' = _rc
+}
+scalar chi2 = r(chi2)
+nlcom (far: 1 + invlogit(-800*_b[sum])) (near: invlogit(_b[sum])) (odds: logit(_b[sum]))
+matrix N = r(b) \ r(V)
+xtset id t
+sort sum
+foreach condition in "sum > 2" "(sum) < 2.5" "s + sum > 3" {
+    xttab s if `condition', i(id)
+    matrix R`++j' = r(results)
+}
+"##;
+    let case = DiffCase::new("missing_values_and_variables_called_sum", script);
+    run_wave2d(&case.compare_dataset(true).tolerances(1e-7, 1e-7));
+}
+
+/// Powers of a bracket, `[eq]_se[]`, and options that are shortened or given twice.
+#[test]
+fn powers_standard_errors_and_shortened_options_parity() {
+    let script = r##"
+set obs 60
+gen id = 1 + int((_n - 1)/6)
+gen g = 1 + mod(_n, 3)
+gen byte flag = mod(_n, 2)
+gen double x = sin(_n) + 2
+gen double z = cos(_n*3) + 3
+gen double y = 1 + .5*x + .3*z + mod(_n, 5)/10
+gen double y2 = 2 - .5*x + .1*z + mod(_n, 7)/10
+frame create out str60 what double(rc value)
+regress y x z
+foreach rest in "(_b[x] + _b[z])^2 = 1" "(_b[x]/_b[z])^2 = 1" "(_b[x]) ^ 2 = .25" "(_b[x])^2 = (_b[z])^2" "_b[x] = .5, df(10) df(20)" "_b[x] = .5, mtest(b) mtest(s)" "_b[x] = .5, iterate(abc)" "_b[x] = .5, iterate(2.5)" "_b[x] = .5, iterate( 5 )" {
+    capture testnl `rest'
+    frame post out ("`rest'") (_rc) (r(chi2))
+}
+foreach rest in "(x + z)^2 = 1" "(x)^1 = .5" "(x)*2 = 1" {
+    capture test `rest'
+    frame post out ("test `rest'") (_rc != 0) (r(F))
+}
+sureg (y x z) (y2 x z)
+foreach rest in "[y]_se[x] = [y2]_b[x]" "[y]_coef[x] = [y2]_se[x]" {
+    capture testnl `rest'
+    frame post out ("`rest'") (_rc) (r(chi2))
+}
+foreach option in "e(v)" "es(v)" "esample(v)" "obs(5)" {
+    regress y x
+    gen byte v = flag
+    capture statsby n=1, by(g) saving(out, replace): ereturn post, `option'
+    frame post out ("statsby `option' `e(cmd)'") (_rc) (e(N))
+    capture drop v
+}
+sort id
+foreach rest in "x z, gr(id) op(y)" "x z, grou(id) opva(y) nocons" ", group(id) opvar(y)" ", group(id) opvar(y) noconstant" "x, group(id) gr(id) opvar(y)" {
+    matrix A = J(1, 1, 0)
+    capture matrix opaccum A = `rest'
+    frame post out ("opaccum `rest'") (_rc) (A[1,1])
+}
+frame change out
+"##;
+    let case = DiffCase::new("powers_standard_errors_and_shortened_options", script);
+    run_wave2d(&case.compare_dataset(true).tolerances(1e-7, 1e-7));
 }
 
 /// Stata sorts by the panel and the time first, we refuse row numbers on data in another order.

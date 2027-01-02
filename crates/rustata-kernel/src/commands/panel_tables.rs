@@ -65,10 +65,14 @@ fn sorted(values: impl Iterator<Item = f64>) -> Vec<f64> {
     values
 }
 
-/// Whether an `if` condition depends on the order of the rows (`_n`, `x[1]`).
+/// Whether an `if` condition depends on the order of the rows (`_n`, `x[1]`, `sum(x)`).
 fn counts_rows(condition: &str) -> bool {
-    let mut words = condition.split(|c: char| !(c.is_alphanumeric() || c == '_'));
-    condition.contains('[') || words.any(|word| matches!(word, "_n" | "sum"))
+    let apart = |c: char| !(c.is_alphanumeric() || c == '_');
+    // `sum` without `(` is a variable.
+    let mut calls = condition.rsplit('(').skip(1);
+    condition.contains('[')
+        || condition.split(apart).any(|word| word == "_n")
+        || calls.any(|before| before.trim_end().rsplit(apart).next() == Some("sum"))
 }
 
 /// Execute `xttab varname [if] [in] [, i(varname)]`.

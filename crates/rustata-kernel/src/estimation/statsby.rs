@@ -781,8 +781,11 @@ pub fn exec_statsby(
     let older_model = older.macros.get("cmd").is_some_and(|cmd| !cmd.is_empty())
         && (older.get_matrix("b").is_some() || session.e_sample().is_some());
     let mut has_fits = false;
-    let posts_sample =
-        name.len() > 3 && "ereturn".starts_with(name) && command.contains("esample(");
+    let posts_sample = name.len() > 3
+        && "ereturn".starts_with(name)
+        && parse_options(split_options(&command).1)?
+            .iter()
+            .any(|option| "esample".starts_with(&option.raw_name));
     let marker = (0..).map(|i| format!("__statsby_{i}"));
     let mut marker = marker.skip_while(|name| original.variable_index(name).is_some());
     let marker = marker.next().unwrap_or_default();

@@ -1,0 +1,472 @@
+{
+  "schema_version": 1,
+  "case_id": "powers_standard_errors_and_shortened_options",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {},
+    "matrices": {},
+    "sample": null,
+    "dataset": {
+      "dataset_label": null,
+      "n_obs": 23,
+      "variables": [
+        {
+          "name": "what",
+          "storage_type": {
+            "kind": "str",
+            "width": 60
+          },
+          "label": null,
+          "display_format": "%60s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "(_b[x] + _b[z])^2 = 1"
+            },
+            {
+              "kind": "str",
+              "value": "(_b[x]/_b[z])^2 = 1"
+            },
+            {
+              "kind": "str",
+              "value": "(_b[x]) ^ 2 = .25"
+            },
+            {
+              "kind": "str",
+              "value": "(_b[x])^2 = (_b[z])^2"
+            },
+            {
+              "kind": "str",
+              "value": "_b[x] = .5, df(10) df(20)"
+            },
+            {
+              "kind": "str",
+              "value": "_b[x] = .5, mtest(b) mtest(s)"
+            },
+            {
+              "kind": "str",
+              "value": "_b[x] = .5, iterate(abc)"
+            },
+            {
+              "kind": "str",
+              "value": "_b[x] = .5, iterate(2.5)"
+            },
+            {
+              "kind": "str",
+              "value": "_b[x] = .5, iterate( 5 )"
+            },
+            {
+              "kind": "str",
+              "value": "test (x + z)^2 = 1"
+            },
+            {
+              "kind": "str",
+              "value": "test (x)^1 = .5"
+            },
+            {
+              "kind": "str",
+              "value": "test (x)*2 = 1"
+            },
+            {
+              "kind": "str",
+              "value": "[y]_se[x] = [y2]_b[x]"
+            },
+            {
+              "kind": "str",
+              "value": "[y]_coef[x] = [y2]_se[x]"
+            },
+            {
+              "kind": "str",
+              "value": "statsby e(v) "
+            },
+            {
+              "kind": "str",
+              "value": "statsby es(v) "
+            },
+            {
+              "kind": "str",
+              "value": "statsby esample(v) "
+            },
+            {
+              "kind": "str",
+              "value": "statsby obs(5) "
+            },
+            {
+              "kind": "str",
+              "value": "opaccum x z, gr(id) op(y)"
+            },
+            {
+              "kind": "str",
+              "value": "opaccum x z, grou(id) opva(y) nocons"
+            },
+            {
+              "kind": "str",
+              "value": "opaccum , group(id) opvar(y)"
+            },
+            {
+              "kind": "str",
+              "value": "opaccum , group(id) opvar(y) noconstant"
+            },
+            {
+              "kind": "str",
+              "value": "opaccum x, group(id) gr(id) opvar(y)"
+            }
+          ]
+        },
+        {
+          "name": "rc",
+          "storage_type": {
+            "kind": "double"
+          },
+          "label": null,
+          "display_format": "%10.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 198.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 198.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 198.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 198.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 198.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 198.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "value",
+          "storage_type": {
+            "kind": "double"
+          },
+          "label": null,
+          "display_format": "%10.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 25.980189848586686
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 9.53236959073268
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.2003318500679704
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 26.309683766759555
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.2050993261051877
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.20509932610904405
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 208.62872666446611
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 341.70003364659834
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 5.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 15490.479848351544
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 15490.479848351544
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 3481.1133873482904
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.0
+              }
+            }
+          ]
+        }
+      ],
+      "value_labels": {},
+      "characteristics": [],
+      "sort_keys": [],
+      "unordered_tie_keys": null
+    },
+    "stdout": "Number of observations (_N) was 0, now 60.\n\n      Source |       SS           df       MS      Number of obs   =        60\n-------------+----------------------------------   F(2, 57)        =    253.19\n       Model |  10.5811744         2   5.2905872   Prob > F        =    0.0000\n    Residual |  1.19107522        57  .020896057   R-squared       =    0.8988\n-------------+----------------------------------   Adj R-squared   =    0.8953\n       Total |  11.7722496        59  .199529655   Root MSE        =    .14455\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   .5119706   .0264322    19.37   0.000      .459041    .5649001\n           z |    .312872   .0273251    11.45   0.000     .2581543    .3675896\n       _cons |   1.137294   .0993772    11.44   0.000     .9382949    1.336294\n------------------------------------------------------------------------------\n\nSeemingly unrelated regression\n------------------------------------------------------------------------------\nEquation             Obs   Params         RMSE  \"R-squared\"      chi2   P>chi2\n------------------------------------------------------------------------------\ny                     60        2     .1408945      0.8988     533.02   0.0000\ny2                    60        2     .1954565      0.7671     197.59   0.0000\n------------------------------------------------------------------------------\n\n------------------------------------------------------------------------------\n             | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\ny            |\n           x |   .5119706   .0257629    19.87   0.000     .4614762     .562465\n           z |    .312872   .0266333    11.75   0.000     .2606717    .3650722\n       _cons |   1.137294   .0968609    11.74   0.000     .9474505    1.327138\n-------------+----------------------------------------------------------------\ny2           |\n           x |   -.490461   .0357397   -13.72   0.000    -.5605096   -.4204125\n           z |   .1125624   .0369471     3.05   0.002     .0401474    .1849774\n       _cons |   2.239815   .1343707    16.67   0.000     1.976453    2.503177\n------------------------------------------------------------------------------\n\n      Source |       SS           df       MS      Number of obs   =        60\n-------------+----------------------------------   F(1, 58)        =    115.71\n       Model |  7.84166626         1  7.84166626   Prob > F        =    0.0000\n    Residual |  3.93058336        58  .067768679   R-squared       =    0.6661\n-------------+----------------------------------   Adj R-squared   =    0.6604\n       Total |  11.7722496        59  .199529655   Root MSE        =    .26032\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   .5120416   .0476009    10.76   0.000     .4167579    .6073252\n       _cons |   2.071451   .1021835    20.27   0.000     1.866908    2.275993\n------------------------------------------------------------------------------\n\n      Source |       SS           df       MS      Number of obs   =        60\n-------------+----------------------------------   F(1, 58)        =    115.71\n       Model |  7.84166626         1  7.84166626   Prob > F        =    0.0000\n    Residual |  3.93058336        58  .067768679   R-squared       =    0.6661\n-------------+----------------------------------   Adj R-squared   =    0.6604\n       Total |  11.7722496        59  .199529655   Root MSE        =    .26032\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   .5120416   .0476009    10.76   0.000     .4167579    .6073252\n       _cons |   2.071451   .1021835    20.27   0.000     1.866908    2.275993\n------------------------------------------------------------------------------\n\n      Source |       SS           df       MS      Number of obs   =        60\n-------------+----------------------------------   F(1, 58)        =    115.71\n       Model |  7.84166626         1  7.84166626   Prob > F        =    0.0000\n    Residual |  3.93058336        58  .067768679   R-squared       =    0.6661\n-------------+----------------------------------   Adj R-squared   =    0.6604\n       Total |  11.7722496        59  .199529655   Root MSE        =    .26032\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   .5120416   .0476009    10.76   0.000     .4167579    .6073252\n       _cons |   2.071451   .1021835    20.27   0.000     1.866908    2.275993\n------------------------------------------------------------------------------\n\n      Source |       SS           df       MS      Number of obs   =        60\n-------------+----------------------------------   F(1, 58)        =    115.71\n       Model |  7.84166626         1  7.84166626   Prob > F        =    0.0000\n    Residual |  3.93058336        58  .067768679   R-squared       =    0.6661\n-------------+----------------------------------   Adj R-squared   =    0.6604\n       Total |  11.7722496        59  .199529655   Root MSE        =    .26032\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   .5120416   .0476009    10.76   0.000     .4167579    .6073252\n       _cons |   2.071451   .1021835    20.27   0.000     1.866908    2.275993\n------------------------------------------------------------------------------\n",
+    "output_files": {},
+    "completed": true
+  }
+}

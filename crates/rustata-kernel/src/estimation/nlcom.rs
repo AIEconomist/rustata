@@ -78,17 +78,18 @@ fn rewrite_refs(
     while i < text.len() {
         let rest = &text[i..];
         let prev_ident = i > 0 && is_ident_char(bytes[i - 1] as char);
-        // `[eq]_b[name]`, `[eq]_coef[name]`, `[eq]name`.
+        // `[eq]_b[name]`, `[eq]_coef[name]`, `[eq]_se[name]`, `[eq]name`.
         if rest.starts_with('[') && !prev_ident {
             let close = closing_bracket(text, i).ok_or_else(|| not_found(rest))?;
             let eq = text[i + 1..close].trim().to_string();
             let tail = &text[close + 1..];
-            let (kind_len, inner) = if let Some(t) = tail.strip_prefix("_b[") {
+            let key = ["_b[", "_coef[", "_se["]
+                .into_iter()
+                .find(|key| tail.starts_with(key));
+            let (kind_len, inner) = if let Some(key) = key {
+                let t = &tail[key.len()..];
                 let end = t.find(']').ok_or_else(|| not_found(rest))?;
-                (3 + end + 1, Some(t[..end].trim().to_string()))
-            } else if let Some(t) = tail.strip_prefix("_coef[") {
-                let end = t.find(']').ok_or_else(|| not_found(rest))?;
-                (6 + end + 1, Some(t[..end].trim().to_string()))
+                (key.len() + end + 1, Some(t[..end].trim().to_string()))
             } else {
                 let len = tail
                     .char_indices()
@@ -101,10 +102,14 @@ fn rewrite_refs(
             if let Some(name) = inner {
                 let j = find_coef(stripes, Some(&eq), &name)
                     .ok_or_else(|| not_found(&format!("[{eq}]{name}")))?;
-                if !used.contains(&j) {
-                    used.push(j);
+                if key == Some("_se[") {
+                    out.push_str(&format!("({:e})", se[j]));
+                } else {
+                    if !used.contains(&j) {
+                        used.push(j);
+                    }
+                    out.push_str(&format!("scalar({prefix}{j})"));
                 }
-                out.push_str(&format!("scalar({prefix}{j})"));
                 i = close + 1 + kind_len;
                 continue;
             }
@@ -227,12 +232,31 @@ fn eval_at(
     }
 }
 
+/// What the differences over one step say about a derivative.
+struct Step {
+    h: f64,
+    slope: f64,
+    /// How far its levels are apart.
+    gap: f64,
+    /// What the rounding of the values does to the slope.
+    rounding: f64,
+    /// The values get closer to the one in the middle.
+    seen: bool,
+    /// The values rise or fall steadily.
+    rises: bool,
+}
+
 /// Derivative of `term`, with the value `value`, with respect to `b[j]` (Richardson-extrapolated
 /// central differences), or NaN. The first step counts at once where its levels agree. Else `term`
-/// bends or ends within it (`1/_b[x]` of a slope of 1e-6, `1/(1 - _b[x])` of one near 1), and the
-/// step with the smallest error counts, of those whose levels agree to 0.1% or within rounding.
+/// bends or ends within it (`1/_b[x]` of a slope of 1e-6, `1/(1 - _b[x])` of one near 1), or has
+/// lost its digits (`1 - normal(_b[x])` far out). Then the step with the smallest error counts, of
+/// longer and shorter ones, if its levels agree to 0.1% or within rounding.
+///
 /// No step counts that does not see `term` near `b[j]`: across a pole or a narrow peak, `value` is
-/// as far from the values on both sides with a quarter of the step.
+/// as far from the values on both sides with a quarter of the step. Without its digits `term` is a
+/// staircase. So the noise in its values is the most by which the levels of a shorter step differ,
+/// and a step between two stairs does not count: it sees less slope than a longer step that saw a
+/// steady rise.
 fn derivative(
     session: &mut StataSession,
     (term, value): (&str, f64),
@@ -253,10 +277,7 @@ fn derivative(
         let bend = ((fu - value) + (fd - value)).abs();
         Ok(((fu - fd) / (2.0 * step), size, bend))
     };
-    let first = 1e-3 * b[j].abs().max(1e-2);
-    let shortest = (4.0 * f64::EPSILON * b[j].abs()).max(1e-30);
-    let (mut h, mut best, mut error) = (first, f64::NAN, f64::INFINITY);
-    loop {
+    let mut try_step = |h: f64| -> Result<Step, SessionError> {
         let (d1, size, bend) = central(h)?;
         let (d2, ..) = central(h / 2.0)?;
         let (d3, _, closer) = central(h / 4.0)?;
@@ -264,74 +285,46 @@ fn derivative(
         let r1 = (4.0 * d2 - d1) / 3.0;
         let r2 = (4.0 * d3 - d2) / 3.0;
         let (slope, gap) = ((16.0 * r2 - r1) / 15.0, (r2 - r1).abs());
-        let rounding = 1e-14 * size / h;
-        let seen = closer <= (0.7 * bend).max(1e-10 * size);
-        if h == first && seen && gap <= rounding.max(1e-5 * slope.abs()) {
-            return Ok(slope);
-        }
-        let agree = seen && gap <= rounding.max(1e-3 * slope.abs());
-        if agree && gap.max(rounding) < error {
-            (best, error) = (slope, gap.max(rounding));
-        }
-        // `b[j]` plus or minus a power of two is exact.
-        h = (h / 8.0).log2().floor().exp2();
-        if error <= 1e-10 * best.abs() || h < shortest {
-            return Ok(best);
-        }
+        Ok(Step {
+            h,
+            slope,
+            gap,
+            rounding: 1e-14 * size / h,
+            seen: closer <= (0.7 * bend).max(1e-10 * size),
+            rises: gap <= 0.2 * slope.abs() && bend <= (1.2 * h * d1).abs() + 1e-14 * size,
+        })
+    };
+    let first = 1e-3 * b[j].abs().max(1e-2);
+    let step = try_step(first)?;
+    let agrees = step.gap <= step.rounding.max(1e-5 * step.slope.abs());
+    if step.slope.is_finite() && step.seen && agrees {
+        return Ok(step.slope);
     }
-}
+    let mut steps = vec![try_step(32.0 * first)?, try_step(8.0 * first)?, step];
+    // `b[j]` plus or minus a power of two is exact.
+    let shorter = |h: &f64| Some((h / 8.0).log2().floor().exp2());
+    let shortest = (4.0 * f64::EPSILON * b[j].abs()).max(1e-30);
+    for h in std::iter::successors(shorter(&first), shorter).take_while(|h| *h >= shortest) {
+        steps.push(try_step(h)?);
+    }
+    steps.retain(|step| step.slope.is_finite());
 
-/// Expand `invlogit(a)` to `(1/(1+exp(-(a))))` and `logit(a)` to `ln((a)/(1-(a)))`, which the
-/// shared expression evaluator does not provide.
-fn expand_logit_functions(text: &str) -> String {
-    let mut out = String::with_capacity(text.len());
-    let mut i = 0usize;
-    let bytes = text.as_bytes();
-    while i < text.len() {
-        let prev_ident = i > 0 && is_ident_char(bytes[i - 1] as char);
-        let rest = &text[i..];
-        let hit = if prev_ident {
-            None
-        } else if rest.starts_with("invlogit(") {
-            Some(("invlogit(", true))
-        } else if rest.starts_with("logit(") {
-            Some(("logit(", false))
-        } else {
-            None
-        };
-        if let Some((key, inverse)) = hit {
-            let open = i + key.len() - 1;
-            let mut depth = 0i32;
-            let mut close = None;
-            for (k, ch) in text[open..].char_indices() {
-                match ch {
-                    '(' => depth += 1,
-                    ')' => {
-                        depth -= 1;
-                        if depth == 0 {
-                            close = Some(open + k);
-                            break;
-                        }
-                    }
-                    _ => {}
-                }
-            }
-            if let Some(close) = close {
-                let arg = expand_logit_functions(&text[open + 1..close]);
-                if inverse {
-                    out.push_str(&format!("(1/(1+exp(-({arg}))))"));
-                } else {
-                    out.push_str(&format!("ln(({arg})/(1-({arg})))"));
-                }
-                i = close + 1;
-                continue;
-            }
+    let (mut best, mut error) = (f64::NAN, f64::INFINITY);
+    for (at, step) in steps.iter().enumerate() {
+        let (longer, shorter) = (&steps[..at], &steps[at + 1..]);
+        let noise = shorter.iter().map(|s| s.gap * s.h).fold(0.0, f64::max);
+        let gap = step.gap.max(noise / step.h);
+        let flat = longer.iter().any(|long| {
+            long.rises
+                && step.slope.abs() <= 2.0 * long.slope.abs()
+                && (step.slope - long.slope).abs() > 3.0 * long.gap.max(long.rounding)
+        });
+        let agrees = gap <= step.rounding.max(1e-3 * step.slope.abs());
+        if step.seen && agrees && !flat && gap.max(step.rounding) < error {
+            (best, error) = (step.slope, gap.max(step.rounding));
         }
-        let ch = rest.chars().next().expect("non-empty");
-        out.push(ch);
-        i += ch.len_utf8();
     }
-    out
+    Ok(best)
 }
 
 /// `e(df_r)` as `nlcom` and `predictnl` use it below version 13. Black-box Stata 19.5: from version
@@ -391,7 +384,7 @@ pub(super) fn values_and_gradients(
     for text in texts {
         let mut used = Vec::new();
         let rewritten = rewrite_refs(text, &fit.stripes, &se, prefix, &mut used)?;
-        terms.push((expand_logit_functions(&rewritten), used));
+        terms.push((rewritten, used));
     }
     // Always drop the temporary scalars afterwards.
     let outcome = (|| {
