@@ -6809,6 +6809,11 @@ pub fn exec_matrix(session: &mut StataSession, rest: &str) -> Result<(), Session
             }
             Ok(())
         }
+        // Black-box Stata 19.5: the old spellings of `ereturn post` and `ereturn repost`, whole words
+        // only and under every version.
+        "post" | "repost" if !is_assign && raw_sub == sub => {
+            crate::runtime::exec_ereturn_direct(session, rest)
+        }
         "dir" if tail.is_empty() => {
             let lines: Vec<String> = session
                 .matrices()
