@@ -68,7 +68,7 @@ fn sorted(values: impl Iterator<Item = f64>) -> Vec<f64> {
 /// Whether an `if` condition depends on the order of the rows (`_n`, `x[1]`).
 fn counts_rows(condition: &str) -> bool {
     let mut words = condition.split(|c: char| !(c.is_alphanumeric() || c == '_'));
-    condition.contains('[') || words.any(|word| word == "_n")
+    condition.contains('[') || words.any(|word| matches!(word, "_n" | "sum"))
 }
 
 /// Execute `xttab varname [if] [in] [, i(varname)]`.
@@ -249,8 +249,11 @@ pub fn exec_xttrans(session: &mut StataSession, rest: &str) -> Result<(), Sessio
     // Stata's `float`: from -2^127 to below 2^127, and nothing below 2^-127 except 0.
     let (limit, smallest) = (2f64.powi(127), 2f64.powi(-127));
     let as_float = |value: f64| {
-        let x = f64::from(value as f32);
-        let x = if x.abs() < smallest { 0.0 } else { x };
+        let x = if value.abs() < smallest {
+            0.0
+        } else {
+            f64::from(value as f32)
+        };
         (value >= -limit && x < limit).then_some(x)
     };
     let values = numbers(session, &name)?.into_iter();

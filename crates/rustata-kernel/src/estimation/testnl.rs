@@ -294,9 +294,6 @@ pub fn exec_testnl(session: &mut StataSession, rest: &str) -> Result<(), Session
         return Err(missing(at));
     }
     let (values, grads) = values_and_gradients(session, &fit, &texts, &missing)?;
-    if let Some(at) = grads.iter().position(|row| row.iter().any(|x| x.is_nan())) {
-        return Err(missing(at));
-    }
     let values: Vec<f64> = values.chunks(2).map(|side| side[0] - side[1]).collect();
     let minus = |sides: &[Vec<f64>]| sides[0].iter().zip(&sides[1]).map(|(a, b)| a - b).collect();
     let grads: Vec<Vec<f64>> = grads.chunks(2).map(minus).collect();

@@ -227,47 +227,55 @@ fn eval_at(
     }
 }
 
-/// Derivative of `term` with respect to `b[j]` (Richardson-extrapolated central differences).
-/// Where the two levels of the first step disagree by more than rounding, `term` bends or ends
-/// within it (`1/_b[x]` of a slope of 1e-6, `1/(1 - _b[x])` of one near 1). The step whose levels
-/// agree best then counts, relative to the derivative; it is missing if none agree to 0.1%.
+/// Derivative of `term`, with the value `value`, with respect to `b[j]` (Richardson-extrapolated
+/// central differences), or NaN. The first step counts at once where its levels agree. Else `term`
+/// bends or ends within it (`1/_b[x]` of a slope of 1e-6, `1/(1 - _b[x])` of one near 1), and the
+/// step with the smallest error counts, of those whose levels agree to 0.1% or within rounding.
+/// No step counts that does not see `term` near `b[j]`: across a pole or a narrow peak, `value` is
+/// as far from the values on both sides with a quarter of the step.
 fn derivative(
     session: &mut StataSession,
-    term: &str,
+    (term, value): (&str, f64),
     prefix: &str,
     b: &[f64],
     used: &[usize],
     j: usize,
 ) -> Result<f64, SessionError> {
-    let mut central = |step: f64| -> Result<(f64, f64), SessionError> {
+    // The slope, the size of the values and how far they are from `value`.
+    let mut central = |step: f64| -> Result<(f64, f64, f64), SessionError> {
         let mut up = b.to_vec();
         let mut dn = b.to_vec();
         up[j] += step;
         dn[j] -= step;
         let fu = eval_at(session, term, prefix, &up, used)?;
         let fd = eval_at(session, term, prefix, &dn, used)?;
-        Ok(((fu - fd) / (2.0 * step), fu.abs().max(fd.abs())))
+        let size = fu.abs().max(fd.abs()).max(value.abs());
+        let bend = ((fu - value) + (fd - value)).abs();
+        Ok(((fu - fd) / (2.0 * step), size, bend))
     };
     let first = 1e-3 * b[j].abs().max(1e-2);
     let shortest = (4.0 * f64::EPSILON * b[j].abs()).max(1e-30);
-    let (mut h, mut best, mut error) = (first, f64::NAN, 1e-3);
+    let (mut h, mut best, mut error) = (first, f64::NAN, f64::INFINITY);
     loop {
-        let ((d1, size), (d2, _), (d3, _)) = (central(h)?, central(h / 2.0)?, central(h / 4.0)?);
+        let (d1, size, bend) = central(h)?;
+        let (d2, ..) = central(h / 2.0)?;
+        let (d3, _, closer) = central(h / 4.0)?;
         // Two Richardson levels: O(h^6).
         let r1 = (4.0 * d2 - d1) / 3.0;
         let r2 = (4.0 * d3 - d2) / 3.0;
         let (slope, gap) = ((16.0 * r2 - r1) / 15.0, (r2 - r1).abs());
         let rounding = 1e-14 * size / h;
-        let relative = gap.max(rounding) / slope.abs();
-        if h == first && gap <= rounding.max(1e-5 * slope.abs()) {
+        let seen = closer <= (0.7 * bend).max(1e-10 * size);
+        if h == first && seen && gap <= rounding.max(1e-5 * slope.abs()) {
             return Ok(slope);
         }
-        if relative < error {
-            (best, error) = (slope, relative);
+        let agree = seen && gap <= rounding.max(1e-3 * slope.abs());
+        if agree && gap.max(rounding) < error {
+            (best, error) = (slope, gap.max(rounding));
         }
         // `b[j]` plus or minus a power of two is exact.
         h = (h / 8.0).log2().floor().exp2();
-        if error <= 1e-10 || h < shortest {
+        if error <= 1e-10 * best.abs() || h < shortest {
             return Ok(best);
         }
     }
@@ -353,7 +361,7 @@ pub(super) fn posted(session: &StataSession) -> Result<Posted, SessionError> {
 }
 
 /// The values of expressions in the coefficients, and a row of derivatives for each. `missing` is
-/// the error for the expression at a place without a value.
+/// the error for the expression at a place without a value or a derivative.
 pub(super) fn values_and_gradients(
     session: &mut StataSession,
     fit: &Posted,
@@ -380,7 +388,10 @@ pub(super) fn values_and_gradients(
             }
             let mut g = vec![0.0; k];
             for &j in used {
-                g[j] = derivative(session, term, prefix, &fit.b, used, j)?;
+                g[j] = derivative(session, (term, value), prefix, &fit.b, used, j)?;
+            }
+            if g.iter().any(|slope| !slope.is_finite()) {
+                return Err(missing(at));
             }
             values.push(value);
             grads.push(g);

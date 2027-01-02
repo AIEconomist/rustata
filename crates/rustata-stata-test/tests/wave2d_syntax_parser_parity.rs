@@ -24545,7 +24545,16 @@ foreach b in 1e-9 .999 .99999 {
         local found "`found' | `b' `term' `chi2' `=string(V[1,1], "%9.2e")'"
     }
 }
-frame post out ("`found'") (.)
+* Slopes of zero next to others.
+gen double usd = (x + 5)*1e4
+quietly logit d usd
+quietly nlcom (a: invlogit(_b[_cons] + _b[usd]*5e4)) (b: invlogit(_b[_cons] + _b[usd]*1e8)), post
+quietly lincom a - b
+local found "`found' | `=string(r(se), "%9.3g")'"
+quietly regress y i.s usd z
+quietly nlcom _b[z] + _b[1b.s]*ln(abs(_b[usd]))
+matrix V = r(V)
+frame post out ("`found' `=string(V[1,1], "%9.3g")'") (.)
 frame change out
 "##,
     ]
@@ -24666,12 +24675,51 @@ frame change out
     run_wave2d(&DiffCase::new("panel_tables_and_sums_over_groups", script).compare_dataset(true));
 }
 
+/// Stata's own derivatives are off in some of these.
+#[test]
+fn derivatives_near_poles_peaks_and_flat_places() {
+    let cases = [
+        ("1e-9", "1/_b[a]", "1e18"),
+        ("-1e-12", "1/_b[a]^2", "2e36"),
+        ("1-1e-7", "1/(1-_b[a])", "1e14"),
+        ("1-1e-5", "ln(1-_b[a])", "1e5"),
+        ("1e-9", "sqrt(_b[a])", ".5/sqrt(1e-9)"),
+        ("1e-20", "1/_b[a]", "1e40"),
+        ("1", "exp(-(1e6*(_b[a]-1-1e-6))^2)", "2e6*exp(-1)"),
+        ("1e-6", "invlogit(1e7*_b[a]-10)", "1e7/4"),
+        ("2", "2 + exp(1e3*(_b[a]-2)) - 1e3*_b[a]", "0"),
+        ("1", "(_b[a]-1)^2*1e9", "0"),
+        ("1e-6", "normal(3e7*_b[a]) + 0*ln(_b[a])", "0"),
+        ("1e-5", "1e-3 + exp(-5e6*_b[a])", "5e6*exp(-50)"),
+        ("0", "abs(_b[a])", "0"),
+        ("3", "1e6 + _b[a]", "1"),
+    ];
+    let mut session = rustata_kernel::StataSession::new(".");
+    for (at, term, slope) in cases {
+        let script = format!(
+            "matrix B = ({at})\nmatrix V = (1)\nmatrix colnames B = a\nmatrix colnames V = a\n\
+             matrix rownames V = a\nereturn post B V\nnlcom {term}\nmatrix W = r(V)\n\
+             assert abs(sqrt(W[1,1]) - {slope}) <= 1e-4*{slope} + 1e-5\n"
+        );
+        session
+            .run_script(&script)
+            .unwrap_or_else(|error| panic!("{term} at {at}: {error}"));
+    }
+    // There is no slope at a jump.
+    for command in ["nlcom floor(_b[a])", "testnl floor(_b[a]) = 2"] {
+        assert!(
+            session.run_script(&format!("{command}\n")).is_err(),
+            "{command}"
+        );
+    }
+}
+
 /// Stata sorts by the panel and the time first, we refuse row numbers on data in another order.
 #[test]
 fn row_numbers_of_panel_tables_need_sorted_panels() {
     for declared in ["xtset id t", "iis id\ntis t"] {
         for order in ["id x", "id", "x", "id t"] {
-            for rows in ["in 1/20", "if _n < 9", "if s[_n-1] == 1", "if x[1] > 2"] {
+            for rows in ["in 1/20", "if _n < 9", "if s[_n-1] == 1", "if sum(x) < 99"] {
                 let mut session = rustata_kernel::StataSession::new(".");
                 let data = "set obs 40\ngen id = 1 + int((_n-1)/4)\ngen t = 1 + mod(_n-1, 4)\n\
                             gen s = mod(_n, 3)\ngen x = mod(_n*7, 41)\n";
