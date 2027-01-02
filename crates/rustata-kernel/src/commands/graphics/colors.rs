@@ -3,6 +3,7 @@
 //! The names, the numbers and the rules here are those of black-box Stata 19.5, read from the
 //! graphs that it exports. A color is `#rrggbb`, `#rrggbbaa` with an opacity, or `none`.
 
+use super::symbols::{Look, Symbol, plot_style};
 use super::*;
 
 /// The colors with a name.
@@ -157,7 +158,18 @@ pub(super) fn marker_attrs(
     usual: &str,
     opacity: Option<&str>,
     ring: Option<&str>,
+    look: Look,
 ) -> String {
+    if matches!(look, Look::Hollow | Look::Lines) {
+        let fill = style.fill.as_deref().filter(|fill| *fill != "none");
+        let col = style.outline.as_deref().or(fill).unwrap_or(usual);
+        let fill = match look {
+            Look::Lines => paint_attr("fill", col),
+            _ => "fill=\"none\"".into(),
+        };
+        return format!("{fill} {} stroke-width=\"1.5\"", paint_attr("stroke", col));
+    }
+    let ring = ring.filter(|_| look != Look::Point);
     let opacity = opacity.map_or(String::new(), |v| format!(" fill-opacity=\"{v}\""));
     let is_hollow = hollow(style) || style.marker.as_deref() == Some("capsym-hollow");
     if is_hollow && style.fill.is_none() {
@@ -183,7 +195,7 @@ pub(super) fn marker_attrs(
 pub(super) struct ColorOptions(Vec<BTreeMap<&'static str, String>>);
 
 /// The options, and their shortest forms.
-const OPTIONS: [(&str, usize); 16] = [
+const OPTIONS: [(&str, usize); 25] = [
     ("color", 3),
     ("fcolor", 2),
     ("lcolor", 2),
@@ -200,14 +212,40 @@ const OPTIONS: [(&str, usize); 16] = [
     ("fintensity", 2),
     ("bfintensity", 3),
     ("afintensity", 3),
+    ("lstyle", 2),
+    ("bstyle", 2),
+    ("astyle", 3),
+    ("mstyle", 3),
+    ("mlstyle", 3),
+    ("blstyle", 3),
+    ("alstyle", 3),
+    ("clstyle", 3),
+    ("msymbol", 1),
 ];
-/// The options of each part of a plot, the strongest last (black-box Stata 19.5).
-const LINE: &[&str] = &["color", "lcolor", "clcolor"];
-const EDGE: &[&str] = &["color", "bcolor", "acolor", "lcolor", "alcolor", "blcolor"];
-const FILL: &[&str] = &["color", "bcolor", "acolor", "bfcolor", "afcolor", "fcolor"];
-const MARKER: &[&str] = &["color", "mcolor"];
-const MARKER_FILL: &[&str] = &["color", "mcolor", "mfcolor"];
-const MARKER_LINE: &[&str] = &["color", "mcolor", "mlcolor"];
+/// The options of each part of a plot, the strongest last (black-box Stata 19.5). There, the color
+/// of the whole, as `bcolor()`, wins over the style of the whole, as `bstyle()`, also for edges.
+const LINE: &[&str] = &["color", "lstyle", "lcolor", "clstyle", "clcolor"];
+const EDGE: &[&str] = &[
+    "color", "lstyle", "bcolor", "acolor", "lcolor", "astyle", "alstyle", "alcolor", "bstyle",
+    "blstyle", "blcolor",
+];
+const FILL: &[&str] = &[
+    "color", "astyle", "bstyle", "bcolor", "acolor", "bfcolor", "afcolor", "fcolor",
+];
+const MARKER: &[&str] = &["color", "mstyle", "mcolor"];
+const MARKER_FILL: &[&str] = &["color", "mstyle", "mcolor", "mfcolor"];
+const MARKER_LINE: &[&str] = &["color", "mstyle", "mcolor", "mlstyle", "mlcolor"];
+
+/// The color of the style `word` that the option `name` gives, such as `p3` or `p3line`.
+fn style_color(name: &str, word: &str) -> Option<String> {
+    let parts = match name {
+        "mstyle" => "box arrow dot",
+        "bstyle" | "astyle" => "bar box area pie",
+        _ => "line mark bar box area arrow boxmark solid",
+    };
+    let slot = plot_style(word, parts)?;
+    Some(color((slot % SERIES_PALETTE.len()) as u8).to_string())
+}
 
 /// The number of `fintensity(text)`, as a share. Black-box Stata 19.5: any other word is 100.
 pub(super) fn intensity(text: &str) -> f64 {
@@ -256,15 +294,19 @@ impl ColorOptions {
         let given = |of| {
             options
                 .iter()
-                .filter_map(move |name| BTreeMap::get(of, name))
+                .filter(move |name| **name != "bstyle" || !BTreeMap::contains_key(of, "bcolor"))
+                .filter_map(move |name| Some((*name, BTreeMap::get(of, name)?)))
         };
         let words = self.0.iter().flat_map(given);
         // Black-box Stata 19.5: the opacity stays that of the weaker option, also with `none` in
         // between, the intensity not.
         let mut opacity = usual.get(7..9).unwrap_or("").to_string();
-        words.fold(None, |color: Option<String>, list| {
+        words.fold(None, |color: Option<String>, (name, list)| {
             let word = list_word(list, k);
-            let mut own = read(&word, color.as_deref().unwrap_or(usual));
+            let mut own = match name.ends_with("style") {
+                true => style_color(name, &word),
+                false => read(&word, color.as_deref().unwrap_or(usual)),
+            };
             if let Some(own) = own.as_mut().filter(|own| *own != "none") {
                 if word.contains('%') {
                     opacity = own[7..].to_string();
@@ -300,6 +342,12 @@ impl ColorOptions {
     /// The color of the curve of `normopts()` and the like, which take no `color()`.
     pub(super) fn curve(&self, usual: &str) -> Option<String> {
         self.pick(0, &["lcolor", "clcolor"], usual)
+    }
+
+    /// The word of the last `msymbol()`.
+    pub(super) fn symbol(&self) -> String {
+        let text = self.0.iter().rev().find_map(|of| of.get("msymbol"));
+        text.map_or(".".into(), |text| list_word(text, 0))
     }
 
     /// Whether the markers of the `k`-th variable have neither a fill nor an outline.
@@ -386,21 +434,14 @@ impl ColorOptions {
             let mut line = self.pick(k, MARKER_LINE, usual);
             // Black-box Stata 19.5: hollow symbols have no fill, crosses are only lines, and points
             // have no outline.
-            match symbol {
-                "Oh" | "oh" | "Dh" | "dh" | "Th" | "th" | "Sh" | "sh" => {
-                    fill = line.as_ref().map(|_| "none".to_string());
-                }
-                _ if symbol.ends_with("_hollow") && symbol != "arrow_hollow" => {
-                    fill = line.as_ref().map(|_| "none".to_string());
-                }
-                "X" | "x" | "+" | "|" | "V" | "v" | "A" | "a" | "plus" | "smplus" | "smx"
-                | "lgx" | "pipe" | "arrow" => {
-                    fill.clone_from(&line);
-                }
-                "p" | "point" => line.clone_from(&fill),
-                _ => {}
+            let look = Symbol::read(symbol).look;
+            match look {
+                Look::Hollow => fill = line.as_ref().map(|_| "none".to_string()),
+                Look::Lines => fill.clone_from(&line),
+                Look::Point => line.clone_from(&fill),
+                Look::Filled => {}
             }
-            if fill != line {
+            if fill != line || look == Look::Hollow && line.is_some() {
                 style.outline = Some(line.unwrap_or_else(|| usual.to_string()));
             }
             // A line with a color of its own leaves the markers theirs.

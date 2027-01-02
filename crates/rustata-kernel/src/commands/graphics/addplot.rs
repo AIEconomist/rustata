@@ -13,12 +13,13 @@
 use super::*;
 
 /// The sub-keys of the metadata that belong to one layer each.
-const LAYER_KEYS: [&str; 7] = [
+const LAYER_KEYS: [&str; 8] = [
     "subpath_starts",
     "area_opts",
     LOOSE_START,
     MARKER_SIZES,
     MARKER_LABELS,
+    MARKER_SYMBOLS,
     UNSCALED,
     OWN_NAMES,
 ];
@@ -237,9 +238,9 @@ fn add_plots(
         }
     }
     let has_panels = !spec.panels.is_empty();
-    let has_titles = [&gopts.title, &gopts.subtitle, &gopts.note, &gopts.x_title]
+    let has_titles = [&gopts.title, &gopts.subtitle, &gopts.note, &gopts.caption]
         .into_iter()
-        .chain([&gopts.t_title, &gopts.y_title])
+        .chain([&gopts.x_title, &gopts.t_title, &gopts.y_title])
         .any(Option::is_some)
         || !gopts.right_titles.is_empty();
     let is_partial = !numbers.is_empty() && !(1..=spec.panels.len()).all(|n| numbers.contains(&n));
