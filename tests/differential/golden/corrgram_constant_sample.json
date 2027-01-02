@@ -9,7 +9,7 @@
     "sample": null,
     "dataset": {
       "dataset_label": null,
-      "n_obs": 24,
+      "n_obs": 26,
       "variables": [
         {
           "name": "line",
@@ -116,6 +116,14 @@
             {
               "kind": "str",
               "value": "corrgram y , lags(40) rc: 498"
+            },
+            {
+              "kind": "str",
+              "value": "gaps if mod(t, 2): 4 0 -.4439051 6.095739 .1921116"
+            },
+            {
+              "kind": "str",
+              "value": "gaps if inlist(mod(t, 4), 1, 2): 4 1 -.5162817 9.026524 .0604399"
             }
           ]
         }

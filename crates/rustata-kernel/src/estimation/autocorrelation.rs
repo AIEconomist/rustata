@@ -61,7 +61,7 @@ impl Series {
     /// Whether all observations are the same number, so that no correlation exists. The sums below
     /// don't show it: the mean of a number like 0.1 has a rounding error, and then the variance is
     /// tiny instead of zero.
-    fn is_constant(&self) -> bool {
+    pub(crate) fn is_constant(&self) -> bool {
         self.values.windows(2).all(|pair| pair[0] == pair[1])
     }
 

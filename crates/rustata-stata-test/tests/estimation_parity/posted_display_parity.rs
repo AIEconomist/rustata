@@ -63,6 +63,12 @@ keep_r corrgram tiny, lags(4)
 foreach call in "in 3, lags(4)" "in 3, lags(1)" "in 3" "in 3/4" "in 3/4, lags(2)" "in 3/4, lags(1)" "if t > 99" "if t > 99, lags(1)" ", lags(0)" ", lags(-1)" ", lags(40)" {
     keep_r corrgram y `call'
 }
+foreach sample in "if mod(t, 2)" "if inlist(mod(t, 4), 1, 2)" {
+    corrgram tiny `sample', lags(4)
+    // Stata has a zero for a lag without any pair.
+    mata: all = st_matrix("r(AC)") \ st_matrix("r(Q)") \ st_matrix("r(P)")
+    mata: keep("gaps `sample'", (cols(all), cols(st_matrix("r(PAC)")), all[1, 4], all[2, 4], all[3, 4]))
+}
 "#,
     );
 }
@@ -103,6 +109,10 @@ foreach graph in ac pac {
     mata: keep("`graph'", st_data((1, 4), "shown")')
 }
 quietly regress y x
+keep_r estat bgodfrey, lags(1/2)
+replace y = 2 * x + sin(t)
+quietly regress y x
+replace y = 5
 keep_r estat bgodfrey, lags(1/2)
 "#,
     );
@@ -159,6 +169,14 @@ post_them ".3, -.2, 1, 2, .5" ".04, .01, .25, .1, .2" "one:x one:_cons two:x two
 foreach options in "" "first " "neq(1) " "neq(2) " "neq(9) " "neq(0) " "coeflegend " "selegend " "noci " "level(90) plus " {
     keep_r ereturn display, `options'eform(OR)
 }
+post_them "709, 709.05, -709.05" "1e-6, 1e-6, 1e-6" "x z w"
+keep_r ereturn display, eform(OR)
+post_them ".3, 1, -.2, .4" ".04, .25, .01, .09" "one:x two:z one:w two:q"
+foreach options in "first " "neq(2) " "" {
+    keep_r ereturn display, `options'eform(OR)
+}
+capture ereturn display, bogus
+mata: keep("after an error", (rows(st_dir("r()", "numscalar", "*")), rows(st_dir("r()", "matrix", "*"))))
 program define zero_equations, eclass
     ereturn scalar k_eform = 0
 end
@@ -222,7 +240,7 @@ fn ereturn_display_knows_its_options() {
             r#"{DATA}
 keep_r ereturn display, bogus
 quietly poisson count x
-foreach option in eform eform() "eform( )" "eform(a) eform(b)" EFORM(a) efo(a) bogus or irr level level() level(80) l(80) level(5) "level(90) level(80)" LEVEL(90) noomitted omitted noomit vsquish noemptycells emptycells noempty baselevels base allbaselevels nobaselevels nofvlabel fvlabel nofvlab fvwrap(2) fvwrapon(word) cformat(%9.3f) cformat(bad) cformat() cformat pformat(%5.2f) sformat(%5.2f) nolstretch lstretch plus pl first f neq(1) neq(x) neq(1.5) coeflegend coefl selegend noci nopvalues nopv "noci nopvalues" cnsreport omit noempty fvlab fvl nofirst noplus "first nofirst" "plus noplus" "omit noomit" "vsquish novsquish" "vsquish vsquish" "noomit noomit" "coefl selegend" "noci coefl" citype(normal) citype(bogus) markdown novsquish noheader notable post title(x) "eform(a) bogus" "vsquish, plus" {{
+foreach option in eform eform() "eform( )" "eform(a) eform(b)" EFORM(a) efo(a) bogus or irr level level() level(80) l(80) level(5) "level(90) level(80)" LEVEL(90) noomitted omitted noomit vsquish noemptycells emptycells noempty baselevels base allbaselevels nobaselevels nofvlabel fvlabel nofvlab fvwrap(2) fvwrapon(word) cformat(%9.3f) cformat(bad) cformat() cformat pformat(%5.2f) sformat(%5.2f) nolstretch lstretch plus pl first f neq(1) neq(x) neq(1.5) coeflegend coefl selegend noci nopvalues nopv "noci nopvalues" cnsreport omit noempty fvlab fvl nofirst noplus "first nofirst" "plus noplus" "omit noomit" "vsquish novsquish" "vsquish vsquish" "noomit noomit" "coefl selegend" "noci coefl" citype(normal) citype(norm) citype(bogus) abbrev noabbrev "abbrev noabbrev" mcompare(noadjust) mcomp(noadj) mcompare(x) nonoci nonopv cformat(%9,2f) cformat(%21x) cformat(%-9,2fc) pformat(%16H) sformat(%d) markdown novsquish noheader notable post title(x) "eform(a) bogus" "vsquish, plus" {{
     keep_r ereturn display, `option'
 }}
 keep_r ereturn display x
@@ -230,6 +248,39 @@ keep_r ereturn display eform(a)
 "#
         ),
     );
+}
+
+/// The heading, and dots for what doesn't exist.
+#[test]
+fn what_is_on_the_screen() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut session = rustata_kernel::session::StataSession::new(dir.path());
+    let mut shown = |commands: &str| {
+        let run = session.run_script(commands).expect("the commands run");
+        assert_eq!(run.rc, 0, "{}", run.output);
+        run.output
+    };
+    shown(DATA);
+    shown("quietly poisson count x");
+    assert!(shown("ereturn display").contains("Coefficient"));
+    for (option, heading) in [
+        ("IRR", "IRR"),
+        ("\"My ratio\"", "My ratio"),
+        ("exp(b)", "exp(b)"),
+    ] {
+        let table = shown(&format!("ereturn display, eform({option})"));
+        assert!(
+            table.contains(heading) && !table.contains("Coefficient"),
+            "{table}"
+        );
+    }
+    assert!(shown("ereturn display, eform(IRR) coeflegend").contains("Coefficient"));
+    shown("generate t = _n\ntsset t\ngenerate double one = .1\nquietly regress one x");
+    for command in ["corrgram one, lags(2)", "estat bgodfrey, lags(1/2)"] {
+        let table = shown(command);
+        let dots = table.split_whitespace().filter(|word| *word == ".").count();
+        assert!(dots >= 4 && !table.contains("NaN"), "{table}");
+    }
 }
 
 const DATA: &str = r#"

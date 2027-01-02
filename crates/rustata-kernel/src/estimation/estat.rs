@@ -2505,7 +2505,7 @@ struct OlsDiagData {
     has_cons: bool,
     yhat: Vec<f64>,
     resid: Vec<f64>,
-    /// Whether the outcome is the same number in every row.
+    /// Whether the outcome is the same number in every row, and was so for the fit.
     constant_outcome: bool,
     /// Residual variance `e(rss) / N` of the fit, which stays when the data change.
     s2: f64,
@@ -2806,8 +2806,10 @@ fn extract_ols_diag_inner(
     }
     let resid: Vec<f64> = y.iter().zip(&yhat).map(|(yi, yh)| yi - yh).collect();
     let rss = e_scalar(session, "rss").unwrap_or_else(|| wss(&resid, &weights));
+    // The fit of a constant leaves nothing, or a rounding error.
+    let fits_exactly = rss <= 1e-20 * wss(&y, &weights);
     Ok(OlsDiagData {
-        constant_outcome: y.windows(2).all(|pair| pair[0] == pair[1]),
+        constant_outcome: fits_exactly && y.windows(2).all(|pair| pair[0] == pair[1]),
         s2: rss / e_scalar(session, "N").unwrap_or(n_eff),
         values: sample.and(values),
         levels: check_design_levels(ds, &model.design, &sample_rows),

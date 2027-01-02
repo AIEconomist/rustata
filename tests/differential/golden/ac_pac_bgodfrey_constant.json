@@ -9,7 +9,7 @@
     "sample": null,
     "dataset": {
       "dataset_label": null,
-      "n_obs": 67,
+      "n_obs": 68,
       "variables": [
         {
           "name": "line",
@@ -288,6 +288,10 @@
             {
               "kind": "str",
               "value": "estat bgodfrey, lags(1/2) rc: 0 | N N_gaps k: 30 0 2 | chi2 r1, lags:1 lags:2: .0399182 .08002 | df r1, lags:1 lags:2: 1 2 | p r1, lags:1 lags:2: .8416406 .9607798"
+            },
+            {
+              "kind": "str",
+              "value": "estat bgodfrey, lags(1/2) rc: 0 | N N_gaps k: 30 0 2 | chi2 r1, lags:1 lags:2: 30 30 | df r1, lags:1 lags:2: 1 2 | p r1, lags:1 lags:2: 0 3.00e-07"
             }
           ]
         }

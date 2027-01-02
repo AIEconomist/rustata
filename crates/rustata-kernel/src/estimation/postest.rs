@@ -9819,7 +9819,7 @@ struct PostedDisplay {
 
 impl PostedDisplay {
     /// The full names, the letters that are enough, and whether an argument belongs to it.
-    const OPTIONS: [(&str, usize, bool); 22] = [
+    const OPTIONS: [(&str, usize, bool); 24] = [
         ("level", 1, true),
         ("eform", 5, true),
         ("neq", 3, true),
@@ -9829,6 +9829,7 @@ impl PostedDisplay {
         ("fvwrap", 6, true),
         ("fvwrapon", 8, true),
         ("citype", 6, true),
+        ("mcompare", 5, true),
         ("first", 1, false),
         ("plus", 2, false),
         ("omitted", 4, false),
@@ -9842,9 +9843,14 @@ impl PostedDisplay {
         ("markdown", 8, false),
         ("coeflegend", 5, false),
         ("selegend", 8, false),
+        ("abbrev", 6, false),
     ];
     /// These have no form without `no`.
-    const OFF: [(&str, usize, bool); 2] = [("noci", 4, false), ("nopvalues", 4, false)];
+    const OFF: [(&str, usize, bool); 3] = [
+        ("noci", 4, false),
+        ("nopvalues", 4, false),
+        ("nofullcnsreport", 15, false),
+    ];
 
     /// Black-box Stata 19.5: names are lower case, and `no` in front switches an option off. An
     /// option for the look of the table is accepted, but the table does not follow it. Without a
@@ -9870,7 +9876,9 @@ impl PostedDisplay {
                 .or_else(|| find(&Self::OFF, typed, arg.is_some()));
             let Some(name) = found else {
                 let typed = typed.strip_prefix("no").filter(|_| arg.is_none());
-                let name = typed.and_then(|typed| find(&Self::OPTIONS, typed, false));
+                let name = typed.and_then(|typed| {
+                    find(&Self::OPTIONS, typed, false).or_else(|| find(&Self::OFF, typed, false))
+                });
                 off.push(name.ok_or_else(refused)?);
                 continue;
             };
@@ -9890,15 +9898,14 @@ impl PostedDisplay {
                     let wanted = usize::try_from(number).ok().filter(|n| *n > 0);
                     read.equations = wanted.or(read.equations);
                 }
-                // The others, such as `citype(logit)`, have other confidence limits.
-                ("citype", kind) if !matches!(kind, "normal" | "wald") => {
-                    let text = format!("ereturn display: citype({kind}) is not supported");
+                // The others, such as `citype(logit)` and `mcompare(sidak)`, have other limits.
+                ("citype", "norm" | "norma" | "normal" | "wald") => {}
+                ("mcompare", kind) if kind.len() >= 5 && "noadjust".starts_with(kind) => {}
+                ("citype" | "mcompare", kind) => {
+                    let text = format!("ereturn display: {name}({kind}) is not supported");
                     return Err(SessionError::runtime(198, text));
                 }
-                ("cformat" | "pformat" | "sformat", format)
-                    if !format.starts_with("%t")
-                        && !crate::runtime::ado_spine::is_numeric_display_format(format) =>
-                {
+                ("cformat" | "pformat" | "sformat", format) if !is_number_format(format) => {
                     return Err(SessionError::runtime(7, format!("invalid format {format}")));
                 }
                 _ => {}
@@ -9919,19 +9926,33 @@ impl PostedDisplay {
     }
 }
 
+/// Whether numbers can have this format: also with a comma, in hexadecimal digits, or as a date.
+fn is_number_format(format: &str) -> bool {
+    let kind = format.strip_prefix('%').unwrap_or_default();
+    let kind = kind.strip_prefix('-').unwrap_or(kind);
+    kind.starts_with(['t', 'd'])
+        || matches!(kind, "21x" | "16H" | "16L" | "8H" | "8L")
+        || crate::runtime::ado_spine::is_numeric_display_format(&format.replace(',', "."))
+}
+
 /// `exp(b)` with its standard error and limits in the columns of `table` that `is_ratio` names. As in
-/// Stata, what is too large for a number is missing.
+/// Stata, it is missing above `exp(709)` and zero below `exp(-709)`.
 fn exponentiate_columns(table: &mut StataMatrix, is_ratio: impl Fn(usize) -> bool) {
     let k = table.cols;
     let values = mat_vals(table);
+    let exp = |x: f64| match x {
+        x if x > 709.0 => f64::NAN,
+        x if x < -709.0 => 0.0,
+        x => x.exp(),
+    };
     for column in (0..k).filter(|column| is_ratio(*column)) {
-        let ratio = values[column].exp();
+        let ratio = exp(values[column]);
         let at = |row: usize| values[row * k + column];
         let transformed = [
             (0, ratio),
             (1, ratio * at(1)),
-            (4, at(4).exp()),
-            (5, at(5).exp()),
+            (4, exp(at(4))),
+            (5, exp(at(5))),
             (8, 1.0),
         ];
         for (row, value) in transformed {
@@ -9945,6 +9966,8 @@ fn exponentiate_columns(table: &mut StataMatrix, is_ratio: impl Fn(usize) -> boo
 
 /// `ereturn display`: coefficient table from `e(b)`/`e(V)`.
 pub fn exec_ereturn_display(session: &mut StataSession, text: &str) -> Result<(), SessionError> {
+    // Nothing stays in `r()`, also after an error.
+    session.r_returns_mut().clear();
     let stripes = posted_coefs(session)?.b.col_stripes.clone();
     let (main, options) = crate::commands::split_options(text);
     if !main.trim().is_empty() {
@@ -9953,18 +9976,19 @@ pub fn exec_ereturn_display(session: &mut StataSession, text: &str) -> Result<()
     let options = PostedDisplay::read(session, options)?;
     let level = options.level;
     crate::runtime::ado_spine::check_error_codes(session)?;
-    let mut equations: Vec<&str> = Vec::new();
-    for (equation, _) in &stripes {
-        if !equations.contains(&equation.as_str()) {
-            equations.push(equation);
-        }
-    }
-    let n_equations = equations.len();
+    // Columns of one equation stand next to each other. Further ones of the same name are another.
+    let mut equation = 0;
+    let equations: Vec<usize> = (0..stripes.len())
+        .map(|column| {
+            equation += usize::from(column > 0 && stripes[column].0 != stripes[column - 1].0);
+            equation
+        })
+        .collect();
+    let n_equations = equation + 1;
     let n_shown = options.equations.unwrap_or(n_equations).min(n_equations);
     let mut table = crate::runtime::ado_spine::generic_coef_table(session, level);
     if let Some(table) = table.as_mut().filter(|_| options.is_ratio) {
-        let shown = &equations[..n_shown];
-        exponentiate_columns(table, |column| shown.contains(&stripes[column].0.as_str()));
+        exponentiate_columns(table, |column| equations[column] < n_shown);
     }
     let values = table
         .as_ref()

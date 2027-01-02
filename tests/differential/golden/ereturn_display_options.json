@@ -9,16 +9,16 @@
     "sample": null,
     "dataset": {
       "dataset_label": null,
-      "n_obs": 82,
+      "n_obs": 96,
       "variables": [
         {
           "name": "line",
           "storage_type": {
             "kind": "str",
-            "width": 256
+            "width": 257
           },
           "label": null,
-          "display_format": "%256s",
+          "display_format": "%257s",
           "value_label_name": null,
           "values": [
             {
@@ -307,7 +307,63 @@
             },
             {
               "kind": "str",
+              "value": "ereturn display, citype(norm) rc: 0 | k_eform level: 1 95 | table b se z pvalue ll ul df crit eform, count:x count:_cons: -.0645264 1.195321 .0941528 .1368092 -.6853371 8.737141 .4931312 0 -.2490624 .9271799 .1200097 1.463462 . . 1.959964 1.959964 0 0"
+            },
+            {
+              "kind": "str",
               "value": "ereturn display, citype(bogus) rc: 198"
+            },
+            {
+              "kind": "str",
+              "value": "ereturn display, abbrev rc: 0 | k_eform level: 1 95 | table b se z pvalue ll ul df crit eform, count:x count:_cons: -.0645264 1.195321 .0941528 .1368092 -.6853371 8.737141 .4931312 0 -.2490624 .9271799 .1200097 1.463462 . . 1.959964 1.959964 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "ereturn display, noabbrev rc: 0 | k_eform level: 1 95 | table b se z pvalue ll ul df crit eform, count:x count:_cons: -.0645264 1.195321 .0941528 .1368092 -.6853371 8.737141 .4931312 0 -.2490624 .9271799 .1200097 1.463462 . . 1.959964 1.959964 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "ereturn display, abbrev noabbrev rc: 198"
+            },
+            {
+              "kind": "str",
+              "value": "ereturn display, mcompare(noadjust) rc: 0 | k_eform level: 1 95 | table b se z pvalue ll ul df crit eform, count:x count:_cons: -.0645264 1.195321 .0941528 .1368092 -.6853371 8.737141 .4931312 0 -.2490624 .9271799 .1200097 1.463462 . . 1.959964 1.959964 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "ereturn display, mcomp(noadj) rc: 0 | k_eform level: 1 95 | table b se z pvalue ll ul df crit eform, count:x count:_cons: -.0645264 1.195321 .0941528 .1368092 -.6853371 8.737141 .4931312 0 -.2490624 .9271799 .1200097 1.463462 . . 1.959964 1.959964 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "ereturn display, mcompare(x) rc: 198"
+            },
+            {
+              "kind": "str",
+              "value": "ereturn display, nonoci rc: 0 | k_eform level: 1 95 | table b se z pvalue ll ul df crit eform, count:x count:_cons: -.0645264 1.195321 .0941528 .1368092 -.6853371 8.737141 .4931312 0 -.2490624 .9271799 .1200097 1.463462 . . 1.959964 1.959964 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "ereturn display, nonopv rc: 0 | k_eform level: 1 95 | table b se z pvalue ll ul df crit eform, count:x count:_cons: -.0645264 1.195321 .0941528 .1368092 -.6853371 8.737141 .4931312 0 -.2490624 .9271799 .1200097 1.463462 . . 1.959964 1.959964 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "ereturn display, cformat(%9,2f) rc: 0 | k_eform level: 1 95 | table b se z pvalue ll ul df crit eform, count:x count:_cons: -.0645264 1.195321 .0941528 .1368092 -.6853371 8.737141 .4931312 0 -.2490624 .9271799 .1200097 1.463462 . . 1.959964 1.959964 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "ereturn display, cformat(%21x) rc: 0 | k_eform level: 1 95 | table b se z pvalue ll ul df crit eform, count:x count:_cons: -.0645264 1.195321 .0941528 .1368092 -.6853371 8.737141 .4931312 0 -.2490624 .9271799 .1200097 1.463462 . . 1.959964 1.959964 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "ereturn display, cformat(%-9,2fc) rc: 0 | k_eform level: 1 95 | table b se z pvalue ll ul df crit eform, count:x count:_cons: -.0645264 1.195321 .0941528 .1368092 -.6853371 8.737141 .4931312 0 -.2490624 .9271799 .1200097 1.463462 . . 1.959964 1.959964 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "ereturn display, pformat(%16H) rc: 0 | k_eform level: 1 95 | table b se z pvalue ll ul df crit eform, count:x count:_cons: -.0645264 1.195321 .0941528 .1368092 -.6853371 8.737141 .4931312 0 -.2490624 .9271799 .1200097 1.463462 . . 1.959964 1.959964 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "ereturn display, sformat(%d) rc: 0 | k_eform level: 1 95 | table b se z pvalue ll ul df crit eform, count:x count:_cons: -.0645264 1.195321 .0941528 .1368092 -.6853371 8.737141 .4931312 0 -.2490624 .9271799 .1200097 1.463462 . . 1.959964 1.959964 0 0"
             },
             {
               "kind": "str",

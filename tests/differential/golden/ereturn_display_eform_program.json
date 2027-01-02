@@ -9,7 +9,7 @@
     "sample": null,
     "dataset": {
       "dataset_label": null,
-      "n_obs": 15,
+      "n_obs": 20,
       "variables": [
         {
           "name": "line",
@@ -79,7 +79,27 @@
             },
             {
               "kind": "str",
-              "value": "ereturn display, eform(OR) rc: 0 | k_eform level: 3 95 | table b se z pvalue ll ul df crit eform, one:x one:_cons two:x two:_cons /:s: .3 -.2 1 2 .5 .2 .1 .5 .3162278 .4472136 1.5 -2 2 6.324555 . .1336144 .0455003 .0455003 0 . -.0919928 -.3959964 .020018 1.380205 -.3765225 .6919928 -.0040036 1.979982 2.619795 1.376523 . . . . . 1.959964 1.959964 1.959964 1.959964 1.959964 0 0 0 0 0"
+              "value": "ereturn display, eform(OR) rc: 0 | k_eform level: 1 95 | table b se z pvalue ll ul df crit eform, :x :z :w: 8.2e+307 . 0 8.2e+304 . 0 709000 709050 -709050 0 0 0 8.2e+307 . 0 . . 0 . . . 1.959964 1.959964 1.959964 1 1 1"
+            },
+            {
+              "kind": "str",
+              "value": "ereturn display, first eform(OR) rc: 0 | k_eform level: 1 95 | table b se z pvalue ll ul df crit eform, one:x two:z one:w two:q: 1.349859 1 -.2 .4 .2699718 .5 .1 .3 1.5 2 -2 1.333333 .1336144 .0455003 .0455003 .1824224 .9121117 .020018 -.3959964 -.1879892 1.997693 1.979982 -.0040036 .9879892 . . . . 1.959964 1.959964 1.959964 1.959964 1 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "ereturn display, neq(2) eform(OR) rc: 0 | k_eform level: 2 95 | table b se z pvalue ll ul df crit eform, one:x two:z one:w two:q: 1.349859 2.718282 -.2 .4 .2699718 1.359141 .1 .3 1.5 2 -2 1.333333 .1336144 .0455003 .0455003 .1824224 .9121117 1.02022 -.3959964 -.1879892 1.997693 7.242613 -.0040036 .9879892 . . . . 1.959964 1.959964 1.959964 1.959964 1 1 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "ereturn display, eform(OR) rc: 0 | k_eform level: 4 95 | table b se z pvalue ll ul df crit eform, one:x two:z one:w two:q: 1.349859 2.718282 .8187308 1.491825 .2699718 1.359141 .0818731 .4475474 1.5 2 -2 1.333333 .1336144 .0455003 .0455003 .1824224 .9121117 1.02022 .6730091 .8286237 1.997693 7.242613 .9960044 2.685828 . . . . 1.959964 1.959964 1.959964 1.959964 1 1 1 1"
+            },
+            {
+              "kind": "str",
+              "value": "after an error: 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "ereturn display, eform(OR) rc: 0 | k_eform level: 4 95 | table b se z pvalue ll ul df crit eform, one:x two:z one:w two:q: .3 1 -.2 .4 .2 .5 .1 .3 1.5 2 -2 1.333333 .1336144 .0455003 .0455003 .1824224 -.0919928 .020018 -.3959964 -.1879892 .6919928 1.979982 -.0040036 .9879892 . . . . 1.959964 1.959964 1.959964 1.959964 0 0 0 0"
             }
           ]
         }

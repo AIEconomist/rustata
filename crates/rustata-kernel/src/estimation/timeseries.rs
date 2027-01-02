@@ -348,8 +348,8 @@ fn matrix_det(a: &[f64], k: usize) -> Option<f64> {
 /// - `pac_k` = coefficient on `L{k}.y` in OLS of `y_t` on `L1.y ... Lk.y` and `_cons`
 /// - `Q_m = n * (n + 2) * sum_{k=1}^m ac_k^2 / (n - k)` with `p_m = chi2tail(m, Q_m)`
 /// - Posts `r(lags)`, `r(ac1..k)`, `r(pac1..k)`, `r(q1..k)`, `r(p1..k)`, and the matrices `r(AC)`,
-///   `r(PAC)`, `r(Q)`, `r(P)` with one column for each lag that has a number. Without any number,
-///   as for a constant, there is no matrix.
+///   `r(PAC)`, `r(Q)`, `r(P)` with one column for each lag. A constant has none of them, and `r(PAC)`
+///   ends with the last lag that has a number.
 pub fn exec_corrgram(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
     let (main, opts_raw) = split_options(rest);
     let mut lags_opt: Option<i64> = None;
@@ -508,15 +508,25 @@ pub fn exec_corrgram(session: &mut StataSession, rest: &str) -> Result<(), Sessi
         r.set_scalar(format!("q{idx}"), StataScalar::from_f64(qs[k]));
         r.set_scalar(format!("p{idx}"), StataScalar::from_f64(ps[k]));
     }
-    for (name, values) in [("AC", &acs), ("PAC", &pacs), ("Q", &qs), ("P", &ps)] {
-        let known = (1..).zip(values).filter(|(_, v)| v.is_finite());
-        let (columns, cells): (Vec<_>, Vec<_>) = known
-            .map(|(lag, &v)| ((String::new(), format!("lag{lag}")), MatrixCell::Finite(v)))
-            .unzip();
-        if !cells.is_empty() {
-            let row = vec![(String::new(), "r1".to_string())];
-            r.set_matrix(name, StataMatrix::new(1, cells.len(), row, columns, cells));
-        }
+    let n_all = if series.is_constant() { 0 } else { n_lags };
+    let n_partial = pacs.iter().rposition(|v| v.is_finite());
+    let n_partial = n_partial.map_or(0, |last| last + 1);
+    let matrices = [
+        ("AC", &acs[..n_all]),
+        ("PAC", &pacs[..n_partial]),
+        ("Q", &qs[..n_all]),
+        ("P", &ps[..n_all]),
+    ];
+    for (name, values) in matrices.into_iter().filter(|(_, v)| !v.is_empty()) {
+        let row = vec![(String::new(), "r1".to_string())];
+        let lags = 1..=values.len();
+        let columns = lags.map(|lag| (String::new(), format!("lag{lag}")));
+        let cells = values.iter().map(|&v| match v.is_finite() {
+            true => MatrixCell::Finite(v),
+            false => MatrixCell::Missing(StataMissing::Dot),
+        });
+        let matrix = StataMatrix::new(1, values.len(), row, columns.collect(), cells.collect());
+        r.set_matrix(name, matrix);
     }
     Ok(())
 }
