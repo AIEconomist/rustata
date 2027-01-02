@@ -36,6 +36,7 @@ mod matrix_looks;
 mod mixed_many_groups;
 mod mp_scaling;
 mod oi_support;
+mod old_version_lines;
 mod pair_sums;
 mod panel_cells;
 mod panel_checks;

@@ -6608,9 +6608,8 @@ fn exec_stata_bytes(
     options: ExecStataOptions,
 ) -> MataResult<i32> {
     let mut cmd = bytes_to_text(&cmd[before_nul(cmd)]);
-    if options.nomacrolocal && crate::runtime::macros::rereads_backslashes(session, &cmd) {
-        // Nothing in it is expanded, so that no pair of backslashes becomes one.
-        cmd = cmd.replace('\\', r"\\").into();
+    if options.nomacrolocal && crate::runtime::macros::pairs_backslashes(session) {
+        cmd = crate::runtime::macros::escape_all(&cmd).into();
     }
     let (_nesting, depth) = NestingGuard::enter();
     let output_enabled = session.output_enabled();

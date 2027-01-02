@@ -2370,6 +2370,31 @@ fn exec_ado_brace_block(
     })
 }
 
+/// The `command` of a one-line `if` or `else`, so that running it reads it as Stata does: once under
+/// the version `outer` in front of the line, and behind an `if` once more under that of its own
+/// `version` prefix. Black-box Stata 19.5, where only versions below 9 change what is read.
+fn read_ado_command<'a>(
+    session: &mut StataSession,
+    outer: f64,
+    command: &'a str,
+    behind_if: bool,
+) -> Result<Cow<'a, str>, SessionError> {
+    use crate::runtime::macros;
+    let is_old = macros::pairs_backslashes(session);
+    if outer < 9.0 && (behind_if || !is_old) {
+        return with_ado_version(session, Some(outer), |session| {
+            macros::read_again(session, command)
+        });
+    }
+    if outer >= 9.0 && is_old && !behind_if && command.contains('\\') {
+        return with_ado_version(session, Some(outer), |session| {
+            let text = macros::expand_line_mut_cow(session, command)?;
+            Ok(Cow::Owned(macros::escape_all(&text)))
+        });
+    }
+    Ok(Cow::Borrowed(command))
+}
+
 /// Intercept single-line `if <cond> <cmd>` / `else <cmd>` / `else if <cond> <cmd>` whenever the
 /// guarded statement needs `.ado`-loader dispatch (`include`, `findfile`, `program drop`,
 /// `discard`, nested `if`, or `e`/`ex`/`exi`), recursively executing `<cmd>` through
@@ -2387,6 +2412,7 @@ fn try_exec_ado_single_line_if(
         return Ok(None);
     }
     let (prefixes, ver, body) = peel_ado_prefixes(trimmed);
+    let outer = session.version_num();
     let (word, rest) = split_first_word(body);
     if word.eq_ignore_ascii_case("if") {
         let (cond, is_brace, tail) = split_if_cond_and_tail(rest);
@@ -2405,13 +2431,14 @@ fn try_exec_ado_single_line_if(
             with_ado_prefixes(session, &prefixes, |session| {
                 let taken = eval_ado_condition(session, ctx, line_number, cond)?;
                 let flow = if taken {
+                    let tail = read_ado_command(session, outer, tail_trimmed, true)?;
                     exec_ado_statement(
                         session,
                         state,
                         source,
                         ctx,
                         line_number,
-                        tail_trimmed,
+                        &tail,
                         in_root_ado_file,
                     )?
                 } else {
@@ -2449,13 +2476,14 @@ fn try_exec_ado_single_line_if(
                     }
                     let taken = eval_ado_condition(session, ctx, line_number, cond)?;
                     let flow = if taken {
+                        let tail = read_ado_command(session, outer, cmd_trimmed, true)?;
                         exec_ado_statement(
                             session,
                             state,
                             source,
                             ctx,
                             line_number,
-                            cmd_trimmed,
+                            &tail,
                             in_root_ado_file,
                         )?
                     } else {
@@ -2473,13 +2501,14 @@ fn try_exec_ado_single_line_if(
                     if session.else_skip() {
                         return Ok(Flow::Normal);
                     }
+                    let tail = read_ado_command(session, outer, tail, false)?;
                     exec_ado_statement(
                         session,
                         state,
                         source,
                         ctx,
                         line_number,
-                        tail,
+                        &tail,
                         in_root_ado_file,
                     )
                 })

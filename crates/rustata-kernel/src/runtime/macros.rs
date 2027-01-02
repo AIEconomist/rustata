@@ -188,7 +188,7 @@ impl Backslashes {
     /// Whether the `contents` of a macro are copied as they are.
     #[inline]
     fn copies(self, contents: &str) -> bool {
-        hold_no_reference(contents) && (self == Self::Runs || !contents.contains('\\'))
+        hold_no_reference(contents) && (self == Self::Runs || !holds_backslash(contents))
     }
 }
 
@@ -202,7 +202,39 @@ pub(crate) fn pairs_backslashes(session: &StataSession) -> bool {
 /// cannot be copied as it is.
 #[inline]
 pub(crate) fn rereads_backslashes(session: &StataSession, text: &str) -> bool {
-    pairs_backslashes(session) && text.contains('\\')
+    pairs_backslashes(session) && holds_backslash(text)
+}
+
+/// It stands apart to keep the search out of the code that every line runs through.
+#[cold]
+#[inline(never)]
+fn holds_backslash(text: &str) -> bool {
+    text.contains('\\')
+}
+
+/// The command behind an `if exp`, which Stata reads once more in an old version, with its macros and
+/// pairs of backslashes. Black-box Stata 19.5.
+pub(crate) fn read_again<'a>(
+    session: &mut StataSession,
+    command: &'a str,
+) -> Result<Cow<'a, str>, SessionError> {
+    if pairs_backslashes(session) {
+        expand_line_mut_cow(session, command)
+    } else {
+        Ok(Cow::Borrowed(command))
+    }
+}
+
+/// `text` written so that an old version reads it as it is.
+pub(crate) fn escape_all(text: &str) -> String {
+    let mut out = String::with_capacity(text.len() + 8);
+    for (at, ch) in text.char_indices() {
+        if matches!(ch, '\\' | '$') || ch == '`' && !text[at..].starts_with("`\"") {
+            out.push('\\');
+        }
+        out.push(ch);
+    }
+    out
 }
 
 /// Output buffer that tracks the run of escape-capable backslashes at its end.
@@ -725,8 +757,9 @@ fn expand_text_rescan_owned(
                         budget,
                     )?;
                 } else {
-                    // Not a global name: a literal `$` before the local's contents.
-                    contents_start = substitute_contents(
+                    // Not a global name: a literal `$` before the local's contents. Below version 9
+                    // it is the character that is never an escape, and not the one behind it.
+                    let start = substitute_contents(
                         &mut input,
                         index + 1,
                         after_ref,
@@ -734,6 +767,7 @@ fn expand_text_rescan_owned(
                         rule,
                         budget,
                     )?;
+                    contents_start = start.filter(|_| rule == Backslashes::Runs);
                     out.push('$', true);
                     index += 1;
                 }

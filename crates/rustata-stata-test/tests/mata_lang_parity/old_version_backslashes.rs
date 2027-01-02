@@ -220,6 +220,59 @@ fn old_version_backslashes_in_blocks_and_loops() {
     );
 }
 
+/// A block header behind an `if exp` is read once more: `#` is a run of 64 backslashes, which each
+/// reading halves.
+#[test]
+fn old_version_backslashes_behind_headers() {
+    let run = "\\".repeat(64);
+    let mut list = forms(&[
+        ("foreach", "if 1 foreach x in # {\nglobal R `macval(x)'\n}"),
+        (
+            "contents",
+            "local w = 64 * char(92)\nif 1 foreach x in `w' {\nglobal R `macval(x)'\n}",
+        ),
+        (
+            "reference",
+            "if 1 foreach x in a\\\\\\`k' {\nglobal R `macval(x)'\n}",
+        ),
+        (
+            "quietly foreach",
+            "if 1 quietly foreach x in # {\nglobal R `macval(x)'\n}",
+        ),
+        (
+            "else if",
+            "if 0 {\n}\nelse if 1 foreach x in # {\nglobal R `macval(x)'\n}",
+        ),
+        (
+            "else",
+            "if 0 {\n}\nelse foreach x in # {\nglobal R `macval(x)'\n}",
+        ),
+        ("if", "if 1 if length(\"#\") < 20 {\nglobal R small\n}"),
+        (
+            "if if",
+            "if 1 if 1 if length(\"#\") < 10 {\nglobal R small\n}",
+        ),
+        (
+            "capture if",
+            "if 1 capture if length(\"#\") < 20 {\nglobal R small\n}",
+        ),
+        (
+            "while",
+            "if 1 while length(\"#\") < 20 & `i' < 3 {\nlocal i = `i' + 1\nglobal R `i'\n}",
+        ),
+        ("dollar", "global R x$`e'# $`e'\\`k' $`e'\\\\`k'"),
+        ("dollar contents", "local b = 8 * char(92)\nglobal R x$`b'y"),
+    ]);
+    for (_, lines) in &mut list {
+        *lines = lines.replace('#', &run);
+    }
+    check(
+        "old_version_backslashes_behind_headers",
+        &in_programs(&["8.2"], &list),
+        &[],
+    );
+}
+
 /// A Mata block, and files that a program of another version runs.
 #[test]
 fn old_version_backslashes_in_files_and_mata() {
@@ -259,4 +312,38 @@ fn old_version_backslashes_in_files_and_mata() {
         lines.push_str("\nscalar rc = 0");
     }
     check("old_version_backslashes_in_files_and_mata", &list, &files);
+}
+
+/// A line with a `version` prefix is read under the version in front of it, and what an `if` reads
+/// once more under that of the prefix.
+#[test]
+fn old_version_backslashes_behind_version_prefixes() {
+    let run = "\\".repeat(32);
+    let mut list = Vec::new();
+    for (outer, inner) in [("8.2", "19.5"), ("19.5", "8.2"), ("8.2", "8.2")] {
+        for (form, line) in [
+            ("line", "@global R #"),
+            ("reference", "@global R a\\\\\\`k'"),
+            ("if", "@if 1 global R #"),
+            ("else", "if 0 local z 1\n@else global R #"),
+            ("else if", "if 0 local z 1\n@else if 1 global R #"),
+            ("behind if", "if 1 @global R #"),
+            ("if twice", "if 1 @if 1 global R #"),
+            ("foreach", "@foreach x in # {\nglobal R `macval(x)'\n}"),
+            (
+                "if foreach",
+                "@if 1 foreach x in # {\nglobal R `macval(x)'\n}",
+            ),
+            ("block", "@quietly {\nglobal R #\n}"),
+        ] {
+            let line = line.replace('@', &format!("version {inner}: "));
+            let body = line.replace('#', &run);
+            list.push((format!("{outer} {inner} {form}"), program(outer, &body, "")));
+        }
+    }
+    check(
+        "old_version_backslashes_behind_version_prefixes",
+        &list,
+        &[],
+    );
 }

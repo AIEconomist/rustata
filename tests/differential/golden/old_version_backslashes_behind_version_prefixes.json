@@ -1,0 +1,156 @@
+{
+  "schema_version": 1,
+  "case_id": "old_version_backslashes_behind_version_prefixes",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {},
+    "matrices": {},
+    "sample": null,
+    "dataset": {
+      "dataset_label": null,
+      "n_obs": 30,
+      "variables": [
+        {
+          "name": "text",
+          "storage_type": {
+            "kind": "str",
+            "width": 110
+          },
+          "label": null,
+          "display_format": "%110s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "8.2 19.5 line: \\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\ rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 19.5 reference: a\\`k' rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 19.5 if: \\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\ rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 19.5 else: \\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\ rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 19.5 else if: \\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\ rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 19.5 behind if: \\\\\\\\\\\\\\\\ rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 19.5 if twice: \\\\\\\\\\\\\\\\ rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 19.5 foreach: \\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\ rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 19.5 if foreach: \\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\ rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 19.5 block: \\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\ rc0"
+            },
+            {
+              "kind": "str",
+              "value": "19.5 8.2 line: \\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\ rc0"
+            },
+            {
+              "kind": "str",
+              "value": "19.5 8.2 reference: a\\\\K rc0"
+            },
+            {
+              "kind": "str",
+              "value": "19.5 8.2 if: \\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\ rc0"
+            },
+            {
+              "kind": "str",
+              "value": "19.5 8.2 else: \\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\ rc0"
+            },
+            {
+              "kind": "str",
+              "value": "19.5 8.2 else if: \\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\ rc0"
+            },
+            {
+              "kind": "str",
+              "value": "19.5 8.2 behind if: \\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\ rc0"
+            },
+            {
+              "kind": "str",
+              "value": "19.5 8.2 if twice: \\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\ rc0"
+            },
+            {
+              "kind": "str",
+              "value": "19.5 8.2 foreach: \\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\ rc0"
+            },
+            {
+              "kind": "str",
+              "value": "19.5 8.2 if foreach: \\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\ rc0"
+            },
+            {
+              "kind": "str",
+              "value": "19.5 8.2 block: \\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\ rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 8.2 line: \\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\ rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 8.2 reference: a\\`k' rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 8.2 if: \\\\\\\\\\\\\\\\ rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 8.2 else: \\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\ rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 8.2 else if: \\\\\\\\\\\\\\\\ rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 8.2 behind if: \\\\\\\\\\\\\\\\ rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 8.2 if twice: \\\\\\\\ rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 8.2 foreach: \\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\ rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 8.2 if foreach: \\\\\\\\\\\\\\\\ rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 8.2 block: \\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\ rc0"
+            }
+          ]
+        }
+      ],
+      "value_labels": {},
+      "characteristics": [],
+      "sort_keys": [],
+      "unordered_tie_keys": null
+    },
+    "stdout": "Number of observations (_N) was 0, now 400.\n(400 missing values generated)\n------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: void kept(string scalar form) {\n>     real scalar row\n>     row = st_numscalar(\"row\") + 1\n>     st_numscalar(\"row\", row)\n>     st_sstore(row, \"text\", form + \": \" + st_global(\"R\") + \" rc\" + strofreal(st_numscalar(\"rc\")))\n> }\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n(370 observations deleted)\n",
+    "output_files": {},
+    "completed": true
+  }
+}

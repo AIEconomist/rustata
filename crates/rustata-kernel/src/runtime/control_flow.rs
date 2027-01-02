@@ -24,7 +24,7 @@ use crate::estimation::fvcmd::{check_raw_blanks, unabbreviated_terms};
 use crate::estimation::postest::matching_close;
 
 use super::expr::{eval_scalar_expr, parse_expr};
-use super::macros::{expand_line_mut_cow, unquoted_elements};
+use super::macros::{expand_line_mut_cow, read_again, unquoted_elements};
 use super::source::{SourceCursor, SourceItem, is_valid_stata_name, program_define_name};
 use super::stmt_cache::line_plan::{Filled, Header, HeaderPlan, forget_text};
 use super::stmt_cache::{CachedStmtSlot, try_exec_cached, validate_num_atom};
@@ -2492,6 +2492,10 @@ fn exec_if_block(
                 exec_do_file_loop(session, ctx, stream, guarded, None, false)
             });
         }
+        let guarded = read_again(session, guarded)?;
+        let (prefixes, inner) = peel_prefixes(&guarded);
+        let inner = inner.trim();
+        let (word, tail) = leading_word(inner);
         let run = |session: &mut StataSession, again: &Cell<bool>| {
             if inner.is_empty() {
                 body.enter();
@@ -2609,12 +2613,7 @@ pub(crate) fn exec_if_line(
     let cond = rewrite_condition_refs(session, cond)?;
     if eval_condition(session, &cond)? {
         run_branch(session, |session| {
-            if !super::macros::pairs_backslashes(session) {
-                return execute_expanded(session, ctx, line_number, command);
-            }
-            // Black-box Stata 19.5, `version 8.2`: the command is read once more, with its macros
-            // and pairs of backslashes.
-            let command = expand_line_mut_cow(session, command)?;
+            let command = read_again(session, command)?;
             execute_expanded(session, ctx, line_number, &command)
         })
     } else {
