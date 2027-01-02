@@ -114,12 +114,14 @@ function restartNotice({ undone: runs, lost }: Recovery): string | null {
 const CRASH_REASON =
   "With large data, that usually means it ran out of memory (it can use 4 GB at most).";
 
-/** What is back after a crash. `undone` includes the command that crashed. */
-function crashOutcome(undone: number, lost: boolean): string {
+/** What is back after a crash, during a command or not. */
+function crashOutcome(command: boolean, { undone, lost }: Recovery): string {
+  const commands = undone + (command ? 1 : 0);
+  const one = command ? "the command" : "your last command";
   const since =
-    undone === 0
+    commands === 0
       ? ""
-      : ` as they were before ${undone === 1 ? "the command" : `your last ${undone} commands`}`;
+      : ` as they were before ${commands === 1 ? one : `your last ${commands} commands`}`;
   const state = lost
     ? "It could not bring back your data and results. Your files are still in the workspace."
     : `Your data, results and files are back${since}. ` +
@@ -144,7 +146,7 @@ class EngineStartError extends Error {
   constructor(
     message: string,
     readonly again: boolean,
-    /** The engine arrived, and broke down or got no memory. */
+    /** The engine arrived, and broke down or got no memory: a new download changes nothing. */
     readonly crashed = false,
   ) {
     super(message);
@@ -159,6 +161,9 @@ const COMMANDS = new Set([
   "files.import_data",
   "import_data",
 ]);
+
+/** What a new engine gets from the page. */
+type Restore = "nothing" | "files" | "session";
 
 interface PendingCall {
   kind: "rpc" | "upload" | "download" | "delete" | "list_files" | "snapshot" | "import_data";
@@ -271,8 +276,9 @@ export class WasmWorkerTransport implements ProtocolTransport {
     this.statusHub.set({ state: "connecting" });
     try {
       // After a restart that failed the page still has everything: go on from there.
-      const recovery = await this.starting(this.holdsSession() ? this.recover() : this.boot());
-      await this.announceSession(recovery.restoredSummary !== null, restartNotice(recovery));
+      const recovery = await this.starting(this.holdsSession() ? this.recover() : this.boot(), true);
+      const notice = restartNotice(recovery);
+      if (notice) this.tell(notice);
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
       if (!this.closed) this.statusHub.set({ state: "error", detail: message });
@@ -555,11 +561,15 @@ export class WasmWorkerTransport implements ProtocolTransport {
     return this.savedSession !== null || this.cachedFiles.size > 0;
   }
 
-  /** Let everything that needs an engine wait for this start. */
-  private async starting<T>(start: Promise<T>): Promise<T> {
-    this.connecting = start;
+  /** Let everything that needs an engine wait for this start, and for its session if `announce`. */
+  private async starting(start: Promise<Recovery>, announce = false): Promise<Recovery> {
+    const whole = start.then(async (recovery) => {
+      if (announce) await this.announceSession(recovery.restoredSummary !== null);
+      return recovery;
+    });
+    this.connecting = whole;
     try {
-      return await start;
+      return await whole;
     } finally {
       this.connecting = null;
     }
@@ -567,7 +577,7 @@ export class WasmWorkerTransport implements ProtocolTransport {
 
   /** Start the first engine of the page. */
   private async boot(): Promise<Recovery> {
-    await this.startEngine(false);
+    await this.startEngine("nothing");
     return { restoredSummary: null, undone: 0, lost: false };
   }
 
@@ -627,18 +637,12 @@ export class WasmWorkerTransport implements ProtocolTransport {
     let restoredSummary: RestoredCheckpointSummary | null = null;
     let lost = false;
     try {
-      restoredSummary = await this.startEngine(true, cancelledRequestIdJson);
+      restoredSummary = await this.startEngine("session", cancelledRequestIdJson);
     } catch (err) {
       if (!(err instanceof SessionRestoreError)) throw err;
-      const session = this.savedSession;
+      await this.startEngine("files");
+      // Only now: without any engine nothing is given up yet.
       this.savedSession = null;
-      try {
-        await this.startEngine(true);
-      } catch (failure) {
-        // Without any engine nothing is given up yet.
-        this.savedSession = session;
-        throw failure;
-      }
       lost = true;
     }
     const undone = this.unsavedRuns;
@@ -652,13 +656,14 @@ export class WasmWorkerTransport implements ProtocolTransport {
    * a longer pause each time, but not when the server refuses this user.
    */
   private async startEngine(
-    restoreFromCache: boolean,
+    restore: Restore,
     cancelledRequestIdJson?: string,
   ): Promise<RestoredCheckpointSummary | null> {
     for (let attempt = 0; ; attempt += 1) {
       try {
-        const summary = await this.spawnWorker(restoreFromCache, cancelledRequestIdJson);
-        if (!restoreFromCache && this.seedTutorials) await this.syncWorkspaceCache();
+        const summary = await this.spawnWorker(restore, cancelledRequestIdJson);
+        if (restore === "nothing" && this.seedTutorials) await this.syncWorkspaceCache();
+        if (!this.worker) throw new EngineStartError("it crashed", false, true);
         return summary;
       } catch (reason) {
         // The page itself has no memory for another copy of the data.
@@ -695,9 +700,9 @@ export class WasmWorkerTransport implements ProtocolTransport {
         "Sign in again in another tab, then choose Try again."
       : err.again
         ? "The browser engine could not be loaded. Check your connection, then choose Try again."
-        : err.crashed && this.holdsSession()
-          ? "The browser engine could not start again with your data and files, most likely because " +
-            "there is not enough memory."
+        : err.crashed
+          ? `The browser engine could not start${this.holdsSession() ? " again" : ""}, most likely ` +
+            "because there is not enough memory. Close other tabs, then choose Try again."
           : `The browser engine does not start in this browser (${err.message}).`;
     return this.holdsSession()
       ? `${what} Your data and files are still in this tab: do not close or reload it.`
@@ -720,18 +725,16 @@ export class WasmWorkerTransport implements ProtocolTransport {
   }
 
   private spawnWorker(
-    restoreFromCache: boolean,
+    restore: Restore,
     cancelledRequestIdJson?: string,
   ): Promise<RestoredCheckpointSummary | null> {
     // One that runs but could not be used: the page has a single engine.
     this.worker?.terminate();
     this.worker = null;
     this.generation += 1;
-    const worker = this.workerFactory();
-
     const restoreFiles: Array<{ path: string; bytes: Uint8Array }> = [];
     const transfer: Transferable[] = [];
-    if (restoreFromCache && this.cachedFiles.size > 0) {
+    if (restore !== "nothing") {
       for (const [path, bytes] of this.cachedFiles.entries()) {
         const copy = new Uint8Array(bytes);
         restoreFiles.push({ path, bytes: copy });
@@ -739,7 +742,7 @@ export class WasmWorkerTransport implements ProtocolTransport {
       }
     }
     let restoreSession: SessionSnapshot | undefined;
-    if (restoreFromCache && this.savedSession) {
+    if (restore === "session" && this.savedSession) {
       const parts: SessionPart[] = [];
       for (const [name, bytes] of this.savedSession.parts) {
         const copy = new Uint8Array(bytes);
@@ -749,6 +752,7 @@ export class WasmWorkerTransport implements ProtocolTransport {
       restoreSession = { state: this.savedSession.state, parts };
     }
 
+    const worker = this.workerFactory();
     return new Promise<RestoredCheckpointSummary | null>((resolve, reject) => {
       const fail = (reason: Error) => {
         this.abortStart = null;
@@ -768,8 +772,12 @@ export class WasmWorkerTransport implements ProtocolTransport {
           case "ready":
             this.abortStart = null;
             this.worker = worker;
-            worker.onmessage = (ev) => this.handleMessage(ev.data);
+            // What a worker that was stopped still had to say is not about the one after it.
+            worker.onmessage = (ev) => {
+              if (this.worker === worker) this.handleMessage(ev.data);
+            };
             worker.onerror = () => {
+              if (this.worker !== worker) return;
               const [oldest] = this.pending;
               if (oldest) this.pending.delete(oldest[0]);
               void this.crashed(oldest?.[1]);
@@ -782,8 +790,15 @@ export class WasmWorkerTransport implements ProtocolTransport {
               return;
             }
             // An engine the page kept gets a second chance as a new download, that one does not.
-            if (msg.stage === "engine") this.engine = null;
-            fail(new EngineStartError(msg.message, msg.stage === "load" || kept, msg.crashed));
+            // Neither helps against a crash.
+            if (msg.stage === "engine" && !msg.crashed) this.engine = null;
+            fail(
+              new EngineStartError(
+                msg.message,
+                msg.stage === "load" || (kept && !msg.crashed),
+                msg.crashed,
+              ),
+            );
             return;
           default:
             this.handleMessage(msg);
@@ -796,10 +811,10 @@ export class WasmWorkerTransport implements ProtocolTransport {
       const init: WorkerInboundMessage = {
         type: "init",
         wasmBaseUrl: this.wasmBaseUrl,
-        seedTutorials: !restoreFromCache && this.seedTutorials,
-        restoreFiles: restoreFromCache ? restoreFiles : undefined,
+        seedTutorials: restore === "nothing" && this.seedTutorials,
+        restoreFiles: restore === "nothing" ? undefined : restoreFiles,
         restoreSession,
-        cancelledRequestIdJson: restoreFromCache ? cancelledRequestIdJson : undefined,
+        cancelledRequestIdJson,
       };
       if (this.engine) {
         try {
@@ -811,14 +826,18 @@ export class WasmWorkerTransport implements ProtocolTransport {
           this.engine = null;
         }
       }
-      worker.postMessage(init, transfer);
+      try {
+        worker.postMessage(init, transfer);
+      } catch (err) {
+        fail(err as Error);
+      }
     });
   }
 
   /**
    * The engine broke down during `call`. Start a new one from what the page kept, and only then say
-   * what happened and what is back: to the caller, and if that is not a command also to the user,
-   * because not everything that reads the session shows its errors.
+   * what happened and what is back: to the caller, and also to the user if the caller is one that
+   * may not show its errors.
    */
   private async crashed(call: PendingCall | undefined): Promise<void> {
     this.worker?.terminate();
@@ -832,7 +851,14 @@ export class WasmWorkerTransport implements ProtocolTransport {
       call?.reject(gone);
       return;
     }
+    if (this.connecting) {
+      // The engine of a start that is not over: that start fails, and whoever asked for it says so.
+      const failure = this.startFailure(false, new EngineStartError("it crashed", false, true));
+      call?.reject(new TransportError("engine_crash", failure));
+      return;
+    }
     const command = isCommand(call);
+    const shown = command || call?.kind === "upload" || call?.kind === "download";
     const explain = (outcome: string) =>
       new TransportError("engine_crash", `${crashedWhile(call)} ${CRASH_REASON} ${outcome}`);
     if (!command) {
@@ -845,10 +871,9 @@ export class WasmWorkerTransport implements ProtocolTransport {
     }
     this.statusHub.set({ state: "reconnecting", detail: "Restarting the browser engine" });
     try {
-      const { restoredSummary, undone, lost } = await this.starting(this.recover());
-      const error = explain(crashOutcome(undone + (command ? 1 : 0), lost));
+      const error = explain(crashOutcome(command, await this.starting(this.recover(), true)));
       call?.reject(error);
-      await this.announceSession(restoredSummary !== null, command ? null : error.message);
+      if (!shown) this.tell(error.message);
     } catch (err) {
       const detail = err instanceof Error ? err.message : String(err);
       call?.reject(this.closed ? err : explain(detail));

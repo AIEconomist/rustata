@@ -103,8 +103,11 @@ describe("the worker of the browser engine", () => {
     expect(await send(next)).toMatchObject({ type: "error" });
   });
 
-  it("tells a crash at the start from an engine that did not arrive", async () => {
-    const { init } = await start(trap);
+  it.each<[string, () => unknown]>([
+    ["a trap", trap],
+    ["no memory", () => new RangeError("WebAssembly.instantiate(): Out of memory")],
+  ])("tells a crash at the start from an engine that did not arrive: %s", async (_, error) => {
+    const { init } = await start(error);
     const files = [{ path: "big.dta", bytes: new Uint8Array(1) }];
     expect(await init(files)).toMatchObject({ type: "init_error", stage: "engine", crashed: true });
   });

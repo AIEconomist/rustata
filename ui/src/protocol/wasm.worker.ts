@@ -242,7 +242,9 @@ ctx.onmessage = async (event: MessageEvent<WorkerInboundMessage>) => {
       workbench = null;
       // The whole file arrived, and this browser cannot run it.
       if (err instanceof WebAssembly.CompileError) stage = "engine";
-      post({ type: "init_error", stage, message: formatError(err), crashed: isCrash(err) });
+      // An engine that gets no memory to start with is as good as crashed.
+      const crashed = isCrash(err) || err instanceof RangeError;
+      post({ type: "init_error", stage, message: formatError(err), crashed });
     }
     return;
   }
