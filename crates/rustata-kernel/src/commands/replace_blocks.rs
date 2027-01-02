@@ -7,8 +7,8 @@ use super::data::{
     required_numeric_type_for_int_promotion,
 };
 use crate::dataset::{
-    ColumnData, PackedByte, PackedDouble, PackedFloat, PackedInt, PackedLong, PackedNum, StataNum,
-    StataStorageType, StataVariable,
+    ColumnData, LiveSample, PackedByte, PackedDouble, PackedFloat, PackedInt, PackedLong,
+    PackedNum, StataNum, StataStorageType, StataVariable,
 };
 use crate::runtime::expr::{
     BoundEvalCtx, BoundNumExpr, ByGroupContext, ColumnView, FLAT_BLOCK_LEN, FlatChunk,
@@ -25,7 +25,7 @@ pub(super) struct Beside<'a> {
     pub(super) right: &'a [StataVariable],
     pub(super) n_obs: usize,
     pub(super) by_ctx: Option<&'a ByGroupContext>,
-    pub(super) e_sample: Option<&'a [bool]>,
+    pub(super) e_sample: LiveSample<'a>,
 }
 
 impl Beside<'_> {

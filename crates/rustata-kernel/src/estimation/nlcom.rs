@@ -5,8 +5,8 @@
 //! (every math function) evaluates the combination. The gradient is taken numerically with
 //! Richardson-extrapolated central differences; `V = G e(V) G'`.
 //!
-//! Black-box Stata 19.5 posting: `r(b)`, `r(V)`, `r(table)` (z statistics unless `df()` is given), `r(N)` and
-//! `r(level)`; unnamed expressions are `_nl_1`, `_nl_2`, ...; `post` replaces `e()` with
+//! Black-box Stata 19.5 posting: `r(b)`, `r(V)`, `r(table)` (z statistics unless `df()` is given or
+//! the version is below 13 and the model has `e(df_r)`), `r(N)` and `r(level)`; unnamed expressions are `_nl_1`, `_nl_2`, ...; `post` replaces `e()` with
 //! `e(cmd) = "nlcom"` (`e(b)`, `e(V)`, `e(N)`, `e(rank)`, `e(depvar)`, `e(predict)`).
 
 use std::collections::BTreeMap;
@@ -334,6 +334,22 @@ fn expand_logit_functions(text: &str) -> String {
     out
 }
 
+/// `e(df_r)` as `nlcom` and `predictnl` use it below version 13. Black-box Stata 19.5: from version
+/// 13 on they are based on the normal distribution after every model.
+pub(crate) fn old_model_df(session: &StataSession) -> Option<&StataScalar> {
+    let df = session.e_returns().get_scalar("df_r");
+    df.filter(|_| session.version_num() < 13.0)
+}
+
+/// The degrees of freedom of a t distribution. Black-box Stata 19.5: a missing or negative
+/// `e(df_r)` leaves the normal one, and with zero there are no p-values and limits.
+pub(crate) fn usable_df(df: &StataScalar) -> Option<f64> {
+    match df {
+        StataScalar::Float(df) if *df >= 0.0 => Some(*df),
+        _ => None,
+    }
+}
+
 /// The active `e(b)` and `e(V)` with their names, missing cells as zeros.
 pub(super) struct Posted {
     pub stripes: Vec<(String, String)>,
@@ -410,6 +426,7 @@ pub fn exec_nlcom(session: &mut StataSession, rest: &str) -> Result<(), SessionE
     let mut level = crate::runtime::ado_spine::confidence_level(session);
     let mut post = false;
     let mut df = None;
+    let mut uses_model_df = true;
     let mut display = DisplayOptions::default();
     for opt in parse_options(opts_text)? {
         let lower = opt.name.to_ascii_lowercase();
@@ -428,6 +445,7 @@ pub fn exec_nlcom(session: &mut StataSession, rest: &str) -> Result<(), SessionE
             "df" => {
                 let arg = opt.arg.as_deref().map(str::trim);
                 let arg = arg.ok_or_else(|| SessionError::option_not_allowed("df"))?;
+                uses_model_df &= arg.is_empty();
                 if !matches!(arg, "" | ".") {
                     let number = arg.parse::<f64>().ok().filter(|v| v.is_finite());
                     let number =
@@ -446,6 +464,12 @@ pub fn exec_nlcom(session: &mut StataSession, rest: &str) -> Result<(), SessionE
     let e = session.e_returns().clone();
     let fit = posted(session)?;
     let (k, v) = (fit.b.len(), &fit.v);
+    // `r(df_r)`: that of `df()`, or with an old version that of the model.
+    let mut shown_df = df.map(StataScalar::from_f64);
+    if uses_model_df {
+        shown_df = old_model_df(session).cloned();
+        df = shown_df.as_ref().and_then(usable_df);
+    }
     let mut terms = Vec::new();
     let mut n_unnamed = 0usize;
     for (name, text) in parse_terms(main)? {
@@ -564,8 +588,8 @@ pub fn exec_nlcom(session: &mut StataSession, rest: &str) -> Result<(), SessionE
     r.clear();
     r.set_scalar("level", StataScalar::from_f64(level));
     r.set_scalar("N", StataScalar::from_f64(n_obs));
-    if let Some(df) = df {
-        r.set_scalar("df_r", StataScalar::from_f64(df));
+    if let Some(df) = shown_df {
+        r.set_scalar("df_r", df);
     }
     r.set_matrix("table", table);
     r.set_matrix(

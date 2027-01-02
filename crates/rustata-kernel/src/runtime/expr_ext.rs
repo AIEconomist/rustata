@@ -19,10 +19,11 @@ use std::collections::HashMap;
 use std::rc::Rc;
 use std::sync::Arc;
 
+use rustata_mata::stdlib::DateMask;
 use statrs::distribution::{Continuous, ContinuousCDF, Normal};
 
 use crate::dataset::{MAX_STATA_DOUBLE, StataNum, StataValue};
-use crate::runtime::expr::{AnyNumFn, BinaryOp, BoundNumExpr, Expr, NumFn, SharedFn};
+use crate::runtime::expr::{AnyNumFn, BinaryOp, BoundNumExpr, Density, Expr, NumFn, SharedFn};
 use crate::runtime::str_expr::BoundStrExpr;
 use crate::runtime::str_expr::matches::{Engine, Pass, Pattern, RowTexts};
 use crate::runtime::{regex_syntax, str_expr};
@@ -51,12 +52,80 @@ pub(super) fn old_function_name(session: &StataSession, name: &str) -> Option<&'
     (session.version_num() < 10.0).then_some(present)
 }
 
+/// Whether the command `body` reads the dates in its `if` and its expressions by its own version.
+/// All others follow the caller. Black-box Stata 19.5 under `version 9`, with every native command
+/// that takes one of them and with the community commands. Stata has no `ivreghdfe` there, and
+/// `ereplace` mixes both rules: they keep to the present one. `predict`, `frame` and two
+/// subcommands of `mi` know it themselves, see [`StataSession::with_own_dates`].
+pub(super) fn reads_own_dates(session: &StataSession, body: &str) -> bool {
+    let (word, rest) = super::split_command_word(body);
+    let own = match word {
+        "export" | "levelsof" | "margins" | "misstable" | "putdocx" | "putexcel" | "putmata" => {
+            true
+        }
+        "areg" | "bsqreg" | "fracreg" | "gmm" | "ivregress" | "lpoly" | "qreg" | "sem" => true,
+        "melogit" | "menbreg" | "meologit" | "meoprobit" | "mepoisson" | "metobit" => true,
+        "tnbreg" | "xtmelogit" | "xtologit" | "teffects" | "meta" => true,
+        "esize" | "pwmean" | "sktest" | "xtunitroot" => true,
+        "binscatter" | "cem" | "ereplace" | "ivreghdfe" | "unique" => true,
+        "rdbwselect" | "rdplot" | "rdrobust" => true,
+        "egen" | "gegen" => {
+            let function = rest.split_once('=').map_or("", |(_, call)| call);
+            let function = function.split('(').next().unwrap_or_default().trim();
+            !follows_caller(function) && (word, function) != ("egen", "mode")
+        }
+        _ => crate::commands::gtools::is_gtools_command(word),
+    };
+    own && session.program(word).is_none()
+}
+
+/// Whether the function of `egen` reads the dates in `if` by the version of the caller.
+fn follows_caller(function: &str) -> bool {
+    matches!(
+        function,
+        "anyvalue"
+            | "concat"
+            | "cut"
+            | "seq"
+            | "rowfirst"
+            | "rowlast"
+            | "rowmax"
+            | "rowmean"
+            | "rowmin"
+            | "rowmiss"
+            | "rownonmiss"
+            | "rowsd"
+            | "rowtotal"
+            | "rfirst"
+            | "rlast"
+            | "rmax"
+            | "rmean"
+            | "rmin"
+            | "rmiss"
+            | "robs"
+            | "rsd"
+            | "rsum"
+    )
+}
+
+/// Takes a mask apart; `None` if no text fits it.
+pub(super) type NewMask = fn(&[u8]) -> Option<DateMask>;
+
+/// What reads the masks of `date()` and `daily()` under the present version.
+pub(super) fn date_mask(session: &StataSession) -> NewMask {
+    if session.has_old_dates() {
+        DateMask::old
+    } else {
+        DateMask::new
+    }
+}
+
 /// Whether `name()` of `count` arguments can mean something else in the next pass of a loop, though
-/// the variables are the same: under another `version`, see [`old_function_name`] and
-/// [`distribution`], or after another `tsset`, see [`compile_time_range`].
+/// the variables are the same: under another `version`, see [`old_function_name`], [`date_mask`]
+/// and [`distribution`], or after another `tsset`, see [`compile_time_range`].
 pub(super) fn depends_on_version(name: &str, count: usize) -> bool {
     match name.to_ascii_lowercase().as_str() {
-        "norm" | "normd" | "normden" | "tin" | "twithin" => true,
+        "norm" | "normd" | "normden" | "date" | "daily" | "tin" | "twithin" => true,
         "normalden" | "lnnormalden" => count == 2,
         _ => false,
     }
@@ -112,7 +181,7 @@ pub fn eval_ext_function(
         "usubstr" => fn_usubstr(vals),
         "ustrlen" => fn_ustrlen(vals),
         "fmtwidth" => fn_fmtwidth(vals),
-        "date" | "daily" => fn_date(&lower, vals),
+        "date" | "daily" => fn_date(session, &lower, vals),
         "monthly" => fn_monthly(vals),
         "quarterly" => fn_quarterly(vals),
         "float" => fn_float(vals),
@@ -1477,7 +1546,11 @@ fn fn_quarterly(vals: &[StataValue]) -> Result<StataValue, SessionError> {
     Ok(res.map_or_else(sysmiss, |v| num_value(v as f64)))
 }
 
-fn fn_date(name: &str, vals: &[StataValue]) -> Result<StataValue, SessionError> {
+fn fn_date(
+    session: &StataSession,
+    name: &str,
+    vals: &[StataValue],
+) -> Result<StataValue, SessionError> {
     check_arity(name, vals, 2, 3)?;
     let s = str_arg(&vals[0])?;
     let mask = str_arg(&vals[1])?;
@@ -1489,7 +1562,7 @@ fn fn_date(name: &str, vals: &[StataValue]) -> Result<StataValue, SessionError> 
     } else {
         None
     };
-    let days = parse_date_with_mask(s, mask, topyear);
+    let days = date_mask(session)(mask).and_then(|mask| mask.date(s, topyear));
     Ok(days.map_or_else(sysmiss, |days| num_value(days as f64)))
 }
 
@@ -2013,26 +2086,23 @@ pub(crate) fn move_row_captures(
     });
 }
 
-/// All that the expressions of a command can change: the random numbers and the last matches of
-/// `regexm()`, also those of each row. A command that starts again gets it back.
+/// All that the expressions of a command can change, and the random numbers of its sorting: also what
+/// `regexm()` has found in each row. A command that starts again gets it back.
 pub(crate) struct ExpressionState {
-    random: crate::runtime::rng::StataRng,
-    last_match: Vec<Option<String>>,
+    before: crate::session::BeforeRun,
     row_matches: Rc<RowCaptureState>,
 }
 
 impl ExpressionState {
     pub(crate) fn of(session: &StataSession) -> Self {
         Self {
-            random: session.rng_state(),
-            last_match: session.last_regex_captures(),
+            before: session.before_run(),
             row_matches: ROW_CAPTURES.with_borrow(Rc::clone),
         }
     }
 
     pub(crate) fn put_back(self, session: &StataSession) {
-        session.set_rng_state(self.random);
-        session.set_last_regex_captures(self.last_match);
+        session.start_again(self.before);
         ROW_CAPTURES.set(self.row_matches);
         reset_running_sums();
     }
@@ -2312,7 +2382,6 @@ fn distribution(name: &str, count: usize, version: f64) -> Option<AnyNumFn> {
     if let Some(value) = SharedFn::named(shared, count) {
         return Some(AnyNumFn::Shared(value));
     }
-    let old_density = version < 13.0;
     let value: NumFn = match (name, count) {
         ("normal" | "normprob", 1) => |x, _| Some(normal_or_zero(x[0])),
         ("invnormal" | "invnorm", 1) => {
@@ -2320,29 +2389,14 @@ fn distribution(name: &str, count: usize, version: f64) -> Option<AnyNumFn> {
         }
         ("lnnormal", 1) => |x, _| Some(rustata_mata::stdlib::ln_normal(x[0])),
         ("normalden", 1) => |x, _| Some(std_normal().pdf(x[0])),
-        ("normalden", 2) if old_density => {
-            return Some(AnyNumFn::Any(|x| scaled_density(x, false)));
-        }
-        ("normalden", 2) => return Some(AnyNumFn::Any(|x| scaled_density(x, true))),
-        ("normalden", 3) => {
-            |x, _| (x[2] > 0.0).then(|| std_normal().pdf((x[0] - x[1]) / x[2]) / x[2])
+        ("normalden" | "lnnormalden", 2 | 3) => {
+            return Some(AnyNumFn::Density(Density {
+                log: name == "lnnormalden",
+                args: count,
+                undivided: count == 2 && version < 13.0,
+            }));
         }
         ("lnnormalden", 1) => |x, _| Some(-half_ln_2pi() - 0.5 * x[0] * x[0]),
-        ("lnnormalden", 2) if old_density => {
-            |x, _| (x[1] > 0.0).then(|| -half_ln_2pi() - x[1].ln() - 0.5 * x[0] * x[0])
-        }
-        ("lnnormalden", 2) => |x, _| {
-            (x[1] > 0.0).then(|| {
-                let z = x[0] / x[1];
-                -half_ln_2pi() - x[1].ln() - 0.5 * z * z
-            })
-        },
-        ("lnnormalden", 3) => |x, _| {
-            (x[2] > 0.0).then(|| {
-                let z = (x[0] - x[1]) / x[2];
-                -half_ln_2pi() - x[2].ln() - 0.5 * z * z
-            })
-        },
         // Not `bvn_cdf`: it takes a correlation within 1e-15 of 1 as 1, and the probability moves
         // by up to 7e-9 there.
         ("binormal" | "binorm", 3) => {
@@ -2361,20 +2415,6 @@ fn distribution(name: &str, count: usize, version: f64) -> Option<AnyNumFn> {
 pub(crate) fn normal_or_zero(z: f64) -> f64 {
     let p = rustata_mata::stdlib::normal(z);
     if p < f64::MIN_POSITIVE { 0.0 } else { p }
-}
-
-/// `normalden(z, s)`, with `z` divided by `s` or not. Black-box Stata: it is 0 where `z` is missing.
-fn scaled_density(x: &[StataNum], divide: bool) -> StataNum {
-    let z = match x[0] {
-        StataNum::Finite(z) => z,
-        StataNum::Missing(_) => f64::INFINITY,
-    };
-    match x[1] {
-        StataNum::Finite(s) if s > 0.0 => {
-            StataNum::from_f64(std_normal().pdf(if divide { z / s } else { z }) / s)
-        }
-        _ => StataNum::Missing(StataMissing::Dot),
-    }
 }
 
 /// The functions of a fixed number of reals that Mata has too, such as `binomial()`.
