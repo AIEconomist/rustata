@@ -1803,9 +1803,15 @@ fn sync_est_sample_cells_var(
 // - Once the command line is read, a failed `estimates use` leaves no active results, whatever
 //   is wrong with the file. A mistake in the command line and a failed `estimates save` or
 //   `estimates store` leave them as they were. Stored results always stay.
+// - Every file that it saves starts with `*! Stata(`, whatever the estimator and the `version`.
+//
+// On purpose unlike Stata: `replace` and `append` stop with `r(610)` at a file that Stata saved,
+// because Stata couldn't read the new one and the results in the old one would be lost.
 
 const STER_FORMAT: &str = "rustata-ster";
 const STER_VERSION: u32 = 1;
+/// The first bytes of a file that Stata's `estimates save` wrote.
+const STATA_STER_START: &[u8] = b"*! Stata(";
 
 #[derive(serde::Serialize, serde::Deserialize)]
 struct SterFile {
@@ -1914,6 +1920,16 @@ fn read_ster(session: &StataSession, path: &std::path::Path) -> Result<SterFile,
             })?;
         bytes
     };
+    if bytes.starts_with(STATA_STER_START) {
+        return Err(SessionError::runtime(
+            610,
+            format!(
+                "file {} was saved by Stata, in a format that Rustata can't read. To use these \
+                 results here, fit the model again in Rustata.",
+                path.display()
+            ),
+        ));
+    }
     let parsed: SterFile = serde_json::from_slice(&bytes).map_err(|_| {
         SessionError::runtime(610, format!("file {} not Stata format", path.display()))
     })?;
@@ -1924,6 +1940,47 @@ fn read_ster(session: &StataSession, path: &std::path::Path) -> Result<SterFile,
         ));
     }
     Ok(parsed)
+}
+
+/// An error if Stata saved the file at `path`, or if that can't be told because the file can't be
+/// read. `resolved` is the path from [`StataSession::resolve_write_path`].
+fn refuse_file_of_stata(
+    session: &StataSession,
+    path: &std::path::Path,
+    resolved: &std::path::Path,
+) -> Result<(), SessionError> {
+    let is_of_stata = if let Some(mem_fs) = session.memory_fs() {
+        (mem_fs.contents(resolved)).is_ok_and(|bytes| bytes.starts_with(STATA_STER_START))
+    } else if std::fs::metadata(resolved).is_ok_and(|found| found.is_file()) {
+        use std::io::Read as _;
+        let opened = session
+            .open_read_confined(&session.lexical_path(path))
+            .map_err(|err| crate::session::confined_open_error(&err, path))?;
+        let mut start = Vec::new();
+        opened
+            .file
+            .take(STATA_STER_START.len() as u64)
+            .read_to_end(&mut start)
+            .map_err(|err| SessionError::IoError {
+                message: format!("could not read {}: {err}", path.display()),
+                rc: 603,
+            })?;
+        start == STATA_STER_START
+    } else {
+        false
+    };
+    if !is_of_stata {
+        return Ok(());
+    }
+    Err(SessionError::runtime(
+        610,
+        format!(
+            "file {} was saved by Stata and has not been changed. Rustata saves estimates in \
+             another format, which Stata can't read. Erase or rename the file first, or save \
+             under a new name.",
+            path.display()
+        ),
+    ))
 }
 
 fn exec_estimates_save(
@@ -1968,6 +2025,9 @@ fn exec_estimates_save(
         estimates: Vec::new(),
     };
     let lexical = session.resolve_write_path(&path)?;
+    if replace || append {
+        refuse_file_of_stata(session, &path, &lexical)?;
+    }
     if append
         && (if session.is_virtual_fs() {
             session.fs_exists(&lexical)
