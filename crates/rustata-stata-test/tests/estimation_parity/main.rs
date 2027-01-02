@@ -62,6 +62,7 @@ mod regress;
 mod result_names_parity;
 mod result_tables;
 mod results_after_failures_parity;
+mod saved_estimate_files_parity;
 mod separated_fit_parity;
 mod shared_frailty_parity;
 mod single_level_bases_parity;
