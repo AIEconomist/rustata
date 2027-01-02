@@ -137,16 +137,23 @@ impl fmt::Debug for CancelToken {
 }
 
 /// Notification delivered to an [`OutputSink`] estimation observer.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum EstimationEvent {
     /// A visible estimation finished and produced active `e(b)` results.
     Fit,
-    /// A non-fitting command (such as `estimates store`, `eststo`, `estadd`, or `estimates replay`)
-    /// advanced `estimation_generation` from `previous` while keeping the same active fit.
-    Retagged { previous: u64 },
+    /// Active `e()` results were mutated in place (for example by `ereturn repost`,
+    /// `ereturn local|scalar|matrix`, or `estadd`) without changing `estimation_generation`.
+    Updated,
+    /// A non-fitting command (such as `estimates store`, `eststo`, `estadd`, `estimates drop`,
+    /// `estimates clear`, or `estimates replay`) updated `estimation_generation` from `previous`
+    /// and/or associated the active fit with a stored estimate name.
+    Retagged {
+        previous: u64,
+        stored_name: Option<String>,
+    },
     /// A non-fitting command (such as `estimates restore`, `estimates use`, `_estimates unhold`,
     /// or a program-exit restore) changed `estimation_generation` without fitting a new model.
-    Suppressed,
+    Restored,
 }
 
 type EstimationObserver = Arc<dyn Fn(&super::StataSession, EstimationEvent) + Send + Sync>;

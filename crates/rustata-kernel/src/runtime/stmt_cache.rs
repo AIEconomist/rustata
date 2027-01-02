@@ -509,11 +509,10 @@ fn exec_command_plan(
     };
     if plan.fill(session, raw_statement, is_line).is_some() {
         let result = with_prefixes(session, &plan.prefixes, |session| {
+            let _estimation_guard = super::EstimationDispatchGuard::enter();
             let generation = session.estimation_generation();
             let result = plan.run(session).map(|()| Flow::Normal);
-            if result.is_ok() && session.estimation_generation() != generation {
-                super::emit_estimation(session);
-            }
+            super::finish_estimation_dispatch(session, generation, result.is_ok());
             result
         });
         failed_command::note_statement(session, raw_statement, &result);
@@ -556,9 +555,7 @@ fn exec_call_plan(
         } else {
             run(session)
         };
-        if result.is_ok() && session.estimation_generation() != generation {
-            super::emit_estimation(session);
-        }
+        super::finish_estimation_dispatch(session, generation, result.is_ok());
         result
     });
     failed_command::note(session, text, &flow);

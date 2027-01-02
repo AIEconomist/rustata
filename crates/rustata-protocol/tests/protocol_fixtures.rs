@@ -1510,6 +1510,19 @@ fn restoring_or_unholding_estimates_at_end_of_run_does_not_duplicate_cards() {
     assert_eq!(restored_earlier.len(), 2);
     assert_eq!(restored_earlier[0]["depvar"], "y");
     assert_eq!(restored_earlier[1]["depvar"], "x");
+    let restored_gen = meta()["estimation_generation"].as_u64().unwrap();
+    assert_eq!(
+        restored_earlier[0]["estimation_generation"]
+            .as_u64()
+            .unwrap(),
+        restored_gen
+    );
+    assert_ne!(
+        restored_earlier[1]["estimation_generation"]
+            .as_u64()
+            .unwrap(),
+        restored_gen
+    );
 
     let used = eval(
         "regress y x\n\
@@ -1520,14 +1533,68 @@ fn restoring_or_unholding_estimates_at_end_of_run_does_not_duplicate_cards() {
     );
     assert_eq!(used["rc"], 0, "{used}");
     assert_eq!(used["estimation_changed"], true);
-    assert!(
-        used["estimation_card"].is_null(),
-        "estimates use should not duplicate an earlier card: {used}"
+    let used_gen = meta()["estimation_generation"].as_u64().unwrap();
+    assert_eq!(used["estimation_card"]["depvar"], "y");
+    assert_eq!(
+        used["estimation_card"]["estimation_generation"]
+            .as_u64()
+            .unwrap(),
+        used_gen
     );
     let used_earlier = used["earlier_estimation_cards"].as_array().unwrap();
     assert_eq!(used_earlier.len(), 2);
     assert_eq!(used_earlier[0]["depvar"], "y");
     assert_eq!(used_earlier[1]["depvar"], "x");
+    assert_ne!(
+        used_earlier[0]["estimation_generation"].as_u64().unwrap(),
+        used_gen
+    );
+    assert_ne!(
+        used_earlier[1]["estimation_generation"].as_u64().unwrap(),
+        used_gen
+    );
+
+    let used_prior = eval("regress x y\nestimates use \"k1.ster\"");
+    assert_eq!(used_prior["rc"], 0, "{used_prior}");
+    let used_prior_gen = meta()["estimation_generation"].as_u64().unwrap();
+    assert_eq!(used_prior["estimation_card"]["depvar"], "y");
+    assert_eq!(
+        used_prior["estimation_card"]["estimation_generation"]
+            .as_u64()
+            .unwrap(),
+        used_prior_gen
+    );
+    let used_prior_earlier = used_prior["earlier_estimation_cards"].as_array().unwrap();
+    assert_eq!(used_prior_earlier.len(), 1);
+    assert_eq!(used_prior_earlier[0]["depvar"], "x");
+    assert_ne!(
+        used_prior_earlier[0]["estimation_generation"]
+            .as_u64()
+            .unwrap(),
+        used_prior_gen
+    );
+
+    let restored_prior = eval("regress y x\nestimates restore m2");
+    assert_eq!(restored_prior["rc"], 0, "{restored_prior}");
+    let restored_prior_gen = meta()["estimation_generation"].as_u64().unwrap();
+    assert_eq!(restored_prior["estimation_card"]["depvar"], "x");
+    assert_eq!(
+        restored_prior["estimation_card"]["estimation_generation"]
+            .as_u64()
+            .unwrap(),
+        restored_prior_gen
+    );
+    let restored_prior_earlier = restored_prior["earlier_estimation_cards"]
+        .as_array()
+        .unwrap();
+    assert_eq!(restored_prior_earlier.len(), 1);
+    assert_eq!(restored_prior_earlier[0]["depvar"], "y");
+    assert_ne!(
+        restored_prior_earlier[0]["estimation_generation"]
+            .as_u64()
+            .unwrap(),
+        restored_prior_gen
+    );
 
     let unheld = eval("regress y x\n_est hold h1, copy\nregress x y\n_est unhold h1");
     assert_eq!(unheld["rc"], 0, "{unheld}");
@@ -1588,4 +1655,144 @@ fn restoring_or_unholding_estimates_at_end_of_run_does_not_duplicate_cards() {
     assert_eq!(after_earlier[1]["depvar"], "x");
     assert_eq!(after_unhold["estimation_card"]["depvar"], "y");
     assert_eq!(after_unhold["estimation_card"]["n_obs"], 16.0);
+    let after_gen = meta()["estimation_generation"].as_u64().unwrap();
+    let g0 = after_earlier[0]["estimation_generation"].as_u64().unwrap();
+    let g1 = after_earlier[1]["estimation_generation"].as_u64().unwrap();
+    let g2 = after_unhold["estimation_card"]["estimation_generation"]
+        .as_u64()
+        .unwrap();
+    assert_eq!(g2, after_gen);
+    assert_ne!(g0, g1);
+    assert_ne!(g0, g2);
+    assert_ne!(g1, g2);
+}
+
+#[test]
+fn dropping_stored_estimates_keeps_single_active_card() {
+    let harness = start(&Setup::default(), "drop-stored");
+    let eval = |code: &str| {
+        harness.session.handle_value(serde_json::json!({
+            "jsonrpc": "2.0", "id": "drop-stored", "method": "session.eval",
+            "params": { "code": code }
+        }))["result"]
+            .clone()
+    };
+    let meta = || {
+        harness.session.handle_value(serde_json::json!({
+            "jsonrpc": "2.0", "id": "drop-stored-meta", "method": "dataset.meta",
+            "params": {}
+        }))["result"]
+            .clone()
+    };
+    let setup = eval("set obs 20\ngen x = _n\ngen y = mod(x, 7)");
+    assert_eq!(setup["rc"], 0, "{setup}");
+
+    for code in [
+        "eststo m1: regress y x\neststo clear",
+        "regress y x\nestimates store m1\nestimates drop m1",
+        "regress y x\nestimates store m1\nestimates clear",
+        "regress y x\nestimates store m1\nestimates drop _all",
+    ] {
+        let res = eval(code);
+        assert_eq!(res["rc"], 0, "{code}: {res}");
+        assert!(
+            res.get("earlier_estimation_cards").is_none(),
+            "drop/clear duplicated or suppressed active card in `{code}`: {res}"
+        );
+        let active_gen = meta()["estimation_generation"].as_u64().unwrap();
+        assert_eq!(res["estimation_card"]["depvar"], "y", "{code}: {res}");
+        assert_eq!(
+            res["estimation_card"]["estimation_generation"]
+                .as_u64()
+                .unwrap(),
+            active_gen,
+            "{code}: {res}"
+        );
+    }
+}
+
+#[test]
+fn eclass_repost_and_quiet_display_capture_final_cards() {
+    let harness = start(&Setup::default(), "eclass-repost");
+    let eval = |code: &str| {
+        harness.session.handle_value(serde_json::json!({
+            "jsonrpc": "2.0", "id": "eclass-repost", "method": "session.eval",
+            "params": { "code": code }
+        }))["result"]
+            .clone()
+    };
+    let setup = eval(
+        "set obs 20\n\
+         gen x = _n\n\
+         gen y = mod(x, 7)\n\
+         program define myse, eclass\n\
+             regress y x\n\
+             matrix V2 = e(V) * 4\n\
+             ereturn repost V = V2\n\
+             ereturn local clustvar \"state\"\n\
+         end\n\
+         program define adjust_se, eclass\n\
+             matrix V2 = e(V) * 4\n\
+             ereturn repost V = V2\n\
+         end\n\
+         program define myest_q, eclass\n\
+             quietly regress y x\n\
+             ereturn display\n\
+         end",
+    );
+    assert_eq!(setup["rc"], 0, "{setup}");
+
+    let baseline = eval("regress y x");
+    assert_eq!(baseline["rc"], 0, "{baseline}");
+    let ols_se = baseline["estimation_card"]["coefficients"][0]["std_error"]
+        .as_f64()
+        .unwrap();
+
+    let solo = eval("myse");
+    assert_eq!(solo["rc"], 0, "{solo}");
+    let expected_se = solo["estimation_card"]["coefficients"][0]["std_error"]
+        .as_f64()
+        .unwrap();
+    assert!((expected_se - 2.0 * ols_se).abs() < 1e-12);
+
+    let multi = eval("myse\nregress x y");
+    assert_eq!(multi["rc"], 0, "{multi}");
+    let multi_earlier = multi["earlier_estimation_cards"].as_array().unwrap();
+    assert_eq!(multi_earlier.len(), 1);
+    let captured_se = multi_earlier[0]["coefficients"][0]["std_error"]
+        .as_f64()
+        .unwrap();
+    assert!(
+        (captured_se - expected_se).abs() < 1e-12,
+        "reposted SE mismatch: captured={captured_se}, expected={expected_se}"
+    );
+    assert_eq!(multi_earlier[0]["extras"]["clustvar"], "state");
+    assert_eq!(multi["estimation_card"]["depvar"], "x");
+
+    let post_adjust = eval("regress y x\nadjust_se\nregress x y");
+    assert_eq!(post_adjust["rc"], 0, "{post_adjust}");
+    let adj_earlier = post_adjust["earlier_estimation_cards"].as_array().unwrap();
+    assert_eq!(adj_earlier.len(), 1);
+    let adj_se = adj_earlier[0]["coefficients"][0]["std_error"]
+        .as_f64()
+        .unwrap();
+    assert!(
+        (adj_se - expected_se).abs() < 1e-12,
+        "standalone repost SE mismatch: captured={adj_se}, expected={expected_se}"
+    );
+
+    let quiet_disp = eval("myest_q\nregress x y");
+    assert_eq!(quiet_disp["rc"], 0, "{quiet_disp}");
+    let qd_earlier = quiet_disp["earlier_estimation_cards"].as_array().unwrap();
+    assert_eq!(qd_earlier.len(), 1);
+    assert_eq!(qd_earlier[0]["depvar"], "y");
+    assert_eq!(quiet_disp["estimation_card"]["depvar"], "x");
+
+    let silent = eval("quietly myest_q\nregress x y");
+    assert_eq!(silent["rc"], 0, "{silent}");
+    assert!(
+        silent.get("earlier_estimation_cards").is_none(),
+        "quietly eclass estimator leaked card: {silent}"
+    );
+    assert_eq!(silent["estimation_card"]["depvar"], "x");
 }
