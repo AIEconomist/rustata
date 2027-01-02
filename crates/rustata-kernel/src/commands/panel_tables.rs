@@ -82,15 +82,18 @@ pub fn exec_xttab(session: &mut StataSession, rest: &str) -> Result<(), SessionE
         }
         given = Some(panel_option(session, &option, &given)?);
     }
-    // Black-box Stata 19.5: if a time variable is declared, `i()` sorts before `if` and `in`.
+    // Black-box Stata 19.5: if a time variable is declared, `i()` sorts by the panel and the time
+    // before `if` and `in`.
     let data = session.dataset();
     if let Some(Some(panel)) = &given
-        && data.ts_var().is_some()
-        && data.sort_keys().first() != Some(panel)
+        && let Some(time) = data.ts_var().or(data.tis_var())
+        && !data
+            .sort_keys()
+            .starts_with(&[panel.clone(), time.to_string()])
         && let (_, if_expr, in_range) = extract_if_in(main)?
         && (in_range.is_some() || if_expr.is_some_and(|text| counts_rows(&text)))
     {
-        let text = format!("xttab, i() with row numbers on data not sorted by {panel}");
+        let text = format!("xttab, i() with row numbers on data not sorted by {panel} {time}");
         return Err(SessionError::not_implemented(text));
     }
     let (name, rows) = variable_and_rows(session, main)?;
@@ -243,7 +246,13 @@ pub fn exec_xttrans(session: &mut StataSession, rest: &str) -> Result<(), Sessio
     let time = choose(time.flatten(), data.ts_var().or(data.tis_var()))?;
     let panel = panel.ok_or_else(|| SessionError::syntax("must specify panelvar; use xtset"))?;
     let time = time.ok_or_else(|| SessionError::syntax("t() required"))?;
-    let as_float = |value: f64| Some(f64::from(value as f32)).filter(|x| x.abs() < 2f64.powi(127));
+    // Stata's `float`: from -2^127 to below 2^127, and nothing below 2^-127 except 0.
+    let (limit, smallest) = (2f64.powi(127), 2f64.powi(-127));
+    let as_float = |value: f64| {
+        let x = f64::from(value as f32);
+        let x = if x.abs() < smallest { 0.0 } else { x };
+        (value >= -limit && x < limit).then_some(x)
+    };
     let values = numbers(session, &name)?.into_iter();
     let values: Vec<Option<f64>> = values.map(|value| as_float(value?)).collect();
     let (panels, times) = (numbers(session, &panel)?, numbers(session, &time)?);

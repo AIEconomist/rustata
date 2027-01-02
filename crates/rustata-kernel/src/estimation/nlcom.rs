@@ -227,44 +227,49 @@ fn eval_at(
     }
 }
 
-/// Derivative of `term`, with the value `value`, with respect to `b[j]` (Richardson-extrapolated
-/// central differences). Where the two levels disagree by more than rounding, `term` bends or ends
-/// within the step (`1/_b[x]` of a slope of 1e-6), and a shorter step follows.
+/// Derivative of `term` with respect to `b[j]` (Richardson-extrapolated central differences).
+/// Where the two levels of the first step disagree by more than rounding, `term` bends or ends
+/// within it (`1/_b[x]` of a slope of 1e-6, `1/(1 - _b[x])` of one near 1). The step whose levels
+/// agree best then counts, relative to the derivative; it is missing if none agree to 0.1%.
 fn derivative(
     session: &mut StataSession,
-    (term, value): (&str, f64),
+    term: &str,
     prefix: &str,
     b: &[f64],
     used: &[usize],
     j: usize,
 ) -> Result<f64, SessionError> {
-    let mut central = |step: f64| -> Result<f64, SessionError> {
+    let mut central = |step: f64| -> Result<(f64, f64), SessionError> {
         let mut up = b.to_vec();
         let mut dn = b.to_vec();
         up[j] += step;
         dn[j] -= step;
         let fu = eval_at(session, term, prefix, &up, used)?;
         let fd = eval_at(session, term, prefix, &dn, used)?;
-        Ok((fu - fd) / (2.0 * step))
+        Ok(((fu - fd) / (2.0 * step), fu.abs().max(fd.abs())))
     };
-    let mut h = 1e-3 * b[j].abs().max(1e-2);
-    let shortest = (1e-8 * b[j].abs()).max(1e-20);
-    let (mut best, mut error, mut close) = (f64::NAN, f64::INFINITY, 1e-5);
+    let first = 1e-3 * b[j].abs().max(1e-2);
+    let shortest = (4.0 * f64::EPSILON * b[j].abs()).max(1e-30);
+    let (mut h, mut best, mut error) = (first, f64::NAN, 1e-3);
     loop {
-        let rounding = 1e-14 * value.abs() / h;
-        let (d1, d2, d3) = (central(h)?, central(h / 2.0)?, central(h / 4.0)?);
+        let ((d1, size), (d2, _), (d3, _)) = (central(h)?, central(h / 2.0)?, central(h / 4.0)?);
         // Two Richardson levels: O(h^6).
         let r1 = (4.0 * d2 - d1) / 3.0;
         let r2 = (4.0 * d3 - d2) / 3.0;
         let (slope, gap) = ((16.0 * r2 - r1) / 15.0, (r2 - r1).abs());
-        if slope.is_finite() && (best.is_nan() || gap.max(rounding) < error) {
-            (best, error) = (slope, gap.max(rounding));
+        let rounding = 1e-14 * size / h;
+        let relative = gap.max(rounding) / slope.abs();
+        if h == first && gap <= rounding.max(1e-5 * slope.abs()) {
+            return Ok(slope);
         }
-        h *= 0.1;
-        if error <= (close * best.abs()).max(rounding) || h < shortest {
+        if relative < error {
+            (best, error) = (slope, relative);
+        }
+        // `b[j]` plus or minus a power of two is exact.
+        h = (h / 8.0).log2().floor().exp2();
+        if error <= 1e-10 || h < shortest {
             return Ok(best);
         }
-        close = 1e-10;
     }
 }
 
@@ -375,7 +380,7 @@ pub(super) fn values_and_gradients(
             }
             let mut g = vec![0.0; k];
             for &j in used {
-                g[j] = derivative(session, (term, value), prefix, &fit.b, used, j)?;
+                g[j] = derivative(session, term, prefix, &fit.b, used, j)?;
             }
             values.push(value);
             grads.push(g);

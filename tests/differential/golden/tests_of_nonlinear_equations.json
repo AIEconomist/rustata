@@ -9,7 +9,7 @@
     "sample": null,
     "dataset": {
       "dataset_label": null,
-      "n_obs": 74,
+      "n_obs": 81,
       "variables": [
         {
           "name": "found",
@@ -316,6 +316,34 @@
             {
               "kind": "str",
               "value": "R: r1 / c1"
+            },
+            {
+              "kind": "str",
+              "value": "testnl [y] c.big#c.z = c.big:"
+            },
+            {
+              "kind": "str",
+              "value": "testnl [y]z = _n:"
+            },
+            {
+              "kind": "str",
+              "value": "testnl [y]z = x[_n]:"
+            },
+            {
+              "kind": "str",
+              "value": "testnl [y]z = x[_N]: chi2 41.276 df 1 p 1.3e-10"
+            },
+            {
+              "kind": "str",
+              "value": "G: r1 / y:big y:z y:c.big#c.z y:_cons y2:big y2:z y2:c.big#c.z y2:_cons"
+            },
+            {
+              "kind": "str",
+              "value": "R: r1 / c1"
+            },
+            {
+              "kind": "str",
+              "value": " | 1e-9 1/_b[a] 1.0e+04 1.00e+14 | 1e-9 1/_b[a]^2 2500 4.00e+32 | 1e-9 1/(1-_b[a]) 0 1.00e-22 | 1e-9 _b[c]/(1-_b[a])^2 49 1.00e-02 | 1e-9 ln(1-_b[a]) 0 1.00e-22 | 1e-9 1/_b[a] = 1e5 9998 1.00e+14 | .999 1/_b[a] 9980 1.00e-10 | .999 1/_b[a]^2 9970 4.02e-10 | .999 1/(1-_b[a]) 9980 1.00e+02 | .999 _b[c]/(1-_b[a])^2 8.97 1.00e+10 | .999 ln(1-_b[a]) 625326 1.00e-04 | .99999 1/_b[a] 1.0e+04 1.00e-14 | .99999 1/_b[a]^2 1.0e+04 4.00e-14 | .99999 1/(1-_b[a]) 1.0e+04 1.00e+06 | .99999 _b[c]/(1-_b[a])^2 8.97 1.00e+18 | .99999 ln(1-_b[a]) 1565733 1.00e-04"
             }
           ]
         },
@@ -845,6 +873,55 @@
                 "kind": "finite",
                 "value": -3.3130702763e-7
               }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 198.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 198.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 198.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 14.99999999994731
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": -12.48272394401059
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
             }
           ]
         }
@@ -854,7 +931,7 @@
       "sort_keys": [],
       "unordered_tie_keys": null
     },
-    "stdout": "Number of observations (_N) was 0, now 60.\n(1 real change made, 1 to missing)\n(1 real change made, 1 to missing)\n(2 missing values generated)\n(2 missing values generated)\n\nPanel variable: id (strongly balanced)\n Time variable: t, 1 to 6\n         Delta: 1 unit\n  2.     posted testnl `command'\n  3. }\n<<<\n\n  (1)  _b[x] = _b[z]\n  (2)  _b[x] = _b[_cons]\n\n              F(2, 20) =       12.60\n              Prob > F =        0.0003\n>>>\n<<<\n\n  (1)  _b[x] = 2\n  (2)  _b[z] = -0.5\n\n--------------------------------------\n       |        chi2     df   p > chi2\n-------+------------------------------\n  (1)  |      552.16      1     0.0000*\n  (2)  |       26.13      1     0.0000*\n-------+------------------------------\n  All  |      578.23      2     0.0000\n--------------------------------------\n* Bonferroni-adjusted p-values\n>>>\n. gen double big = x*1e6\n",
+    "stdout": "Number of observations (_N) was 0, now 60.\n(1 real change made, 1 to missing)\n(1 real change made, 1 to missing)\n(2 missing values generated)\n(2 missing values generated)\n\nPanel variable: id (strongly balanced)\n Time variable: t, 1 to 6\n         Delta: 1 unit\n  2.     posted testnl `command'\n  3. }\n<<<\n\n  (1)  _b[x] = _b[z]\n  (2)  _b[x] = _b[_cons]\n\n              F(2, 20) =       12.60\n              Prob > F =        0.0003\n>>>\n<<<\n\n  (1)  _b[x] = 2\n  (2)  _b[z] = -0.5\n\n--------------------------------------\n       |        chi2     df   p > chi2\n-------+------------------------------\n  (1)  |      552.16      1     0.0000*\n  (2)  |       26.13      1     0.0000*\n-------+------------------------------\n  All  |      578.23      2     0.0000\n--------------------------------------\n* Bonferroni-adjusted p-values\n>>>\n. gen double big = x*1e6\n. local found\n",
     "output_files": {},
     "completed": true
   }

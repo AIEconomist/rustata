@@ -24519,12 +24519,33 @@ frame post out ("e()") (_rc)
 * A slope near zero, and names that are variables too.
 gen double big = x*1e6
 quietly regress y big z
-foreach command in "1/_b[big] = 1e7" "ln(abs(_b[big])) = -16" "_b[big] = bi" "[y]c.big#c.z = [y2]c.big#c.z" {
+foreach command in "1/_b[big] = 1e7" "ln(abs(_b[big])) = -16" "_b[big] = bi" "[y]c.big#c.z = [y2]c.big#c.z" "[y] c.big#c.z = c.big" "[y]z = _n" "[y]z = x[_n]" "[y]z = x[_N]" {
     scalar bi = 1
     posted testnl `command'
     if strpos("`command'", "bi") quietly sureg (y c.big##c.z) (y2 c.big##c.z)
     capture gen cost = 1
 }
+* The first step goes past a pole or the end of the domain.
+local found
+foreach b in 1e-9 .999 .99999 {
+    foreach term in "1/_b[a]" "1/_b[a]^2" "1/(1-_b[a])" "_b[c]/(1-_b[a])^2" "ln(1-_b[a])" "1/_b[a] = 1e5" {
+        if strpos("`term'", "=") & `b' > .1 continue
+        matrix B = (`b', .3)
+        matrix V = (min(`b', 1-`b')^2/1e4, 0 \ 0, .01)
+        matrix colnames B = a c
+        matrix colnames V = a c
+        matrix rownames V = a c
+        ereturn post B V
+        gettoken left : term, parse("=")
+        local right = cond(strpos("`term'", "="), 1e5, 1)
+        quietly testnl `left' = `right'
+        local chi2 = string(r(chi2), "%9.3g")
+        quietly nlcom `left'
+        matrix V = r(V)
+        local found "`found' | `b' `term' `chi2' `=string(V[1,1], "%9.2e")'"
+    }
+}
+frame post out ("`found'") (.)
 frame change out
 "##,
     ]
@@ -24598,6 +24619,9 @@ posted xttrans s, fre
 sort x
 posted xttab s in 1/20
 frame post out ("`: sortedby'") (x[1])
+sort id gap x
+posted xttab s in 1/20, i(id)
+sort x
 * Neighbours in the panel, not in the group; values as floats.
 gen half = t > 3
 foreach by in half d {
@@ -24608,6 +24632,8 @@ foreach by in half d {
 }
 gen long code = 1e8 + s
 posted xttrans code
+gen double wide = cond(s == 1, -(2^127), cond(s == 2, 0, cond(mod(x, 2) < 1, 2^(-128), 2^127)))
+posted xttrans wide
 by d: xttab s2, i(id)
 frame post out ("`: char _dta[_TSpanel]' `: char _dta[_TStvar]'") (el(r(results),1,6))
 sort id t
@@ -24638,6 +24664,27 @@ frame change out
     ]
     .concat();
     run_wave2d(&DiffCase::new("panel_tables_and_sums_over_groups", script).compare_dataset(true));
+}
+
+/// Stata sorts by the panel and the time first, we refuse row numbers on data in another order.
+#[test]
+fn row_numbers_of_panel_tables_need_sorted_panels() {
+    for declared in ["xtset id t", "iis id\ntis t"] {
+        for order in ["id x", "id", "x", "id t"] {
+            for rows in ["in 1/20", "if _n < 9", "if s[_n-1] == 1", "if x[1] > 2"] {
+                let mut session = rustata_kernel::StataSession::new(".");
+                let data = "set obs 40\ngen id = 1 + int((_n-1)/4)\ngen t = 1 + mod(_n-1, 4)\n\
+                            gen s = mod(_n, 3)\ngen x = mod(_n*7, 41)\n";
+                let script = format!("{data}{declared}\nsort {order}\nxttab s {rows}, i(id)\n");
+                let result = session.run_script(&script);
+                assert_eq!(
+                    result.is_ok(),
+                    order == "id t",
+                    "{declared}, {order}, {rows}"
+                );
+            }
+        }
+    }
 }
 
 #[test]

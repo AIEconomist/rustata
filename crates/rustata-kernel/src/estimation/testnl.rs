@@ -171,7 +171,7 @@ pub(super) fn mtest_row(wald: f64, df: f64, df_r: Option<f64>) -> MtestRow {
 }
 
 /// The sides of each equation, `a = b = c` is `a = b` and `a = c`, and how Stata shows it.
-fn equations(main: &str) -> Result<Vec<(String, String)>, SessionError> {
+fn equations(main: &str) -> Result<Vec<([String; 2], String)>, SessionError> {
     let count = |c| main.matches(c).count();
     if count('(') != count(')') {
         return Err(SessionError::runtime(132, "parentheses unbalanced"));
@@ -179,7 +179,7 @@ fn equations(main: &str) -> Result<Vec<(String, String)>, SessionError> {
     let groups = split_parenthesized_constraints(main)?;
     // `(_b[x]) = 2` is one equation.
     let groups = groups.unwrap_or_else(|| vec![main]);
-    let mut out: Vec<(String, String)> = Vec::new();
+    let mut out = Vec::new();
     for group in groups {
         let mut sides = group.split('=').filter(|side| !side.is_empty());
         let first = sides.next().unwrap_or_default().trim();
@@ -187,7 +187,7 @@ fn equations(main: &str) -> Result<Vec<(String, String)>, SessionError> {
         for side in sides {
             alone = false;
             let shown = format!("{first} = {}", side.trim_start());
-            out.push((format!("({first})-({})", side.trim()), shown));
+            out.push(([first.to_string(), side.trim().to_string()], shown));
         }
         if alone {
             let text = format!("equation ({}) has no = sign", out.len() + 1);
@@ -200,11 +200,13 @@ fn equations(main: &str) -> Result<Vec<(String, String)>, SessionError> {
 /// Whether `text` names a variable outside of `_b[]` and the arguments of `e()`, `r()` and the like.
 fn names_variable(session: &StataSession, text: &str) -> bool {
     let is_word = |c: char| c.is_alphanumeric() || c == '_';
-    let (mut rest, mut brackets) = (text, 0);
+    // `[eq]x` and `[eq]c.x#c.z` are coefficients.
+    let (mut rest, mut brackets, mut named) = (text, 0, false);
     while let Some(c) = rest.chars().next() {
         let len = rest.find(|c| !is_word(c)).unwrap_or(rest.len());
         if len == 0 {
             brackets += i32::from(c == '[') - i32::from(c == ']');
+            named = c == ']' || (named && matches!(c, '.' | '#'));
             rest = &rest[c.len_utf8()..];
             continue;
         }
@@ -214,11 +216,12 @@ fn names_variable(session: &StataSession, text: &str) -> bool {
             rest = behind.split_once(')').map_or("", |(_, behind)| behind);
             continue;
         }
-        // `[eq]x` and `[eq]c.x#c.z` are coefficients. A variable goes before a scalar.
-        let start = text.len() - behind.len() - len;
-        let named = brackets > 0 || text[..start].ends_with([']', '.', '#']);
+        if word == "_n" {
+            return true;
+        }
+        // A variable goes before a scalar.
         let is_name = !c.is_ascii_digit() && !behind.starts_with(['(', '[']);
-        if is_name && !named {
+        if is_name && !named && brackets == 0 {
             let found = crate::runtime::ado_loader::resolve_var_abbrev(session, word);
             if found.is_ok() {
                 return true;
@@ -270,16 +273,16 @@ pub fn exec_testnl(session: &mut StataSession, rest: &str) -> Result<(), Session
             session.write_output_line(&format!("{:>5}  {shown}", format!("({})", i + 1)));
         }
     }
-    let texts: Vec<String> = equations.into_iter().map(|(text, _)| text).collect();
+    let texts: Vec<String> = equations.into_iter().flat_map(|(sides, _)| sides).collect();
     if let Some(at) = texts.iter().position(|text| names_variable(session, text)) {
         let text = "contains reference to X rather than _b[X]";
         return Err(SessionError::syntax(format!(
             "equation ({}) {text}",
-            at + 1
+            at / 2 + 1
         )));
     }
     let missing = |at: usize| {
-        let text = format!("equation ({}) evaluates to missing", at + 1);
+        let text = format!("equation ({}) evaluates to missing", at / 2 + 1);
         SessionError::runtime(498, text)
     };
     // Stata has put `e()` away at this point.
@@ -294,6 +297,9 @@ pub fn exec_testnl(session: &mut StataSession, rest: &str) -> Result<(), Session
     if let Some(at) = grads.iter().position(|row| row.iter().any(|x| x.is_nan())) {
         return Err(missing(at));
     }
+    let values: Vec<f64> = values.chunks(2).map(|side| side[0] - side[1]).collect();
+    let minus = |sides: &[Vec<f64>]| sides[0].iter().zip(&sides[1]).map(|(a, b)| a - b).collect();
+    let grads: Vec<Vec<f64>> = grads.chunks(2).map(minus).collect();
 
     let k = fit.b.len();
     let gradients: Vec<f64> = grads.iter().flatten().copied().collect();
