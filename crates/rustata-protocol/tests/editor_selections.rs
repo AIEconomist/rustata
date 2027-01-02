@@ -208,6 +208,24 @@ fn a_block_of_several_commands_is_a_selection_of_several() {
         editor.select(code, rc, 10);
         editor.select("restore", 622, 10);
     }
+    // Blocks without a command, and a `}` that closes nothing.
+    for (rest, rc) in [
+        ("}", 199),
+        ("if 0 {\n}", 0),
+        ("if 1 {\n* nothing yet\n}", 0),
+        ("foreach v of varlist nosuch {\n}", 111),
+        ("if nosuch == 1 {\n}", 111),
+        ("frame nosuch {\n}", 111),
+    ] {
+        let editor = Editor::new();
+        for _ in 0..2 {
+            editor.select(&format!("preserve\n{rest}"), rc, 10);
+        }
+        editor.select("restore", 622, 10);
+    }
+    let editor = Editor::new();
+    editor.select("if 1 {\npreserve\n}\n}", 199, 10);
+    editor.select("restore", 622, 10);
     // A definition is one command, whatever is in it, and the program restores by itself.
     let editor = Editor::new();
     editor.select("preserve", 0, 10);

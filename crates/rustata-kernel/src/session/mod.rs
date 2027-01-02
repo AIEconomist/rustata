@@ -2037,7 +2037,13 @@ impl StataSession {
             return self.eval(code);
         }
         let resources = self.current_frame_resources();
-        resources.outer.open = std::mem::take(&mut resources.preserved);
+        // After a selection that crashed, its `outer` is still here.
+        let mut open = std::mem::take(&mut resources.preserved);
+        open.append(&mut resources.outer.open);
+        resources.outer = OuterPreserved {
+            open,
+            hidden: BTreeSet::new(),
+        };
         let result = self.eval(code);
         let resources = self.current_frame_resources();
         let outer = std::mem::take(&mut resources.outer);

@@ -550,7 +550,10 @@ describe("the workbench", () => {
     await settled(1);
     await press({ key: "Enter", ctrlKey: true });
     await settled(2);
-    expect(ran()).toEqual([{ code: "display 1" }, { code: "display 2" }]);
+    expect(ran()).toEqual([
+      { code: "display 1", selection: true },
+      { code: "display 2", selection: true },
+    ]);
 
     await press({ key: "d", ctrlKey: true });
     await settled(3);

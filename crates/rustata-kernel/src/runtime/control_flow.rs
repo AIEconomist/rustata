@@ -1751,9 +1751,10 @@ fn compile_block_items(
 
 /// Whether `source` holds more than one command, as the do-file it would be. A program, or a block of
 /// Mata, is one command. A block in braces counts as the commands in it, so that a loop with a single
-/// command, like a command behind `quietly {`, is one command too. Comments, blank lines and
-/// `#delimit` count for nothing. Lines that cannot be read hold several: the run stops at them, like
-/// that of a do-file. (The rows of `input` count as well, but neither they nor `input` preserve data.)
+/// command, like a command behind `quietly {`, is one command too; an empty block is one. Comments,
+/// blank lines and `#delimit` count for nothing. Lines that cannot be read hold several: the run
+/// stops at them, like that of a do-file. (The rows of `input` count as well, but neither they nor
+/// `input` preserve data.)
 pub(crate) fn holds_several_commands(session: &StataSession, source: &str) -> bool {
     fn count(items: &[BlockItem]) -> usize {
         let of = |item: &BlockItem| match item {
@@ -1761,7 +1762,7 @@ pub(crate) fn holds_several_commands(session: &StataSession, source: &str) -> bo
                 let text = text.trim();
                 usize::from(!(text.is_empty() || text.starts_with('*') || text.starts_with("//")))
             }
-            BlockItem::Block { body, .. } => count(body),
+            BlockItem::Block { body, .. } => count(body).max(1),
             _ => 1,
         };
         items.iter().map(of).sum()
@@ -1769,19 +1770,18 @@ pub(crate) fn holds_several_commands(session: &StataSession, source: &str) -> bo
     let source = crate::byte_text::bytes_to_text(source.as_bytes());
     let mut cursor = SourceCursor::new("<eval>", &source);
     let lines = std::iter::from_fn(|| cursor.next_item().transpose());
-    let Ok(lines) = lines.collect::<Result<Vec<_>, _>>() else {
+    let Ok(mut lines) = lines.collect::<Result<Vec<_>, _>>() else {
         return true;
     };
+    // A blank line at the end: a `}` that closes nothing keeps the blocks from getting there.
+    lines.push(SourceItem::Statement {
+        line_number: 0,
+        text: String::new(),
+    });
+    let mut at = 0;
     let legacy_braces = is_legacy_brace_version(session);
-    let (mut at, mut commands) = (0, 0);
-    while at < lines.len() {
-        // It ends early at a `}` that closes nothing.
-        match compile_block_items(&lines, &mut at, false, false, legacy_braces) {
-            Ok(items) => commands += count(&items),
-            Err(_) => return true,
-        }
-    }
-    commands > 1
+    let commands = compile_block_items(&lines, &mut at, false, false, legacy_braces);
+    at < lines.len() || !commands.is_ok_and(|commands| count(&commands) <= 1)
 }
 
 /// Drop what `items` remember of the data and the settings of a run, and its long texts.
