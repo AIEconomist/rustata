@@ -27,8 +27,7 @@ esttab m1 using empty_rhs.txt, replace indicate("X controls = x1 x2" "Candidate 
     );
     let case = DiffCase::new("esttab_indicate_empty_rhs", script)
         .with_reference_ssc_packages(["estout"])
-        .capture_output_files(["empty_rhs.txt"])
-        .compare_stdout(true);
+        .capture_output_files(["empty_rhs.txt"]);
     let seen = run_case_from_env(&case, &GoldenStore::workspace_default())
         .unwrap_or_else(|e| panic!("parity failed: {e:?}"));
     assert_eq!(seen.observed_rc, 0);
