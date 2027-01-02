@@ -3263,15 +3263,16 @@ fn oneprop_exact_binomial_alpha_a(p0: f64, pa: f64, n: usize, alpha: f64, onesid
     }
 }
 
-/// Exact Fisher's test power for `power twoproportions p1 p2, test(fisher) n(...)`.
-fn twoprop_exact_fisher_power(
+/// Exact Fisher's test power and actual significance level for
+/// `power twoproportions p1 p2, test(fisher) n(...)`.
+fn twoprop_exact_fisher_power_and_alpha(
     p1: f64,
     p2: f64,
     n1: usize,
     n2: usize,
     alpha: f64,
     onesided: bool,
-) -> f64 {
+) -> (f64, f64) {
     let b1: Vec<f64> = (0..=n1).map(|k| binom_pmf(k, n1, p1)).collect();
     let b2: Vec<f64> = (0..=n2).map(|k| binom_pmf(k, n2, p2)).collect();
     let n_tot = n1 + n2;
@@ -3283,6 +3284,7 @@ fn twoprop_exact_fisher_power(
         *slot = ln_gamma_lanczos((k + 1) as f64);
     }
     let mut pwr = 0.0;
+    let mut alpha_a = 0.0;
     let mut probs: Vec<(usize, f64)> = Vec::new();
     for m in 0..=n_tot {
         let k1_lo = m.saturating_sub(n2);
@@ -3296,6 +3298,7 @@ fn twoprop_exact_fisher_power(
                 - lg_den;
             probs.push((k1, lp.exp()));
         }
+        let mut alpha_m = 0.0;
         if onesided {
             let mut s = 0.0;
             if p2 > p1 {
@@ -3303,6 +3306,7 @@ fn twoprop_exact_fisher_power(
                     s += pr;
                     if s <= alpha + 1e-12 {
                         pwr += b1[k1] * b2[m - k1];
+                        alpha_m += pr;
                     } else {
                         break;
                     }
@@ -3312,6 +3316,7 @@ fn twoprop_exact_fisher_power(
                     s += pr;
                     if s <= alpha + 1e-12 {
                         pwr += b1[k1] * b2[m - k1];
+                        alpha_m += pr;
                     } else {
                         break;
                     }
@@ -3333,14 +3338,18 @@ fn twoprop_exact_fisher_power(
                 rcum += probs[i].1;
                 right[i] = rcum;
             }
-            for (idx, &(k1, _)) in probs.iter().enumerate() {
+            for (idx, &(k1, pr)) in probs.iter().enumerate() {
                 if left[idx].min(right[idx]) <= 0.5 * alpha + 1e-12 {
                     pwr += b1[k1] * b2[m - k1];
+                    alpha_m += pr;
                 }
             }
         }
+        if alpha_m > 0.0 {
+            alpha_a += binom_pmf(m, n_tot, p1) * alpha_m;
+        }
     }
-    pwr.clamp(0.0, 1.0)
+    (pwr.clamp(0.0, 1.0), alpha_a.clamp(0.0, 1.0))
 }
 
 /// Allocate `(n1, n2, n_tot)` for two-sample `power` given any combination of `n()`, `n1()`,
@@ -3852,6 +3861,7 @@ struct TwopropPss<'a> {
     p2: f64,
     nratio: f64,
     show_actual: bool,
+    alpha_a: Option<f64>,
 }
 
 fn twoprop_push_group_sizes(lines: &mut Vec<String>, p: &TwopropPss<'_>, nfractional: bool) {
@@ -3938,6 +3948,11 @@ fn format_twoprop_pss(p: &TwopropPss<'_>) -> String {
             lines.push(String::new());
             lines.push(format!("{}  (difference)", pss_row("delta", &delta)));
             lines.push(pss_row("p2", &pss_fixed4(p.p2)));
+        } else if let Some(alpha_a) = p.alpha_a {
+            lines.push("Estimated power and alpha:".to_string());
+            lines.push(String::new());
+            lines.push(pss_row("power", &pss_fixed4(p.power)));
+            lines.push(pss_row("actual alpha", &pss_fixed4(alpha_a)));
         } else {
             lines.push("Estimated power:".to_string());
             lines.push(String::new());
@@ -4861,16 +4876,6 @@ fn eval_power_row(inp: &PowerRowInput<'_>) -> Result<PowerRowOutput, SessionErro
             }
             let z_a = inv_std_normal(1.0 - if onesided { alpha } else { 0.5 * alpha });
             let two_prop_power = |n1: f64, n2: f64, p2: f64| -> f64 {
-                if test_kind == "fisher" {
-                    return twoprop_exact_fisher_power(
-                        p1,
-                        p2,
-                        n1.round() as usize,
-                        n2.round() as usize,
-                        alpha,
-                        onesided,
-                    );
-                }
                 if test_kind == "lrchi2" {
                     let pbar = (n1 * p1 + n2 * p2) / (n1 + n2);
                     let g2 = 2.0
@@ -4897,7 +4902,7 @@ fn eval_power_row(inp: &PowerRowInput<'_>) -> Result<PowerRowOutput, SessionErro
                         + std_normal_cdf((-z_a * se0 - d) / sea)
                 }
             };
-            let (n1, n2, n_tot, p2, power, power_a) = if let Some(p2) = p2_given {
+            let (n1, n2, n_tot, p2, power, power_a, alpha_a) = if let Some(p2) = p2_given {
                 let has_n = n1_opt.is_some() || n2_opt.is_some() || n_opt.is_some();
                 if has_n && power_opt.is_some() {
                     return Err(SessionError::runtime(
@@ -4908,7 +4913,19 @@ fn eval_power_row(inp: &PowerRowInput<'_>) -> Result<PowerRowOutput, SessionErro
                 if has_n {
                     let (n1, n2, n_tot) =
                         allocate_two_sample_n(n1_opt, n2_opt, n_opt, nratio_opt, nfractional)?;
-                    (n1, n2, n_tot, p2, two_prop_power(n1, n2, p2), None)
+                    if test_kind == "fisher" {
+                        let (pwr, aa) = twoprop_exact_fisher_power_and_alpha(
+                            p1,
+                            p2,
+                            n1.round() as usize,
+                            n2.round() as usize,
+                            alpha,
+                            onesided,
+                        );
+                        (n1, n2, n_tot, p2, pwr, None, Some(aa))
+                    } else {
+                        (n1, n2, n_tot, p2, two_prop_power(n1, n2, p2), None, None)
+                    }
                 } else {
                     if test_kind == "fisher" {
                         return Err(SessionError::runtime(
@@ -4952,11 +4969,19 @@ fn eval_power_row(inp: &PowerRowInput<'_>) -> Result<PowerRowOutput, SessionErro
                                 "no solution exists for target power",
                             ));
                         }
-                        (n1_c, n2_c, n1_c + n2_c, p2, target, Some(target))
+                        (n1_c, n2_c, n1_c + n2_c, p2, target, Some(target), None)
                     } else {
                         let a = n1_c.ceil().max(1.0);
                         let b = (a * nratio).ceil().max(1.0);
-                        (a, b, a + b, p2, target, Some(two_prop_power(a, b, p2)))
+                        (
+                            a,
+                            b,
+                            a + b,
+                            p2,
+                            target,
+                            Some(two_prop_power(a, b, p2)),
+                            None,
+                        )
                     }
                 }
             } else {
@@ -5009,7 +5034,7 @@ fn eval_power_row(inp: &PowerRowInput<'_>) -> Result<PowerRowOutput, SessionErro
                     }
                 }
                 let p2 = 0.5 * (lo + hi);
-                (n1, n2, n_tot, p2, target, None)
+                (n1, n2, n_tot, p2, target, None, None)
             };
             let reported_nratio =
                 nratio_opt.unwrap_or(if power_a.is_some() { 1.0 } else { n2 / n1 });
@@ -5091,6 +5116,7 @@ fn eval_power_row(inp: &PowerRowInput<'_>) -> Result<PowerRowOutput, SessionErro
                     p2,
                     nratio: reported_nratio,
                     show_actual,
+                    alpha_a,
                 })),
             })
         }

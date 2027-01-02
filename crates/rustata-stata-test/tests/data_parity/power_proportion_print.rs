@@ -440,7 +440,7 @@ scalar title_tp_onesided = has_tp_onesided
 scan_has tp_onesided "Performing iteration ..."
 scalar iter_tp_onesided = has_tp_onesided
 
-* test(fisher) with n() prints Fisher's exact test and power (no actual alpha)
+* test(fisher) with n() prints Fisher's exact test, power, and actual alpha
 quietly log using printed_tp_fisher.txt, text replace
 power twoproportions 0.2 0.4, test(fisher) n(60)
 local tp_fisher_power = r(power)
@@ -660,10 +660,10 @@ scalar n_tp_quiet = has_tp_quiet
     flag(&seen, "test_tp_fisher", 1.0);
     flag(&seen, "title_tp_fisher", 1.0);
     flag(&seen, "iter_tp_fisher", 0.0);
-    flag(&seen, "est_tp_fisher", 1.0);
-    flag(&seen, "est_aa_tp_fisher", 0.0);
+    flag(&seen, "est_tp_fisher", 0.0);
+    flag(&seen, "est_aa_tp_fisher", 1.0);
     flag(&seen, "pline_tp_fisher", 1.0);
-    flag(&seen, "aa_tp_fisher", 0.0);
+    flag(&seen, "aa_tp_fisher", 1.0);
     flag(&seen, "delta_tp_fisher", 1.0);
     flag(&seen, "n1_tp_actual", 1.0);
     flag(&seen, "req_tp_actual", 1.0);
@@ -943,17 +943,48 @@ fn power_twoproportions_sample_size_and_fisher_output() {
     assert!(study.contains(&"           N2 =        30"), "{out}");
     assert!(study.contains(&"        N2/N1 =    1.5000"), "{out}");
 
-    // P1-2: Fisher's exact test reports Estimated power: only (no fabricated actual alpha)
+    // Fisher's exact test reports Estimated power and alpha: with power and actual alpha.
     let out_ab = run("power twoproportions 0.2 0.4, test(fisher) n(60)");
     let out_ba = run("power twoproportions 0.4 0.2, test(fisher) n(60)");
-    for out in [&out_ab, &out_ba] {
-        assert!(out.contains("Estimated power:"), "{out}");
-        assert!(!out.contains("Estimated power and alpha:"), "{out}");
-        assert!(!out.contains("actual alpha"), "{out}");
+    let out_ac = run("power twoproportions 0.2 0.5, test(fisher) n(60)");
+    for out in [&out_ab, &out_ba, &out_ac] {
+        assert!(!out.contains("Estimated power:"), "{out}");
+        let est = section(out, "Estimated power and alpha:");
+        assert_eq!(est.len(), 2, "{out}");
+        assert_eq!(label(est[0]), "power", "{out}");
+        assert_eq!(label(est[1]), "actual alpha", "{out}");
+        let (_, rhs) = est[1]
+            .split_once('=')
+            .unwrap_or_else(|| panic!("missing '=' in {out}"));
+        let aa: f64 = rhs
+            .trim()
+            .parse()
+            .unwrap_or_else(|e| panic!("bad actual alpha in {out}: {e}"));
+        assert!(
+            aa > 0.0 && aa <= 0.05,
+            "actual alpha {aa} out of (0, 0.05]:\n{out}"
+        );
     }
     assert_eq!(
-        section(&out_ab, "Estimated power:"),
-        section(&out_ba, "Estimated power:"),
+        section(&out_ab, "Estimated power and alpha:")[0],
+        section(&out_ba, "Estimated power and alpha:")[0],
         "balanced two-sided Fisher power must be symmetric:\n{out_ab}\n---\n{out_ba}"
     );
+    assert_eq!(
+        section(&out_ab, "Estimated power and alpha:")[1],
+        section(&out_ac, "Estimated power and alpha:")[1],
+        "two-sided Fisher actual alpha depends on p1, not p2:\n{out_ab}\n---\n{out_ac}"
+    );
+
+    let out_one = run("power twoproportions 0.2 0.4, test(fisher) n(61) onesided");
+    assert!(!out_one.contains("Estimated power:"), "{out_one}");
+    assert_eq!(
+        section(&out_one, "Actual sample sizes:"),
+        ["            N =        60", "  N per group =        30"],
+        "{out_one}"
+    );
+    let est_one = section(&out_one, "Estimated power and alpha:");
+    assert_eq!(est_one.len(), 2, "{out_one}");
+    assert_eq!(label(est_one[0]), "power", "{out_one}");
+    assert_eq!(label(est_one[1]), "actual alpha", "{out_one}");
 }
