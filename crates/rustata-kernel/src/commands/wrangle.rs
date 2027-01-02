@@ -38,8 +38,9 @@ use crate::commands::inspect::{fit_cell, screen_width};
 use crate::commands::vars_egen::lookup_value_label;
 use crate::commands::{
     RowSelection, abbreviated_variable_index, eval_row_mask, eval_row_selection, extract_if_in,
-    is_valid_stata_varname, join_range_spacing, parse_options, resolve_varlist, split_file_tokens,
-    split_options, split_quoted_tokens, unquote_stata_string,
+    is_valid_stata_varname, join_range_spacing, parse_options, resolve_varlist,
+    resolve_varlist_repeats, split_file_tokens, split_options, split_quoted_tokens,
+    unquote_stata_string,
 };
 use crate::dataset::dta_io::{DtaSelector, DtaSubset};
 use crate::dataset::{
@@ -82,6 +83,7 @@ pub fn is_wrangle_command(cmd_lower: &str) -> bool {
             | "order"
             | "gsort"
             | "isid"
+            | "cf"
             | "xpose"
             | "sample"
     )
@@ -97,7 +99,7 @@ pub fn exec_wrangle_command(
     let former_row = session.dataset().former_row();
     exec_wrangle_word(session, command, rest)?;
     if session.dataset().n_obs() == 0 {
-        let keeps_place = matches!(command, "append" | "expand" | "isid" | "sample");
+        let keeps_place = matches!(command, "append" | "cf" | "expand" | "isid" | "sample");
         if keeps_place && !had_rows {
             session.dataset_mut().set_former_row(former_row);
         } else {
@@ -118,6 +120,7 @@ fn exec_wrangle_word(
         "collapse" => exec_collapse(session, rest),
         "reshape" => exec_reshape(session, rest),
         "isid" => exec_isid(session, rest),
+        "cf" => exec_cf(session, rest),
         "expand" => exec_expand(session, rest),
         "contract" => exec_contract(session, rest),
         "fillin" => exec_fillin(session, rest),
@@ -3298,7 +3301,7 @@ fn parse_reshape_args(tail: &str) -> Result<ReshapeArgs, SessionError> {
         return Err(SessionError::option_not_allowed("favor"));
     }
     for opt in opts {
-        match (opt.name.as_str(), opt.arg.as_deref()) {
+        match (opt.raw_name.as_str(), opt.arg.as_deref()) {
             ("i", Some(arg)) => args.i_raw = Some(arg.to_string()),
             ("j", Some(arg)) => {
                 let words = split_quoted_tokens(arg)?;
@@ -4494,7 +4497,7 @@ fn exec_reshape(session: &mut StataSession, rest: &str) -> Result<(), SessionErr
     let (clean, before) = (!session.dataset().is_dirty(), size(session.dataset()));
     let done = run_reshape(session, rest);
     // Black-box Stata 19.5: what `reshape` keeps in characteristics is no change of the data.
-    let command = rest.trim_start().to_ascii_lowercase();
+    let command = rest.trim_start();
     let reshapes = command.starts_with("long") || command.starts_with("wide");
     if clean && (done.is_err() || !reshapes) && size(session.dataset()) == before {
         session.dataset_mut().mark_clean();
@@ -4508,8 +4511,7 @@ fn run_reshape(session: &mut StataSession, rest: &str) -> Result<(), SessionErro
         Some(idx) => (&trimmed[..idx], &trimmed[idx..]),
         None => (trimmed, ""),
     };
-    let lower = sub.to_ascii_lowercase();
-    match lower.as_str() {
+    match sub {
         "long" => {
             let args = if tail.trim().is_empty() {
                 let args = load_reshape_args_from_chars(session)?;
@@ -5117,6 +5119,16 @@ fn smallest_integer_type(values: &[JValue]) -> StataStorageType {
     }
 }
 
+/// Stops with `rc` if a variable stands twice in `i()`.
+fn check_repeated_i(ds: &StataDataset, i_raw: &str, rc: i32) -> Result<(), SessionError> {
+    let mut seen = HashSet::new();
+    let names = crate::commands::resolve_varlist_repeats(ds, i_raw)?;
+    match names.iter().find(|name| !seen.insert(name.as_str())) {
+        Some(name) => Err(SessionError::runtime(rc, format!("i() names {name} twice"))),
+        None => Ok(()),
+    }
+}
+
 fn reshape_long(session: &mut StataSession, mut args: ReshapeArgs) -> Result<(), SessionError> {
     let i_raw = args
         .i_raw
@@ -5185,6 +5197,9 @@ fn reshape_long(session: &mut StataSession, mut args: ReshapeArgs) -> Result<(),
         false,
     );
     let favor_memory = keep_favor(session, args.favor);
+    if !favor_memory {
+        check_repeated_i(session.dataset(), i_raw, 110)?;
+    }
     let string_j = args.list_is_string();
     let listed_slots = args.listed_slots(favor_memory);
     let ds = session.dataset();
@@ -5831,6 +5846,7 @@ fn reshape_wide(session: &mut StataSession, mut args: ReshapeArgs) -> Result<(),
         }));
     }
     let favor_memory = keep_favor(session, args.favor);
+    check_repeated_i(session.dataset(), i_raw, if favor_memory { 5 } else { 110 })?;
     // Direct `reshape wide <varlist>, ...` (without `@` placeholders or `atwl()`) expands full
     // Stata varlists: wildcards (`*`, `?`, `~`), `_all`, dash ranges (`a-b` / `a - b` with
     // abbreviated endpoints), grouping parentheses, and unique prefix abbreviations. Stepwise
@@ -5897,6 +5913,16 @@ fn reshape_wide(session: &mut StataSession, mut args: ReshapeArgs) -> Result<(),
     );
     let long_names = args.stubs.iter().map(Stub::long_name);
     keep_reshape_labels(session, &j_name, long_names, favor_memory);
+    if favor_memory {
+        // Black-box Stata 19.5: it drops the variables of `i()` and `j()` as it goes.
+        let used = |name: &String| *name == j_name || i_vars.contains(name);
+        let twice = i_vars.contains(&j_name).then(|| j_name.clone());
+        let twice = twice.or_else(|| args.stubs.iter().map(Stub::long_name).find(used));
+        if let Some(name) = twice {
+            let message = format!("variable {name} not found");
+            return Err(SessionError::runtime(111, message));
+        }
+    }
     // Validate non-expanded stubs (`@`, `atwl()`, or stepwise `from_chars`):
     // - Under `favor speed`: scan all stub long names with Pass-2 first (`c*` -> `r(101)`,
     //   `a*` -> `r(111)`, `(a1@)`/`1bad@`/`a.b@` -> `r(198)`), then fail missing exact column
@@ -6701,6 +6727,95 @@ fn compressed_integer_column(values: &[f64]) -> ColumnData {
 /// `isid varlist [using filename] [, sort missok]`: `r(459)` when a variable has missing
 /// values (unless `missok`) or the variables do not uniquely identify the observations; `sort`
 /// sorts the data in memory by `varlist` when they do.
+/// `cf varlist using file [, all verbose]`: compare the variables with those of a file, row by row.
+fn exec_cf(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
+    session.r_returns_mut().clear();
+    let (main, opts_raw) = split_options(rest);
+    let (mut all, mut verbose) = (false, false);
+    for opt in parse_options(opts_raw)? {
+        match &opt.arg {
+            None if !all && opt_is(&opt.raw_name, "all", 1) => all = true,
+            None if !verbose && opt_is(&opt.raw_name, "verbose", 1) => verbose = true,
+            _ => return Err(SessionError::option_not_allowed(&opt.name)),
+        }
+    }
+    let (main, condition, range) = extract_if_in(main)?;
+    if condition.is_some() || range.is_some() {
+        return Err(SessionError::runtime(101, "if and in not allowed"));
+    }
+    let (names, using) = split_using(&main)?;
+    if names.trim().is_empty() {
+        return Err(SessionError::runtime(100, "varlist required"));
+    }
+    let vars = resolve_varlist_repeats(session.dataset(), &names)?;
+    let mut seen = HashSet::new();
+    if !vars.iter().all(|name| seen.insert(name)) {
+        return Err(SessionError::syntax("a variable is listed more than once"));
+    }
+    let using = using.ok_or_else(|| SessionError::runtime(100, "using required"))?;
+    let other = load_using_file(session, &using)?;
+    let ds = session.dataset();
+    let rows = ds.n_obs();
+    if rows != other.n_obs() {
+        let text = format!("master has {rows} obs., using {}", other.n_obs());
+        return Err(SessionError::runtime(9, text));
+    }
+    let (mut lines, mut total, mut same) = (Vec::new(), 0usize, true);
+    for name in &vars {
+        let var = ds.variable(name).expect("resolved");
+        let mine = var.data();
+        let shown = crate::commands::inspect::abbreviated_name(name, 16);
+        let mut note = |text: String| lines.push(format!("{shown:>16}: {text}"));
+        let Some(using_var) = other.variable(name) else {
+            note("does not exist in using".to_string());
+            same = false;
+            continue;
+        };
+        let theirs = using_var.data();
+        let types = [var.storage_type(), using_var.storage_type()];
+        if types[0].is_numeric() != types[1].is_numeric() {
+            note(format!("{} in master but {} in using", types[0], types[1]));
+            same = false;
+            continue;
+        }
+        let differ = (0..rows).filter(|&row| mine.cmp_cross_rows(row, theirs, row).is_ne());
+        let differ: Vec<usize> = differ.collect();
+        total += differ.len();
+        match differ.len() {
+            0 if all => note("match".to_string()),
+            0 => {}
+            count => note(format!("{count} mismatches")),
+        }
+        if verbose {
+            let width = rows.to_string().len();
+            let text = |data: &ColumnData, row: usize| match data.get_num(row) {
+                Some(value) => crate::commands::community_helpers::format_cell(value, "%10.0g")
+                    .trim()
+                    .to_string(),
+                None => {
+                    String::from_utf8_lossy(data.str_bytes_at(row).unwrap_or_default()).into_owned()
+                }
+            };
+            for row in differ {
+                let (mine, theirs) = (text(mine, row), text(theirs, row));
+                lines.push(format!(
+                    "{:>21} {:>width$}. {mine} in master; {theirs} in using",
+                    "obs",
+                    row + 1
+                ));
+            }
+        }
+    }
+    for line in lines {
+        session.write_output_line(&line);
+    }
+    session.r_returns_mut().set_macro("Nsum", total.to_string());
+    if same && total == 0 {
+        return Ok(());
+    }
+    Err(SessionError::runtime(9, ""))
+}
+
 fn exec_isid(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
     let (main, opts_raw) = split_options(rest);
     let (mut sort, mut missok) = (false, false);

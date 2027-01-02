@@ -2122,3 +2122,115 @@ clear
             .compare_stdout(true),
     );
 }
+
+/// A cell keeps its format when `putexcel` writes another value without one; a call without a value
+/// sets formats only, also of cells that are still empty.
+#[test]
+fn putexcel_keeps_and_sets_formats_of_cells() {
+    let script = r#"
+matrix M = (7, 8)
+program made
+    capture putexcel clear
+    capture erase f.xlsx
+    quietly putexcel set f.xlsx, replace
+    quietly putexcel A1 = 21000, nformat(date)
+    quietly putexcel B1 = 21000, nformat(number_d2)
+    quietly putexcel C1 = "x"
+    quietly putexcel D1 = 21000, nformat(date_time)
+    quietly putexcel clear
+    quietly putexcel set f.xlsx, modify
+end
+program tried
+    capture putexcel `0'
+    display `"`0' | "' _rc
+    quietly putexcel clear
+    show_sheet f.xlsx
+end
+program changes
+    foreach c in "A1 = 5" "A1 = ." "A1 = .a" "A1 = matrix(M)" "A1 = 5, nformat(number_d2)" "A1 = 5, nformat(general)" "A1 = 5, bold" "A1 = 5, overwritefmt" "A1 = 5, keepcellformat" "A1 B1 C1 E1, nformat(number_d2)" "A1 E2, bold" "A1, overwritefmt" "E1 = ." "D9 = ., nformat(date)" "E1:F2 = 3, nformat(date)" "E3, nformat(date)" {
+        made
+        tried `c'
+    }
+end
+changes
+foreach how in "" ", open modify" {
+    made
+    if "`how'" != "" {
+        quietly putexcel clear
+        quietly putexcel set f.xlsx`how'
+    }
+    quietly putexcel A1, nformat(number_d2)
+    quietly putexcel A1 = 9
+    quietly putexcel E1, nformat(date)
+    quietly putexcel E1 = 10
+    quietly putexcel F1 = 10
+    if "`how'" != "" quietly putexcel save
+    quietly putexcel clear
+    show_sheet f.xlsx
+}
+foreach c in "D2 = ." "E3, nformat(date)" "A1, bold" {
+    capture erase g.xlsx
+    quietly putexcel set g.xlsx, replace
+    capture putexcel `c'
+    display "`c' | " _rc
+    quietly putexcel clear
+    show_sheet g.xlsx
+}
+program session
+    args how first second third
+    made
+    quietly putexcel B1 = 21000, nformat(date)
+    quietly putexcel clear
+    if "`how'" == "xls" {
+        quietly putexcel set g.xls, replace
+        quietly putexcel A1 = 21000, nformat(date)
+        quietly putexcel B1 = 21000, nformat(number_d2)
+        quietly putexcel C1 = "x"
+        quietly putexcel clear
+        quietly putexcel set g.xls, modify
+    }
+    else quietly putexcel set f.xlsx, open modify
+    foreach c in "`first'" "`second'" "`third'" {
+        capture putexcel `c'
+        display `"`how' `c' | "' _rc
+    }
+    capture putexcel save
+    quietly putexcel clear
+    show_sheet `=cond("`how'" == "xls", "g.xls", "f.xlsx")'
+end
+foreach how in xls open {
+    session `how' "A1 = 5, overwritefmt" "B1 = 6, nformat(date)" "D1, nformat(number_d2)"
+    session `how' "A1 = 5, nformat(number_d2)" "A1 = 6, overwritefmt" "B1 = 7"
+    session `how' "C1 = 5, nformat(date)" "C1 = 6" "B1 = ., nformat(date)"
+    session `how' "A1, nformat(number_d2)" "A1 = 6" "B1 = 7, overwritefmt"
+    session `how' "A1 = 5, bold overwritefmt" "B1 = 6" "E1 = 7"
+    session `how' "A1 = 5, overwritefmt" "B1 = 6, nformat(date) overwritefmt" "C1 = 7"
+    session `how' "A1, bold overwritefmt" "B1 = ., nformat(date)" "B1 = 6"
+    session `how' "A1 = matrix(M), names nformat(date)" "B1, nformat(date)" "C1 = 6, bold"
+}
+foreach c in "A1 = ., nformat(number_d2)" "E1 = ., nformat(date)" "E1 = 5, nformat(date) overwritefmt" {
+    made
+    tried `c'
+}
+foreach version in 13 14 14.1 {
+    foreach set in "modify" "modify keepcellformat" {
+        foreach c in "A1=(5)" "B1=(.)" {
+            made
+            quietly putexcel clear
+            capture version `version': putexcel set f.xlsx, `set'
+            display "version `version' `set' | " _rc
+            capture version `version': putexcel `c'
+            display "`c' | " _rc
+            quietly putexcel clear
+            show_sheet f.xlsx
+        }
+    }
+}
+"#;
+    let name = "putexcel_keeps_and_sets_formats_of_cells";
+    run(
+        &DiffCase::new(name, format!("clear all\n{SHOW_SHEET}{script}* @OBSERVE\n"))
+            .compare_dataset(true)
+            .compare_stdout(true),
+    );
+}
