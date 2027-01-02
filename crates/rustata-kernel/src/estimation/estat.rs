@@ -95,7 +95,10 @@ fn exec_estat_subcommand(session: &mut StataSession, rest: &str) -> Result<(), S
         let rc = if refused { 198 } else { 321 };
         return Err(SessionError::runtime(rc, "subcommand required"));
     }
-    if sub_l == "ic" {
+    let of_irt = crate::estimation::irt::estat_irt(session, sub, &args);
+    if let Some(done) = of_irt {
+        done
+    } else if sub_l == "ic" {
         estat_ic(session, &args)
     } else if sub_l == "vce" {
         estat_vce(session, &args)

@@ -24,6 +24,7 @@ mod group_programs;
 mod group_samples;
 mod heckprobit_maximum;
 mod import_delimited;
+mod irt_one_parameter;
 mod ivregress_stages;
 mod likelihood_dummies;
 mod local_ado;

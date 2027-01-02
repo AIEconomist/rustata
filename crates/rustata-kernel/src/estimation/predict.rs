@@ -876,6 +876,9 @@ fn predict_by_model(
         "stcox" => return crate::estimation::survival::predict_stcox(session, &est, rest),
         "streg" => return crate::estimation::survival::predict_streg(session, &est, rest),
         "teffects" => return crate::estimation::teffects::predict_teffects(session, &est, rest),
+        _ if est.macros.get("cmd2").map(String::as_str) == Some("irt") => {
+            return crate::estimation::irt::predict_irt(session, &est, rest);
+        }
         _ if est.macros.get("cmd2").map(String::as_str) == Some("streg") => {
             return crate::estimation::survival::predict_streg(session, &est, rest);
         }

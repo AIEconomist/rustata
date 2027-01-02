@@ -67,6 +67,7 @@ pub fn is_byable_heavy(cmd_lower: &str) -> bool {
                 | "ivprobit"
                 | "sem"
                 | "bsqreg"
+                | "irt"
         )
     ) || cmd_lower == "qreg"
 }
@@ -204,6 +205,9 @@ fn canonical_heavy_command(cmd_lower: &str) -> Option<&'static str> {
     if cmd_lower == "bsqreg" {
         return Some("bsqreg");
     }
+    if cmd_lower == "irt" {
+        return Some("irt");
+    }
     None
 }
 
@@ -292,6 +296,7 @@ pub fn exec_heavy(
         Some("ivprobit") => crate::estimation::ivprobit::exec_ivprobit(session, rest),
         Some("sem") => crate::estimation::sem::exec_sem(session, rest),
         Some("bsqreg") => crate::estimation::qreg::exec_bsqreg(session, rest),
+        Some("irt") => crate::estimation::irt::exec_irt(session, rest),
         _ => Err(SessionError::not_implemented(cmd_lower)),
     }
 }
