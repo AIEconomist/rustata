@@ -205,7 +205,7 @@ fn eval_pack(
             Some(if x >= 0.0 {
                 1.0 / (1.0 + (-x).exp())
             } else {
-                let e = x.exp();
+                let e = rustata_mata::stdlib::elementary::exp(x);
                 e / (1.0 + e)
             })
         }),

@@ -139,21 +139,6 @@ pub(crate) fn digamma_diff(y: f64, m: f64) -> f64 {
     digamma(y + m) - digamma(m)
 }
 
-/// [`digamma_diff`] for each of the `m`.
-#[inline]
-pub(crate) fn digamma_diffs<const L: usize>(y: f64, m: &[f64; L]) -> [f64; L] {
-    if y > 0.0 && y.fract() == 0.0 && y <= 64.0 {
-        let mut sums = [0.0; L];
-        for j in 0..y as usize {
-            for (sum, m) in sums.iter_mut().zip(m) {
-                *sum += 1.0 / (m + j as f64);
-            }
-        }
-        return sums;
-    }
-    m.map(|m| digamma_diff(y, m))
-}
-
 /// Accurate `trigamma(y + m) - trigamma(m)` (always negative for `y > 0`), stable for large `m`.
 #[must_use]
 pub(crate) fn trigamma_diff(y: f64, m: f64) -> f64 {
@@ -1551,11 +1536,6 @@ pub(crate) fn invert_opg_psd(
     (v, rank)
 }
 
-/// How far [`neg_hessian_from_grad`] moves a parameter to both sides.
-pub(crate) fn hessian_step(b: f64) -> f64 {
-    1e-6 * b.abs().max(1.0)
-}
-
 /// Compute the symmetric negative Hessian `-H` from an analytic gradient callback using
 /// centered finite differences `-(g(b + h e_j) - g(b - h e_j)) / (2 h)`.
 #[must_use]
@@ -1565,7 +1545,7 @@ pub(crate) fn neg_hessian_from_grad(b: &[f64], grad_fn: impl Fn(&[f64]) -> Vec<f
     let mut bp = b.to_vec();
     let mut bm = b.to_vec();
     for j in 0..p {
-        let h = hessian_step(b[j]);
+        let h = 1e-6 * b[j].abs().max(1.0);
         bp[j] = b[j] + h;
         bm[j] = b[j] - h;
         let gp = grad_fn(&bp);

@@ -106,3 +106,4 @@ mod wave2c_m8_parity;
 mod wave2c_m9_parity;
 mod working_correlations;
 mod xt_binary_effects_parity;
+mod xtnbreg_start_parity;

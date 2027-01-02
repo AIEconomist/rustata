@@ -14,8 +14,8 @@ use std::rc::Rc;
 
 use faer::traits::pulp::{Arch, Simd, WithSimd};
 use rustata_mata::jacobi::jacobi_symmetric;
-use rustata_mata::stdlib::{Numeric, numeric_function};
-use statrs::distribution::{ChiSquared, ContinuousCDF, Normal, StudentsT};
+use rustata_mata::stdlib::{Numeric, elementary, numeric_function};
+use statrs::distribution::{ChiSquared, ContinuousCDF, StudentsT};
 
 use crate::commands::inspect::first_columns;
 use crate::commands::nonparam::{not_a_number, number_argument, sample_arguments};
@@ -36,7 +36,7 @@ use crate::estimation::ordered_products::matrix_product;
 use crate::estimation::pair_sums::{PairSums, WeightOrder};
 use crate::estimation::result::{
     AregSampleSignature, EstimationResult, FITTED_DF_R, FeGroupKey, FeKeyAtom, NameNotes,
-    POSTED_VARIANCE, UNSCALED_INVERSE,
+    POSTED_VARIANCE, UNSCALED_INVERSE, normal_critical_value, tail_at_level,
 };
 use crate::runtime::ado_support::{
     build_notes, find_notes, fit_notes, settle_result_notes, with_fit_notes,
@@ -101,14 +101,10 @@ pub fn invttail(df: f64, p: f64) -> f64 {
     crate::runtime::expr_ext::eval_inv_t_tail_pub(df, p).unwrap_or(f64::NAN)
 }
 
-fn std_normal() -> Normal {
-    Normal::new(0.0, 1.0).expect("standard normal")
-}
-
 /// Upper-tail probability of the standard normal.
 fn normal_tail(z: f64) -> f64 {
     if z.is_finite() {
-        std_normal().sf(z)
+        elementary::normal(-z)
     } else {
         f64::NAN
     }
@@ -117,7 +113,7 @@ fn normal_tail(z: f64) -> f64 {
 /// Standard-normal critical value with upper-tail probability `p`.
 fn invnormal_tail(p: f64) -> f64 {
     if valid_prob(p) {
-        std_normal().inverse_cdf(1.0 - p)
+        -elementary::inv_normal(p)
     } else {
         f64::NAN
     }
@@ -12088,7 +12084,7 @@ fn constrained_coefficients(
         let shown = crate::runtime::expr_ext::format_display(StataNum::from_f64(x), "%9.0g");
         shown.unwrap_or_default().trim().to_string()
     };
-    let crit = invnormal_tail((1.0 - level / 100.0) / 2.0);
+    let crit = normal_critical_value(level);
     let mut lines = vec![
         String::new(),
         "Constrained coefficients".to_string(),
@@ -12428,7 +12424,7 @@ pub fn exec_lincom(session: &mut StataSession, rest: &str) -> Result<(), Session
         colnames: view.colnames(),
         rows: vec![(form.coefs.clone(), 0.0 - form.cons)],
     }));
-    let alpha = (1.0 - level / 100.0) / 2.0;
+    let alpha = tail_at_level(level);
     let mut store = ReturnStore::default();
     let stat_name = match view.df_r {
         Some(df) => {
@@ -14683,10 +14679,12 @@ pub fn exec_predictnl(session: &mut StataSession, rest: &str) -> Result<(), Sess
         let old_df_number = old_df
             .as_ref()
             .map(|df| super::nlcom::usable_df(df).unwrap_or(0.0));
-        let tail = (1.0 - level / 100.0) / 2.0;
         let z_crit = match old_df_number {
-            Some(df) => crate::runtime::expr_ext::eval_inv_t_tail_pub(df, tail).unwrap_or(f64::NAN),
-            None => invnormal_tail(tail),
+            Some(df) => {
+                let tail = (100.0 - level) / 200.0;
+                crate::runtime::expr_ext::eval_inv_t_tail_pub(df, tail).unwrap_or(f64::NAN)
+            }
+            None => normal_critical_value(level),
         };
         let mut var_out = vec![f64::NAN; active_rows.len()];
         let mut se_out = vec![f64::NAN; active_rows.len()];

@@ -20,7 +20,6 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use rustata_mata::stdlib::DateMask;
-use statrs::distribution::{Continuous, ContinuousCDF, Normal};
 
 use crate::dataset::{MAX_STATA_DOUBLE, StataNum, StataValue};
 use crate::runtime::expr::{AnyNumFn, BinaryOp, BoundNumExpr, Density, Expr, NumFn, SharedFn};
@@ -2324,19 +2323,6 @@ pub(super) fn limit(name: &str) -> Option<f64> {
 // Distribution functions
 // ===========================================================================
 
-/// Probability strictly inside `(0, 1)` (the domain of the inverse CDFs).
-fn open_unit(p: f64) -> bool {
-    p.is_finite() && p > 0.0 && p < 1.0
-}
-
-fn std_normal() -> Normal {
-    Normal::new(0.0, 1.0).expect("standard normal")
-}
-
-fn half_ln_2pi() -> f64 {
-    0.5 * std::f64::consts::TAU.ln()
-}
-
 /// `normal(z)`, `invnormal(p)`, `normalden(z)`, `t(df, t)`, `ttail(df, t)`, `invttail(df, p)`,
 /// `Ftail(df1, df2, f)`, `chi2(df, x)`, `chi2tail(df, x)`. Every function is total: a missing
 /// argument, a degrees of freedom `<= 0`, or a probability outside `(0, 1)` yields missing
@@ -2367,7 +2353,7 @@ fn fn_distribution(name: &str, vals: &[StataValue], ver: f64) -> Result<StataVal
 /// The functions of [`fn_distribution`] for `count` arguments. Below version 13 the density
 /// `normalden(z, s)` was `normalden(z) / s`.
 fn distribution(name: &str, count: usize, version: f64) -> Option<AnyNumFn> {
-    use rustata_mata::stdlib::{Numeric, numeric_function};
+    use rustata_mata::stdlib::{Numeric, elementary, numeric_function};
     let shared = match name {
         "t" | "ttail" | "invt" | "invttail" | "chi2" | "chi2tail" | "chiprob" | "invchi2"
         | "invchi2tail" | "comb" => name,
@@ -2383,12 +2369,10 @@ fn distribution(name: &str, count: usize, version: f64) -> Option<AnyNumFn> {
         return Some(AnyNumFn::Shared(value));
     }
     let value: NumFn = match (name, count) {
-        ("normal" | "normprob", 1) => |x, _| Some(normal_or_zero(x[0])),
-        ("invnormal" | "invnorm", 1) => {
-            |x, _| open_unit(x[0]).then(|| std_normal().inverse_cdf(x[0]))
-        }
-        ("lnnormal", 1) => |x, _| Some(rustata_mata::stdlib::ln_normal(x[0])),
-        ("normalden", 1) => |x, _| Some(std_normal().pdf(x[0])),
+        ("normal" | "normprob", 1) => |x, _| Some(elementary::normal(x[0])),
+        ("invnormal" | "invnorm", 1) => |x, _| Some(elementary::inv_normal(x[0])),
+        ("lnnormal", 1) => |x, _| Some(elementary::ln_normal(x[0])),
+        ("normalden", 1) => |x, _| Some(elementary::normal_den(x[0])),
         ("normalden" | "lnnormalden", 2 | 3) => {
             return Some(AnyNumFn::Density(Density {
                 log: name == "lnnormalden",
@@ -2396,7 +2380,7 @@ fn distribution(name: &str, count: usize, version: f64) -> Option<AnyNumFn> {
                 undivided: count == 2 && version < 13.0,
             }));
         }
-        ("lnnormalden", 1) => |x, _| Some(-half_ln_2pi() - 0.5 * x[0] * x[0]),
+        ("lnnormalden", 1) => |x, _| Some(elementary::ln_normal_den(x[0])),
         // Not `bvn_cdf`: it takes a correlation within 1e-15 of 1 as 1, and the probability moves
         // by up to 7e-9 there.
         ("binormal" | "binorm", 3) => {
@@ -2409,12 +2393,6 @@ fn distribution(name: &str, count: usize, version: f64) -> Option<AnyNumFn> {
         _ => return None,
     };
     Some(AnyNumFn::Finite(value))
-}
-
-/// `normal(z)`. Black-box Stata 19.5: 0 in place of a number below the least normal one.
-pub(crate) fn normal_or_zero(z: f64) -> f64 {
-    let p = rustata_mata::stdlib::normal(z);
-    if p < f64::MIN_POSITIVE { 0.0 } else { p }
 }
 
 /// The functions of a fixed number of reals that Mata has too, such as `binomial()`.
