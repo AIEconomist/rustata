@@ -236,12 +236,38 @@ fn check_names(stats: &[Stat]) -> Result<(), SessionError> {
     Ok(())
 }
 
-/// The list of `statsby` and `rolling` without its quotes.
-pub(super) fn group_list(list: &str) -> Result<String, SessionError> {
+/// The list of `statsby` and `rolling` without its quotes. `rc` is the error where a parenthesis
+/// follows a piece in quotes.
+pub(super) fn group_list(list: &str, rc: i32) -> Result<String, SessionError> {
     if !list.contains('"') {
         return Ok(list.to_string());
     }
-    unquoted_list(list).map_err(|_| fail(198, "expression list invalid"))
+    let invalid = |rc| Err(fail(rc, "expression list invalid"));
+    let (mut rest, mut depth) = (list, 0);
+    while let Some(c) = rest.chars().next() {
+        rest = match leading_quote(rest) {
+            Some((piece, behind)) if depth == 0 => {
+                let (piece, next) = (piece.trim(), behind.trim_start());
+                if next.starts_with('(') {
+                    return invalid(rc);
+                } else if piece.ends_with('=') {
+                    return invalid(7);
+                } else if matches!(piece, "_b" | "_se") && next.starts_with('=') {
+                    return invalid(198);
+                } else if piece.contains(")/") && find_top_level(piece, '/').is_some() {
+                    return invalid(111);
+                } else if piece.starts_with('(') && find_top_level(&piece[1..], ':').is_some() {
+                    return invalid(if piece.contains(['=', '[']) { 198 } else { 133 });
+                }
+                behind
+            }
+            found => {
+                depth += i32::from(c == '(') - i32::from(c == ')');
+                found.map_or(&rest[c.len_utf8()..], |(_, behind)| behind)
+            }
+        };
+    }
+    unquoted_list(list).or_else(|_| invalid(198))
 }
 
 /// The command of the first form as the label of the results shows it.

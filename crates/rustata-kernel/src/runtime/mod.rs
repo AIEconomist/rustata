@@ -907,6 +907,8 @@ fn classify_by_command(
         | "ineqdeco"
         | "prais"
         | "teffects" => ByClass::PerGroupMasked,
+        // `_n` and the row before are those of all the data.
+        "xttab" | "xttrans" => ByClass::PerGroupMasked,
         "eststo" | "logi" | "olo" | "olog" | "ologi" | "opr" | "opro" | "oprob" | "oprobi"
         | "mlog" | "mlogi"
             if cmd_word == cmd_lower =>
@@ -1089,7 +1091,7 @@ fn dispatch_with_by_prefix(
     {
         return Err(SessionError::runtime(190, "in may not be combined with by"));
     }
-    // The panels that `xtsum, i()` declares would be lost: each group runs on a copy of its rows.
+    // The panels that `i()` declares would be lost: each group runs on a copy of its rows.
     if cmd_lower == "xtsum"
         && class == ByClass::PerGroup
         && let Ok(clauses) = relocate_clauses(rest, &cmd_lower)
@@ -1097,7 +1099,9 @@ fn dispatch_with_by_prefix(
             crate::commands::parse_options(crate::commands::split_options(&clauses).1)
         && given.iter().any(|option| option.raw_name == "i")
     {
-        return Err(SessionError::not_implemented("by ...: xtsum, i()"));
+        return Err(SessionError::not_implemented(format!(
+            "by ...: {cmd_lower}, i()"
+        )));
     }
     match class {
         ByClass::OneCall => {
@@ -2274,6 +2278,8 @@ fn run_own_command(
         "iis" => crate::commands::panel::exec_iis(session, rest)?,
         "tis" => crate::commands::panel::exec_tis(session, rest)?,
         "xtsum" => crate::commands::panel::exec_xtsum(session, rest)?,
+        "xttab" => crate::commands::panel_tables::exec_xttab(session, rest)?,
+        "xttrans" => crate::commands::panel_tables::exec_xttrans(session, rest)?,
         "xtdes" | "xtdesc" | "xtdescr" | "xtdescri" | "xtdescrib" | "xtdescribe" => {
             crate::commands::panel::exec_xtdescribe(session, rest)?
         }
@@ -2793,6 +2799,9 @@ fn run_own_command(
                 rest.to_string()
             };
             crate::estimation::stepwise::exec_stepwise(session, &full)?;
+        }
+        "testnl" if session.program("testnl").is_none() => {
+            crate::estimation::testnl::exec_testnl(session, rest)?
         }
         "nlcom" if session.program("nlcom").is_none() => {
             crate::estimation::nlcom::exec_nlcom(session, rest)?

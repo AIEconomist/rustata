@@ -7299,7 +7299,7 @@ fn fisher_exact(
 
 /// One per-cell measure of a two-way table, in Stata's display (and key) order.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum TabMeasure {
+pub(super) enum TabMeasure {
     /// Raw cell count (omitted under `nofreq`).
     Frequency,
     /// `100 * count / row total` (`row`).
@@ -7358,7 +7358,7 @@ impl TabMeasure {
 /// columns, then one line per measure for each row category and for the `Total` row. Each
 /// category column is 10 wide plus a separator; rows are separated by rules when more than one
 /// measure is shown.
-fn render_twoway_table(
+pub(super) fn render_twoway_table(
     row_name: &str,
     col_name: &str,
     row_labels: &[String],

@@ -3744,19 +3744,32 @@ fn exec_svy_tabulate(
     let mut with_se = false;
     let mut percent = false;
 
-    let is_width = |name: &str| {
-        let widths = ["stubwidth", "cellwidth", "csepwidth"];
-        widths.iter().any(|width| opt_is(name, width, 5))
-    };
+    // Each width with its shortest name and its largest number.
+    let widths = [
+        ("stubwidth", 5, f64::MAX),
+        ("cellwidth", 5, 20.0),
+        ("csepwidth", 4, 10.0),
+    ];
+    let mut named: Vec<String> = Vec::new();
     for opt in parse_options(opts_raw)? {
-        let lower = opt.name.to_ascii_lowercase();
+        let mut lower = opt.name.to_ascii_lowercase();
+        let width = (widths.iter()).find(|(name, shortest, _)| opt_is(&lower, name, *shortest));
+        if let Some((name, _, most)) = width {
+            lower = (*name).to_string();
+            let number = opt.arg.as_deref().and_then(|arg| arg.trim().parse().ok());
+            if !number.is_some_and(|width: f64| width.fract() == 0.0 && width <= *most) {
+                return Err(SessionError::syntax(format!("option {name}() invalid")));
+            }
+        }
         let takes_argument = opt_is(&lower, "level", 1)
             || opt_is(&lower, "subpop", 3)
-            || is_width(&lower)
-            || matches!(lower.as_str(), "tab" | "format" | "f");
-        if opt.arg.is_some() && !takes_argument {
-            return Err(SessionError::option_not_allowed(&opt.name));
+            || width.is_some()
+            || matches!(lower.as_str(), "tab" | "format");
+        let same_case = opt.raw_name == opt.raw_name.to_ascii_lowercase();
+        if opt.arg.is_some() && !takes_argument || !same_case || named.contains(&lower) {
+            return Err(SessionError::option_not_allowed(&opt.raw_name));
         }
+        named.push(lower.clone());
         if opt_is(&lower, "level", 1) {
             level = parse_level_option(opt.arg.as_deref())?;
         } else if opt_is(&lower, "cell", 3) {
@@ -3800,7 +3813,7 @@ fn exec_svy_tabulate(
                 subpop_var = Some(resolved[0].clone());
             }
             subpop_if = if_part;
-        } else if lower == "missing" || lower == "miss" {
+        } else if opt_is(&lower, "missing", 4) {
             include_missing = true;
         } else if matches!(lower.as_str(), "lr" | "wald" | "llwald") {
             return Err(SessionError::not_implemented(format!(
@@ -3811,7 +3824,6 @@ fn exec_svy_tabulate(
             "obs"
                 | "srssubpop"
                 | "format"
-                | "f"
                 | "pearson"
                 | "null"
                 | "noadjust"
@@ -3819,7 +3831,7 @@ fn exec_svy_tabulate(
                 | "nomarginals"
                 | "nototals"
                 | "vertical"
-        ) || is_width(&lower)
+        ) || width.is_some()
         {
             // Display / formatting options accepted cleanly.
         } else {
