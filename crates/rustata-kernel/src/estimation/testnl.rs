@@ -260,8 +260,10 @@ pub fn exec_testnl(session: &mut StataSession, rest: &str) -> Result<(), Session
             ("df", Some(".")) => df_r = None,
             ("df", Some(arg)) => df_r = crate::runtime::ado_loader::positive_number_option(arg)?,
             (name, Some(arg)) if name.len() >= 4 && "iterate".starts_with(name) => {
-                let count = arg.trim().parse::<u32>();
-                count.map_err(|_| SessionError::syntax("iterate() invalid"))?;
+                let count = arg.trim().parse::<f64>();
+                if !count.is_ok_and(|n| n.fract() == 0.0 && n >= 0.0) {
+                    return Err(SessionError::syntax("iterate() invalid"));
+                }
             }
             (name, None) if name.len() >= 5 && "nosvyadjust".starts_with(name) => {
                 nosvyadjust = true;

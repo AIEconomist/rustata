@@ -5,8 +5,8 @@
 //! [`super::rolling`]'s rollback-guarded output builder.
 
 use crate::commands::{
-    eval_row_mask, extract_if_in, parse_options, resolve_varlist, resolve_varlist_repeats,
-    split_options, split_options_relocated,
+    ParsedOption, eval_row_mask, extract_if_in, parse_options, resolve_varlist,
+    resolve_varlist_repeats, split_options, split_options_relocated,
 };
 use crate::dataset::{
     ColumnData, FixedStrColumn, PackedByte, PackedDouble, PackedFloat, PackedInt, PackedLong,
@@ -781,11 +781,13 @@ pub fn exec_statsby(
     let older_model = older.macros.get("cmd").is_some_and(|cmd| !cmd.is_empty())
         && (older.get_matrix("b").is_some() || session.e_sample().is_some());
     let mut has_fits = false;
+    let names_sample = |option: &ParsedOption| {
+        let variable = option.arg.as_ref();
+        "esample".starts_with(&option.raw_name) && variable.is_some_and(|v| !v.trim().is_empty())
+    };
     let posts_sample = name.len() > 3
         && "ereturn".starts_with(name)
-        && parse_options(split_options(&command).1)?
-            .iter()
-            .any(|option| "esample".starts_with(&option.raw_name));
+        && parse_options(split_options(&command).1).is_ok_and(|all| all.iter().any(names_sample));
     let marker = (0..).map(|i| format!("__statsby_{i}"));
     let mut marker = marker.skip_while(|name| original.variable_index(name).is_some());
     let marker = marker.next().unwrap_or_default();

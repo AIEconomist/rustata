@@ -24707,6 +24707,8 @@ fn derivatives_near_poles_peaks_and_flat_places() {
             "1e9*_b[a]*(1 - invlogit(12*_b[a]))",
             "1e9*(24*invlogit(-24) - invlogit(-24))",
         ),
+        ("7.5", "1e14*(1 - normal(_b[a]))", "1e14*normalden(7.5)"),
+        ("-1e7", "lnnormal(_b[a])", "1e7"),
         // The first step is too long for the largest number.
         ("0", "exp(7.05e7*_b[a])", "7.05e7"),
         ("-800", "1 + invlogit(_b[a])", "0"),
@@ -24722,6 +24724,46 @@ fn derivatives_near_poles_peaks_and_flat_places() {
             .run_script(&script)
             .unwrap_or_else(|error| panic!("{term} at {at}: {error}"));
     }
+    // Two parts that bend on different scales.
+    let pairs = [
+        (
+            "1e-6, -10",
+            "5e6*_b[x] - invlogit(_b[z] + 1e7*_b[x])",
+            "5e6 - 1e7/4",
+        ),
+        ("1e-5, 5e-11", "exp(_b[x]) + _b[z]/_b[x]", "exp(1e-5) - .5"),
+        ("2e-5, 1e-10", "1e5 + _b[x] + _b[z]/_b[x]", "1 - .25"),
+        (
+            "1, -.002",
+            "_b[x] + _b[z]*invlogit(1000*_b[x] - 1000)",
+            ".5",
+        ),
+        (
+            "3, 3.1",
+            "normalden(_b[x] + _b[z])/(1 - normal(_b[x] + _b[z]))",
+            "MILLS",
+        ),
+        (
+            "2, 1e-8",
+            "ln(.4*2^_b[z] + .6*5^_b[z])/_b[z] + 3*_b[x]",
+            "3",
+        ),
+    ];
+    let mills = "normalden(6.1)/normal(-6.1)*(normalden(6.1)/normal(-6.1) - 6.1)";
+    for (at, term, slope) in pairs {
+        let slope = slope.replace("MILLS", mills);
+        let script = format!(
+            "matrix B = ({at})\nmatrix V = (1, 0 \\ 0, 0)\nmatrix colnames B = x z\n\
+             matrix colnames V = x z\nmatrix rownames V = x z\nereturn post B V\nnlcom {term}\n\
+             matrix W = r(V)\nassert reldif(sqrt(W[1,1]), {slope}) < 1e-9\n"
+        );
+        session
+            .run_script(&script)
+            .unwrap_or_else(|error| panic!("{term} at {at}: {error}"));
+    }
+    session
+        .run_script("matrix B = (2)\nmatrix colnames B = a\nereturn post B\n")
+        .unwrap();
     // There is no slope at a jump.
     for command in ["nlcom floor(_b[a])", "testnl floor(_b[a]) = 2"] {
         assert!(
@@ -24729,6 +24771,38 @@ fn derivatives_near_poles_peaks_and_flat_places() {
             "{command}"
         );
     }
+}
+
+/// Every rule of differentiation, against differences of the function itself. Differences of
+/// `1e12 + f()` have no digits, and `0*floor()` has no rule.
+#[test]
+fn derivatives_of_all_functions_follow_their_rules() {
+    let inside = "exp(_b[a]) expm1(_b[a]) ln(_b[a]) log(_b[a]) ln1p(_b[a]) log1p(_b[a]) ln1m(_b[a]) \
+        log1m(_b[a]) log10(_b[a]) sqrt(_b[a]) abs(_b[a]) abs(-_b[a]) invlogit(_b[a]) logit(_b[a]) \
+        cloglog(_b[a]) invcloglog(_b[a]) normal(_b[a]) normalden(_b[a]) lnnormal(_b[a]) \
+        lnnormalden(_b[a]) invnormal(_b[a]) lngamma(_b[a]) sin(_b[a]) cos(_b[a]) tan(_b[a]) \
+        asin(_b[a]) acos(_b[a]) atan(_b[a]) sinh(_b[a]) cosh(_b[a]) tanh(_b[a]) asinh(_b[a]) \
+        acosh(1+_b[a]) atanh(_b[a]) _b[a]^3 2^_b[a] _b[a]^_b[a] (-_b[a])^3 1/_b[a] _b[a]/(2-_b[a]) \
+        -_b[a]*+_b[a] 1-exp(_b[a]) 1-normal(_b[a]) 1-invlogit(_b[a]) 1-sin(_b[a]) \
+        cond(_b[a]>.2,_b[a]^2,0) cond(!(_b[a]>.2|_b[a]<.1),0,3*_b[a]) cond(_b[a],sin(_b[a]),1) \
+        min(_b[a],.5,_b[a]^2) max(_b[a],.1,_b[a]^2) (_b[a]>.2&_b[a]<1)*_b[a]";
+    let mut script = "matrix B = (.3)\nmatrix V = (1)\nmatrix colnames B = a\n\
+        matrix colnames V = a\nmatrix rownames V = a\nereturn post B V\n"
+        .to_string();
+    for term in inside.split_whitespace() {
+        let at = |x: &str| term.replace("_b[a]", x);
+        script.push_str(&format!(
+            "nlcom (1e12 + {term}) ({term} + 0*floor(_b[a] + .5))\nmatrix W = r(V)\n\
+             scalar slope = abs({} - ({}))/2e-5\n\
+             if reldif(sqrt(W[1,1]), slope) > 1e-8 | reldif(sqrt(W[2,2]), slope) > 1e-8 {{\n\
+             display as error \"{term}\"\nerror 9\n}}\n",
+            at("(.3+1e-5)"),
+            at("(.3-1e-5)"),
+        ));
+    }
+    rustata_kernel::StataSession::new(".")
+        .run_script(&script)
+        .unwrap();
 }
 
 /// Close to a pole or with tiny slopes Stata's own derivatives lose their digits or change their
@@ -24773,20 +24847,27 @@ gen s = 1 + mod(_n, 3)
 gen double age = 20 + mod(_n*7, 11)
 gen double sum = sin(_n) + 2
 gen double y = 1 + .5*sum + mod(_n, 5)/10
+frame create out str40 what double(value other)
 regress y sum
 foreach test in "_b[sum] = 1 + .a" "_b[sum] = 1 + a" "_b[sum] = .5 + .2*.5" "_b[sum] = 1 + .age" {
     capture testnl `test'
-    scalar code`++i' = _rc
+    frame post out ("`test'") (_rc) (r(chi2))
 }
-scalar chi2 = r(chi2)
 nlcom (far: 1 + invlogit(-800*_b[sum])) (near: invlogit(_b[sum])) (odds: logit(_b[sum]))
 matrix N = r(b) \ r(V)
+forvalues i = 1/3 {
+    frame post out ("nlcom `i'") (N[1,`i']) (N[1+`i',`i'])
+}
 xtset id t
 sort sum
 foreach condition in "sum > 2" "(sum) < 2.5" "s + sum > 3" {
     xttab s if `condition', i(id)
-    matrix R`++j' = r(results)
+    matrix R = r(results)
+    forvalues i = 1/`=rowsof(R)' {
+        frame post out ("xttab `condition'") (R[`i',1]) (R[`i',3])
+    }
 }
+frame change out
 "##;
     let case = DiffCase::new("missing_values_and_variables_called_sum", script);
     run_wave2d(&case.compare_dataset(true).tolerances(1e-7, 1e-7));
@@ -24806,7 +24887,7 @@ gen double y = 1 + .5*x + .3*z + mod(_n, 5)/10
 gen double y2 = 2 - .5*x + .1*z + mod(_n, 7)/10
 frame create out str60 what double(rc value)
 regress y x z
-foreach rest in "(_b[x] + _b[z])^2 = 1" "(_b[x]/_b[z])^2 = 1" "(_b[x]) ^ 2 = .25" "(_b[x])^2 = (_b[z])^2" "_b[x] = .5, df(10) df(20)" "_b[x] = .5, mtest(b) mtest(s)" "_b[x] = .5, iterate(abc)" "_b[x] = .5, iterate(2.5)" "_b[x] = .5, iterate( 5 )" {
+foreach rest in "(_b[x] + _b[z])^2 = 1" "(_b[x]/_b[z])^2 = 1" "(_b[x]) ^ 2 = .25" "(_b[x])^2 = (_b[z])^2" "_b[x] = .5, df(10) df(20)" "_b[x] = .5, mtest(b) mtest(s)" "_b[x] = .5, iterate(abc)" "_b[x] = .5, iterate(2.5)" "_b[x] = .5, iterate( 5 )" "_b[x] = .5, iterate(5.0)" "_b[x] = .5, iterate(1e2)" {
     capture testnl `rest'
     frame post out ("`rest'") (_rc) (r(chi2))
 }
@@ -24819,7 +24900,7 @@ foreach rest in "[y]_se[x] = [y2]_b[x]" "[y]_coef[x] = [y2]_se[x]" {
     capture testnl `rest'
     frame post out ("`rest'") (_rc) (r(chi2))
 }
-foreach option in "e(v)" "es(v)" "esample(v)" "obs(5)" {
+foreach option in "e(v)" "es(v)" "esample(v)" "obs(5)" "e()" {
     regress y x
     gen byte v = flag
     capture statsby n=1, by(g) saving(out, replace): ereturn post, `option'
@@ -24827,7 +24908,7 @@ foreach option in "e(v)" "es(v)" "esample(v)" "obs(5)" {
     capture drop v
 }
 sort id
-foreach rest in "x z, gr(id) op(y)" "x z, grou(id) opva(y) nocons" ", group(id) opvar(y)" ", group(id) opvar(y) noconstant" "x, group(id) gr(id) opvar(y)" {
+foreach rest in "x z, gr(id) op(y)" "x z, grou(id) opva(y) nocons" ", group(id) opvar(y)" ", group(id) opvar(y) noconstant" "x, group(id) gr(id) opvar(y)" "x, group(id) opvar(y) nocons nocons" {
     matrix A = J(1, 1, 0)
     capture matrix opaccum A = `rest'
     frame post out ("opaccum `rest'") (_rc) (A[1,1])

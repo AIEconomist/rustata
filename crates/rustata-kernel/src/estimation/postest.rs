@@ -7621,7 +7621,9 @@ fn matrix_opaccum(session: &mut StataSession, text: &str) -> Result<(), SessionE
             (word, Some(list)) if opvar.is_none() && shortened(word, "opvar") => {
                 opvar = Some(one(list)?);
             }
-            (word, None) if word.len() >= 3 && "noconstant".starts_with(word) => noconstant = true,
+            (word, None) if !noconstant && word.len() >= 3 && "noconstant".starts_with(word) => {
+                noconstant = true;
+            }
             _ => return Err(SessionError::option_not_allowed(&opt.raw_name)),
         }
     }
