@@ -214,6 +214,18 @@ fn the_parts_of_a_series_have_one_color() {
     // The keys have the symbols of the plots.
     assert!(keys[1].contains("<path") && !keys[1].contains("fill=\"none\""));
     assert!(keys[3].contains("<path") && keys[3].contains("fill=\"none\""));
+    // Fits, whiskers and added plots do not change with the plot before them.
+    for (plot, other) in [
+        ("scatter y x, pstyle(p9)", "lfit y x"),
+        ("line y x, pstyle(p4)", "rcap y z x"),
+    ] {
+        assert_eq!(rc(&mut ours.1, &format!("twoway {plot} || {other}")), 0);
+        assert_eq!(rc(&mut ours.1, "addplot: line w x"), 0);
+        let svg = self::svg(&mut ours);
+        let has = |color| svg.contains(&format!("stroke=\"{color}\" stroke-w"));
+        assert!(has(SERIES_PALETTE[0]) && has(SERIES_PALETTE[1]), "{other}");
+        assert!(!svg.contains("dasharray"), "{other}");
+    }
 }
 
 /// The words of `msymbol()`.
@@ -350,8 +362,7 @@ fn every_plot_with_markers_has_its_symbol() {
     assert_eq!(svg(&mut ours).matches("<circle").count(), without + 1);
 }
 
-/// Crosses without a color are not seen, and a style of a part has no opacity (black-box Stata
-/// 19.5).
+/// Black-box Stata 19.5: crosses without a color are not seen, and styles have no opacity.
 #[test]
 fn styles_keep_none_and_opacity() {
     let mut ours = session(DATA);
@@ -361,24 +372,17 @@ fn styles_keep_none_and_opacity() {
         let svg = svg(&mut ours);
         assert!(!svg.contains(&format!("fill=\"{}\"", SERIES_PALETTE[0])));
     }
-    for (command, expected) in [
-        (
-            "scatter y x, mcolor(red%50) mlstyle(p4)",
-            "#B49100\" stroke-w",
-        ),
-        ("line y x, color(red%50) lstyle(p4)", "#B49100\" stroke-w"),
-        (
-            "line y x, lstyle(p4) lcolor(%50)",
-            "#b49100\" stroke-opacity=\"0.50",
-        ),
-        (
-            "twoway bar y x, bstyle(p4) bcolor(%50)",
-            "#b49100\" stroke-opacity=\"0.50",
-        ),
+    for (command, is_half) in [
+        ("scatter y x, mcolor(red%50) mlstyle(p4)", false),
+        ("line y x, color(red%50) lstyle(p4)", false),
+        ("line y x, lstyle(p4) lcolor(%50)", true),
+        ("twoway bar y x, bstyle(p4) bcolor(%50)", true),
     ] {
         assert_eq!(rc(&mut ours.1, command), 0, "{command}");
-        let svg = svg(&mut ours);
-        assert!(svg.contains(&format!("stroke=\"{expected}")), "{command}");
+        let svg = svg(&mut ours).replace("#b49100", "#B49100");
+        let has = |next| svg.contains(&format!("stroke=\"#B49100\" {next}"));
+        let found = (has("stroke-opacity=\"0.50"), has("stroke-width"));
+        assert_eq!(found, (is_half, !is_half), "{command}");
     }
 }
 

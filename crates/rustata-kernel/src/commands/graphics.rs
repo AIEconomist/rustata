@@ -10277,7 +10277,6 @@ fn build_twoway_plots(
     let mut series: Vec<Series> = Vec::new();
     let mut usual_slots = BTreeMap::new();
     for (ci, cmd) in cmds.iter().enumerate() {
-        let first = series.len();
         match (cmd.kind, &cmd.function, cmd.vars.as_slice()) {
             (TwKind::Scatteri | TwKind::Pci, _, _) => {
                 let mut style = LayerStyle::default();
@@ -10497,15 +10496,17 @@ fn build_twoway_plots(
             }
             _ => return Err(too_few_variables()),
         }
-        // Black-box Stata 19.5: `pstyle()` changes no other plot, not even the next ones.
-        for (k, s) in series[first..].iter_mut().enumerate() {
-            let is_one = s.kind.is_contour() || s.kind.is_fit() || s.kind.is_ci();
-            let given = cmd.markers.slot(if is_one { 0 } else { k });
-            if let Some(mut slot) = given.filter(|_| !s.kind.is_contour()) {
-                s.style = LayerStyle::default();
-                usual_slots.insert(first + k, s.slot);
-                s.slot = take_slot(&mut slot, &mut s.style);
-            }
+    }
+    // Black-box Stata 19.5: `pstyle()` changes no other plot, so each has its usual color first.
+    for i in 0..series.len() {
+        let first = series.partition_point(|s| s.cmd < series[i].cmd);
+        let s = &mut series[i];
+        let is_one = s.kind.is_fit() || s.kind.is_ci();
+        let given = (cmds[s.cmd].markers).slot(if is_one { 0 } else { i - first });
+        if let Some(mut slot) = given.filter(|_| !s.kind.is_contour()) {
+            s.style = LayerStyle::default();
+            usual_slots.insert(i, s.slot);
+            s.slot = take_slot(&mut slot, &mut s.style);
         }
     }
 

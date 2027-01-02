@@ -192,8 +192,7 @@ pub(super) fn marker_attrs(
 }
 
 /// The color options of a plot, the last of each that is not empty, with a word for each variable;
-/// for options such as `bar(1, )` (then `true`) those of each one, which win over all of the ones
-/// before.
+/// for `bar(1, )` and the like (then `true`) those of each, which win over all of those before.
 #[derive(Debug, Clone, Default)]
 pub(super) struct ColorOptions(Vec<BTreeMap<&'static str, String>>, bool);
 
