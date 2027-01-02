@@ -3217,7 +3217,54 @@ fn oneprop_exact_binomial_power(p0: f64, pa: f64, n: usize, alpha: f64, onesided
     }
 }
 
-/// Exact Fisher's test power for `power twoproportions p1 p2, test(fisher) n(...)`.
+/// Observed significance level of the same binomial rejection region as
+/// [`oneprop_exact_binomial_power`].
+fn oneprop_exact_binomial_alpha_a(p0: f64, pa: f64, n: usize, alpha: f64, onesided: bool) -> f64 {
+    let p0s: Vec<f64> = (0..=n).map(|k| binom_pmf(k, n, p0)).collect();
+    if onesided {
+        let mut s = 0.0;
+        if pa > p0 {
+            for &p in p0s.iter().rev() {
+                if s + p <= alpha + 1e-12 {
+                    s += p;
+                } else {
+                    break;
+                }
+            }
+        } else {
+            for &p in &p0s {
+                if s + p <= alpha + 1e-12 {
+                    s += p;
+                } else {
+                    break;
+                }
+            }
+        }
+        s.clamp(0.0, 1.0)
+    } else {
+        let half = 0.5 * alpha + 1e-12;
+        let mut s = 0.0;
+        for &p in &p0s {
+            if s + p <= half {
+                s += p;
+            } else {
+                break;
+            }
+        }
+        let mut s_hi = 0.0;
+        for &p in p0s.iter().rev() {
+            if s_hi + p <= half {
+                s_hi += p;
+            } else {
+                break;
+            }
+        }
+        (s + s_hi).clamp(0.0, 1.0)
+    }
+}
+
+/// Exact Fisher's test power and actual alpha for `power twoproportions p1 p2, test(fisher) n(...)`.
+/// Actual alpha is the same rejection rule evaluated with both groups at the control proportion `p1`.
 fn twoprop_exact_fisher_power(
     p1: f64,
     p2: f64,
@@ -3225,9 +3272,10 @@ fn twoprop_exact_fisher_power(
     n2: usize,
     alpha: f64,
     onesided: bool,
-) -> f64 {
+) -> (f64, f64) {
     let b1: Vec<f64> = (0..=n1).map(|k| binom_pmf(k, n1, p1)).collect();
     let b2: Vec<f64> = (0..=n2).map(|k| binom_pmf(k, n2, p2)).collect();
+    let b2_null: Vec<f64> = (0..=n2).map(|k| binom_pmf(k, n2, p1)).collect();
     let n_tot = n1 + n2;
     let lg_n1 = ln_gamma_lanczos((n1 + 1) as f64);
     let lg_n2 = ln_gamma_lanczos((n2 + 1) as f64);
@@ -3237,6 +3285,7 @@ fn twoprop_exact_fisher_power(
         *slot = ln_gamma_lanczos((k + 1) as f64);
     }
     let mut pwr = 0.0;
+    let mut alpha_a = 0.0;
     let mut probs: Vec<(usize, f64)> = Vec::new();
     for m in 0..=n_tot {
         let k1_lo = m.saturating_sub(n2);
@@ -3257,6 +3306,7 @@ fn twoprop_exact_fisher_power(
                     s += pr;
                     if s <= alpha + 1e-12 {
                         pwr += b1[k1] * b2[m - k1];
+                        alpha_a += b1[k1] * b2_null[m - k1];
                     } else {
                         break;
                     }
@@ -3266,6 +3316,7 @@ fn twoprop_exact_fisher_power(
                     s += pr;
                     if s <= alpha + 1e-12 {
                         pwr += b1[k1] * b2[m - k1];
+                        alpha_a += b1[k1] * b2_null[m - k1];
                     } else {
                         break;
                     }
@@ -3290,11 +3341,12 @@ fn twoprop_exact_fisher_power(
             for (idx, &(k1, _)) in probs.iter().enumerate() {
                 if left[idx].min(right[idx]) <= 0.5 * alpha + 1e-12 {
                     pwr += b1[k1] * b2[m - k1];
+                    alpha_a += b1[k1] * b2_null[m - k1];
                 }
             }
         }
     }
-    pwr.clamp(0.0, 1.0)
+    (pwr.clamp(0.0, 1.0), alpha_a.clamp(0.0, 1.0))
 }
 
 /// Allocate `(n1, n2, n_tot)` for two-sample `power` given any combination of `n()`, `n1()`,
@@ -3580,6 +3632,384 @@ struct PowerRowOutput {
     r_macros: Vec<(&'static str, &'static str)>,
     r_scalars: Vec<(&'static str, f64)>,
     summary_line: Option<String>,
+}
+
+/// Right-align a PSS label in 13 columns and its value in 10, matching Stata's
+/// published `[PSS-2]` single-scenario report.
+fn pss_row(label: &str, value: &str) -> String {
+    format!("{label:>13} ={value:>10}")
+}
+
+fn pss_fixed4(x: f64) -> String {
+    format!("{x:.4}")
+}
+
+fn pss_int_commas(n: f64) -> String {
+    let v = n.round() as i64;
+    let neg = v < 0;
+    let digits = v.unsigned_abs().to_string();
+    let mut grouped = String::new();
+    for (i, ch) in digits.chars().enumerate() {
+        if i > 0 && (digits.len() - i).is_multiple_of(3) {
+            grouped.push(',');
+        }
+        grouped.push(ch);
+    }
+    if neg { format!("-{grouped}") } else { grouped }
+}
+
+fn pss_n_text(n: f64, nfractional: bool) -> String {
+    if nfractional {
+        format!("{n:.4}")
+    } else {
+        pss_int_commas(n)
+    }
+}
+
+fn pss_power_or_beta(seen_beta: bool, power: f64) -> String {
+    if seen_beta {
+        pss_row("beta", &pss_fixed4(1.0 - power))
+    } else {
+        pss_row("power", &pss_fixed4(power))
+    }
+}
+
+fn oneprop_test_label(test_kind: &str) -> &'static str {
+    match test_kind {
+        "wald" => "Wald z test",
+        "binomial" => "Binomial test",
+        _ => "Score z test",
+    }
+}
+
+fn oneprop_hypothesis(
+    onesided: bool,
+    solving_effect: bool,
+    direction_lower: bool,
+    p0: f64,
+    pa: f64,
+) -> &'static str {
+    if solving_effect {
+        if onesided {
+            if direction_lower {
+                "H0: p = p0  versus  Ha: p < p0"
+            } else {
+                "H0: p = p0  versus  Ha: p > p0"
+            }
+        } else if direction_lower {
+            "H0: p = p0  versus  Ha: p != p0; pa < p0"
+        } else {
+            "H0: p = p0  versus  Ha: p != p0; pa > p0"
+        }
+    } else if onesided {
+        if pa > p0 {
+            "H0: p = p0  versus  Ha: p > p0"
+        } else {
+            "H0: p = p0  versus  Ha: p < p0"
+        }
+    } else {
+        "H0: p = p0  versus  Ha: p != p0"
+    }
+}
+
+fn twoprop_test_label(test_kind: &str) -> &'static str {
+    match test_kind {
+        "lrchi2" => "Likelihood-ratio test",
+        "fisher" => "Fisher's exact test",
+        _ => "Pearson's chi-squared test ",
+    }
+}
+
+fn twoprop_hypothesis(
+    onesided: bool,
+    solving_effect: bool,
+    direction_lower: bool,
+    p1: f64,
+    p2: f64,
+) -> &'static str {
+    if solving_effect {
+        if onesided {
+            if direction_lower {
+                "H0: p2 = p1  versus  Ha: p2 < p1"
+            } else {
+                "H0: p2 = p1  versus  Ha: p2 > p1"
+            }
+        } else if direction_lower {
+            "H0: p2 = p1  versus  Ha: p2 != p1; p2 < p1"
+        } else {
+            "H0: p2 = p1  versus  Ha: p2 != p1; p2 > p1"
+        }
+    } else if onesided {
+        if p2 > p1 {
+            "H0: p2 = p1  versus  Ha: p2 > p1"
+        } else {
+            "H0: p2 = p1  versus  Ha: p2 < p1"
+        }
+    } else {
+        "H0: p2 = p1  versus  Ha: p2 != p1"
+    }
+}
+
+fn twoprop_equal_groups(n1: f64, n2: f64) -> bool {
+    (n1 - n2).abs() <= 1e-9 * n1.abs().max(n2.abs()).max(1.0)
+}
+
+struct OnepropPss<'a> {
+    test_kind: &'a str,
+    onesided: bool,
+    solving_n: bool,
+    solving_effect: bool,
+    direction_lower: bool,
+    seen_beta: bool,
+    nfractional: bool,
+    show_diff: bool,
+    alpha: f64,
+    power: f64,
+    n: f64,
+    p0: f64,
+    pa: f64,
+    alpha_a: Option<f64>,
+}
+
+fn format_oneprop_pss(p: &OnepropPss<'_>) -> String {
+    let mut lines = Vec::new();
+    if (p.solving_n && !p.onesided) || p.solving_effect {
+        lines.push("Performing iteration ...".to_string());
+        lines.push(String::new());
+    }
+    let title = if p.solving_n {
+        "Estimated sample size for a one-sample proportion test"
+    } else if p.solving_effect {
+        "Estimated target proportion for a one-sample proportion test"
+    } else {
+        "Estimated power for a one-sample proportion test"
+    };
+    lines.push(title.to_string());
+    lines.push(oneprop_test_label(p.test_kind).to_string());
+    lines.push(
+        oneprop_hypothesis(p.onesided, p.solving_effect, p.direction_lower, p.p0, p.pa).to_string(),
+    );
+    lines.push(String::new());
+    lines.push("Study parameters:".to_string());
+    lines.push(String::new());
+    lines.push(pss_row("alpha", &pss_fixed4(p.alpha)));
+    if p.solving_n {
+        lines.push(pss_power_or_beta(p.seen_beta, p.power));
+        lines.push(pss_row("delta", &pss_fixed4(p.pa - p.p0)));
+        lines.push(pss_row("p0", &pss_fixed4(p.p0)));
+        lines.push(pss_row("pa", &pss_fixed4(p.pa)));
+    } else if p.solving_effect {
+        lines.push(pss_power_or_beta(p.seen_beta, p.power));
+        lines.push(pss_row("N", &pss_n_text(p.n, p.nfractional)));
+        lines.push(pss_row("p0", &pss_fixed4(p.p0)));
+    } else {
+        lines.push(pss_row("N", &pss_n_text(p.n, p.nfractional)));
+        lines.push(pss_row("delta", &pss_fixed4(p.pa - p.p0)));
+        lines.push(pss_row("p0", &pss_fixed4(p.p0)));
+        lines.push(pss_row("pa", &pss_fixed4(p.pa)));
+    }
+    if p.show_diff {
+        lines.push(pss_row("diff", &pss_fixed4(p.pa - p.p0)));
+    }
+    lines.push(String::new());
+    if p.solving_n {
+        lines.push("Estimated sample size:".to_string());
+        lines.push(String::new());
+        lines.push(pss_row("N", &pss_n_text(p.n, p.nfractional)));
+    } else if p.solving_effect {
+        lines.push("Estimated effect size and target proportion:".to_string());
+        lines.push(String::new());
+        lines.push(pss_row("delta", &pss_fixed4(p.pa - p.p0)));
+        lines.push(pss_row("pa", &pss_fixed4(p.pa)));
+    } else if p.alpha_a.is_some() {
+        lines.push("Estimated power and alpha:".to_string());
+        lines.push(String::new());
+        lines.push(pss_row("power", &pss_fixed4(p.power)));
+        if let Some(alpha_a) = p.alpha_a {
+            lines.push(pss_row("actual alpha", &pss_fixed4(alpha_a)));
+        }
+    } else {
+        lines.push("Estimated power:".to_string());
+        lines.push(String::new());
+        lines.push(pss_row("power", &pss_fixed4(p.power)));
+    }
+    lines.join("\n")
+}
+
+struct TwopropPss<'a> {
+    test_kind: &'a str,
+    onesided: bool,
+    solving_n: bool,
+    solving_effect: bool,
+    direction_lower: bool,
+    seen_beta: bool,
+    nfractional: bool,
+    show_diff: bool,
+    show_nratio: bool,
+    given_n1: bool,
+    given_n2: bool,
+    alpha: f64,
+    power: f64,
+    n1: f64,
+    n2: f64,
+    n_tot: f64,
+    p1: f64,
+    p2: f64,
+    nratio: f64,
+    alpha_a: Option<f64>,
+    show_actual: bool,
+}
+
+fn twoprop_push_group_sizes(lines: &mut Vec<String>, p: &TwopropPss<'_>, nfractional: bool) {
+    if p.solving_n && p.given_n2 && !p.given_n1 {
+        lines.push(pss_row("N", &pss_n_text(p.n_tot, nfractional)));
+        lines.push(pss_row("N1", &pss_n_text(p.n1, nfractional)));
+    } else if p.solving_n && p.given_n1 && !p.given_n2 {
+        lines.push(pss_row("N", &pss_n_text(p.n_tot, nfractional)));
+        lines.push(pss_row("N2", &pss_n_text(p.n2, nfractional)));
+    } else if twoprop_equal_groups(p.n1, p.n2) {
+        lines.push(pss_row("N", &pss_n_text(p.n_tot, nfractional)));
+        lines.push(pss_row("N per group", &pss_n_text(p.n1, nfractional)));
+    } else {
+        lines.push(pss_row("N", &pss_n_text(p.n_tot, nfractional)));
+        lines.push(pss_row("N1", &pss_n_text(p.n1, nfractional)));
+        lines.push(pss_row("N2", &pss_n_text(p.n2, nfractional)));
+    }
+}
+
+fn format_twoprop_pss(p: &TwopropPss<'_>) -> String {
+    let mut lines = Vec::new();
+    if (p.solving_n && !p.onesided) || p.solving_effect {
+        lines.push("Performing iteration ...".to_string());
+        lines.push(String::new());
+    }
+    let title = if p.solving_n {
+        "Estimated sample sizes for a two-sample proportions test"
+    } else if p.solving_effect {
+        "Estimated experimental-group proportion for a two-sample proportions test"
+    } else {
+        "Estimated power for a two-sample proportions test"
+    };
+    lines.push(title.to_string());
+    lines.push(twoprop_test_label(p.test_kind).to_string());
+    lines.push(
+        twoprop_hypothesis(p.onesided, p.solving_effect, p.direction_lower, p.p1, p.p2).to_string(),
+    );
+    lines.push(String::new());
+    lines.push("Study parameters:".to_string());
+    lines.push(String::new());
+    lines.push(pss_row("alpha", &pss_fixed4(p.alpha)));
+    let delta = pss_fixed4(p.p2 - p.p1);
+    let delta_row = format!("{}  (difference)", pss_row("delta", &delta));
+    if p.solving_n {
+        lines.push(pss_power_or_beta(p.seen_beta, p.power));
+        lines.push(delta_row);
+        lines.push(pss_row("p1", &pss_fixed4(p.p1)));
+        lines.push(pss_row("p2", &pss_fixed4(p.p2)));
+        if p.given_n2 && !p.given_n1 {
+            lines.push(pss_row("N2", &pss_n_text(p.n2, p.nfractional)));
+        } else if p.given_n1 && !p.given_n2 {
+            lines.push(pss_row("N1", &pss_n_text(p.n1, p.nfractional)));
+        }
+    } else if p.solving_effect {
+        lines.push(pss_power_or_beta(p.seen_beta, p.power));
+        twoprop_push_study_n(&mut lines, p);
+        lines.push(pss_row("p1", &pss_fixed4(p.p1)));
+    } else {
+        twoprop_push_power_study_n(&mut lines, p);
+        if p.show_nratio && !twoprop_power_study_shows_nratio(p) {
+            lines.push(pss_row("N2/N1", &pss_fixed4(p.nratio)));
+        }
+        lines.push(delta_row);
+        lines.push(pss_row("p1", &pss_fixed4(p.p1)));
+        lines.push(pss_row("p2", &pss_fixed4(p.p2)));
+    }
+    if p.show_diff {
+        lines.push(pss_row("diff", &pss_fixed4(p.p2 - p.p1)));
+    }
+    if p.show_nratio && (p.solving_n || p.solving_effect) {
+        lines.push(pss_row("N2/N1", &pss_fixed4(p.nratio)));
+    }
+    lines.push(String::new());
+    if p.solving_n {
+        lines.push("Estimated sample sizes:".to_string());
+        lines.push(String::new());
+        twoprop_push_group_sizes(&mut lines, p, p.nfractional);
+    } else if p.solving_effect {
+        lines.push("Estimated effect size and experimental-group proportion:".to_string());
+        lines.push(String::new());
+        lines.push(format!("{}  (difference)", pss_row("delta", &delta)));
+        lines.push(pss_row("p2", &pss_fixed4(p.p2)));
+    } else {
+        if p.show_actual {
+            lines.push("Actual sample sizes:".to_string());
+            lines.push(String::new());
+            twoprop_push_actual_sizes(&mut lines, p);
+            lines.push(String::new());
+        }
+        if p.alpha_a.is_some() {
+            lines.push("Estimated power and alpha:".to_string());
+            lines.push(String::new());
+            lines.push(pss_row("power", &pss_fixed4(p.power)));
+            if let Some(alpha_a) = p.alpha_a {
+                lines.push(pss_row("actual alpha", &pss_fixed4(alpha_a)));
+            }
+        } else {
+            lines.push("Estimated power:".to_string());
+            lines.push(String::new());
+            lines.push(pss_row("power", &pss_fixed4(p.power)));
+        }
+    }
+    lines.join("\n")
+}
+
+fn twoprop_push_study_n(lines: &mut Vec<String>, p: &TwopropPss<'_>) {
+    if twoprop_equal_groups(p.n1, p.n2) {
+        lines.push(pss_row("N", &pss_n_text(p.n_tot, p.nfractional)));
+        lines.push(pss_row("N per group", &pss_n_text(p.n1, p.nfractional)));
+    } else {
+        lines.push(pss_row("N", &pss_n_text(p.n_tot, p.nfractional)));
+        lines.push(pss_row("N1", &pss_n_text(p.n1, p.nfractional)));
+        lines.push(pss_row("N2", &pss_n_text(p.n2, p.nfractional)));
+    }
+}
+
+fn twoprop_power_study_shows_nratio(p: &TwopropPss<'_>) -> bool {
+    (p.given_n1 && !p.given_n2) || (p.given_n2 && !p.given_n1) || !twoprop_equal_groups(p.n1, p.n2)
+}
+
+fn twoprop_push_power_study_n(lines: &mut Vec<String>, p: &TwopropPss<'_>) {
+    if p.given_n1 && !p.given_n2 {
+        lines.push(pss_row("N1", &pss_n_text(p.n1, p.nfractional)));
+        lines.push(pss_row("N2/N1", &pss_fixed4(p.nratio)));
+    } else if p.given_n2 && !p.given_n1 {
+        lines.push(pss_row("N2", &pss_n_text(p.n2, p.nfractional)));
+        lines.push(pss_row("N2/N1", &pss_fixed4(p.nratio)));
+    } else if twoprop_equal_groups(p.n1, p.n2) && (p.nratio - 1.0).abs() <= 1e-12 {
+        lines.push(pss_row("N", &pss_n_text(p.n_tot, p.nfractional)));
+        lines.push(pss_row("N per group", &pss_n_text(p.n1, p.nfractional)));
+    } else {
+        lines.push(pss_row("N", &pss_n_text(p.n_tot, p.nfractional)));
+        lines.push(pss_row("N1", &pss_n_text(p.n1, p.nfractional)));
+        lines.push(pss_row("N2", &pss_n_text(p.n2, p.nfractional)));
+        lines.push(pss_row(
+            "N2/N1",
+            &pss_fixed4(if p.n1 == 0.0 { p.nratio } else { p.n2 / p.n1 }),
+        ));
+    }
+}
+
+fn twoprop_push_actual_sizes(lines: &mut Vec<String>, p: &TwopropPss<'_>) {
+    let actual_n = p.n1 + p.n2;
+    if twoprop_equal_groups(p.n1, p.n2) && (p.n2 / p.n1 - 1.0).abs() <= 1e-12 {
+        lines.push(pss_row("N", &pss_n_text(actual_n, false)));
+        lines.push(pss_row("N per group", &pss_n_text(p.n1, false)));
+    } else {
+        lines.push(pss_row("N", &pss_n_text(actual_n, false)));
+        lines.push(pss_row("N1", &pss_n_text(p.n1, false)));
+        lines.push(pss_row("N2", &pss_n_text(p.n2, false)));
+        lines.push(pss_row("N2/N1", &pss_fixed4(p.n2 / p.n1)));
+    }
 }
 
 /// Evaluate one single parameter combination for `power`.
@@ -4362,11 +4792,38 @@ fn eval_power_row(inp: &PowerRowInput<'_>) -> Result<PowerRowOutput, SessionErro
             if pos_nums.len() == 1 && diff_opt.is_none() {
                 r_macros.push(("direction", if direction_lower { "lower" } else { "upper" }));
             }
+            let solving_effect = pos_nums.len() == 1 && diff_opt.is_none();
+            let alpha_a = if test_kind == "binomial" {
+                Some(oneprop_exact_binomial_alpha_a(
+                    p0,
+                    pa,
+                    n.round() as usize,
+                    alpha,
+                    onesided,
+                ))
+            } else {
+                None
+            };
             Ok(PowerRowOutput {
                 table_cols,
                 r_macros,
                 r_scalars,
-                summary_line: None,
+                summary_line: Some(format_oneprop_pss(&OnepropPss {
+                    test_kind,
+                    onesided,
+                    solving_n: solved_n,
+                    solving_effect,
+                    direction_lower,
+                    seen_beta,
+                    nfractional,
+                    show_diff: diff_opt.is_some(),
+                    alpha,
+                    power,
+                    n,
+                    p0,
+                    pa,
+                    alpha_a,
+                })),
             })
         }
         "twoproportions" | "twoproportion" | "twoprop" => {
@@ -4439,7 +4896,8 @@ fn eval_power_row(inp: &PowerRowInput<'_>) -> Result<PowerRowOutput, SessionErro
                         n2.round() as usize,
                         alpha,
                         onesided,
-                    );
+                    )
+                    .0;
                 }
                 if test_kind == "lrchi2" {
                     let pbar = (n1 * p1 + n2 * p2) / (n1 + n2);
@@ -4627,11 +5085,61 @@ fn eval_power_row(inp: &PowerRowInput<'_>) -> Result<PowerRowOutput, SessionErro
             if pos_nums.len() == 1 && diff_opt.is_none() {
                 r_macros.push(("direction", if direction_lower { "lower" } else { "upper" }));
             }
+            let solving_n = power_a.is_some();
+            let solving_effect = pos_nums.len() == 1 && diff_opt.is_none();
+            let solving_power = !solving_n && !solving_effect;
+            let alpha_a = if solving_power && test_kind == "fisher" {
+                Some(
+                    twoprop_exact_fisher_power(
+                        p1,
+                        p2,
+                        n1.round() as usize,
+                        n2.round() as usize,
+                        alpha,
+                        onesided,
+                    )
+                    .1,
+                )
+            } else {
+                None
+            };
+            let achieved_nratio = if n1 == 0.0 { reported_nratio } else { n2 / n1 };
+            let show_actual = solving_power
+                && !nfractional
+                && ((pss_fixed4(achieved_nratio) != pss_fixed4(reported_nratio))
+                    || ((n1 + n2) - n_tot).abs() > 1e-9);
+            let show_nratio = if solving_power {
+                (reported_nratio - 1.0).abs() > 1e-12 || !twoprop_equal_groups(n1, n2)
+            } else {
+                nratio_opt.is_some() && (reported_nratio - 1.0).abs() > 1e-12
+            };
             Ok(PowerRowOutput {
                 table_cols,
                 r_macros,
                 r_scalars,
-                summary_line: None,
+                summary_line: Some(format_twoprop_pss(&TwopropPss {
+                    test_kind,
+                    onesided,
+                    solving_n,
+                    solving_effect,
+                    direction_lower,
+                    seen_beta,
+                    nfractional,
+                    show_diff: diff_opt.is_some(),
+                    show_nratio,
+                    given_n1: n1_opt.is_some(),
+                    given_n2: n2_opt.is_some(),
+                    alpha,
+                    power,
+                    n1,
+                    n2,
+                    n_tot,
+                    p1,
+                    p2,
+                    nratio: reported_nratio,
+                    alpha_a,
+                    show_actual,
+                })),
             })
         }
         other
@@ -5667,7 +6175,9 @@ pub fn exec_power(session: &mut StataSession, rest: &str) -> Result<(), SessionE
 
     if !notable && session.output_enabled() {
         if !multi && let Some(ref line) = last.summary_line {
-            session.write_output_line(line);
+            for part in line.split('\n') {
+                session.write_output_line(part);
+            }
         } else if multi {
             session.write_output_line(&format!(
                 "power {sub}: {n_rows} scenarios evaluated (see r(pss_table))"
