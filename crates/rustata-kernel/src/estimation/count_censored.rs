@@ -11,7 +11,7 @@
 //! - `truncreg`: Truncated normal MLE (`ll(#|varname)`, `ul(#|varname)`).
 
 use std::collections::BTreeMap;
-use std::ops::Range;
+use std::ops::{Range, RangeInclusive};
 
 use rustata_mata::vmath;
 use statrs::function::gamma::ln_gamma;
@@ -27,7 +27,9 @@ use crate::estimation::censor_limits::{
 use crate::estimation::count_rows::{
     Column, Counts, MeanDispersion, NbDispersion, ln_positive, stirling_error,
 };
-use crate::estimation::count_tails::{Shape, above_limit, poisson_above_limit};
+use crate::estimation::count_tails::{
+    Shape, above_limit, above_zero_as_difference, poisson_above_limit,
+};
 use crate::estimation::design_rows::{DesignRows, likelihood_threads};
 use crate::estimation::factor::{
     expand_design_matrix, expand_plain_wildcards, parse_factor_varlist,
@@ -2100,8 +2102,12 @@ fn exec_ztp_inner(session: &mut StataSession, rest: &str) -> Result<(), SessionE
 // 4. tnbreg — Truncated negative binomial regression
 // ---------------------------------------------------------------------------------------------
 
+#[derive(Clone, Copy)]
 struct TnbregMl<'a> {
     disp: NbDispersion,
+    /// Whether to compute as Stata does, for the path of its `ml`: without a likelihood outside
+    /// [`Self::SIZES`], and with the derivatives of [`above_zero_as_difference`].
+    as_stata: bool,
     x: &'a DesignRows<'a>,
     counts: &'a Counts<'a>,
     trunc: &'a [usize],
@@ -2112,9 +2118,27 @@ struct TnbregMl<'a> {
 }
 
 impl TnbregMl<'_> {
+    /// The sizes that Stata's `nbinomial()` and `nbinomialtail()` take.
+    const SIZES: RangeInclusive<f64> = 1e-10..=1e17;
+
     /// Whether the likelihood is known at `theta`.
-    fn is_inside(theta: f64) -> bool {
-        (-50.0..=40.0).contains(&theta)
+    fn is_inside(&self, theta: f64) -> bool {
+        let has_size = match self.disp {
+            NbDispersion::Mean if self.as_stata => Self::SIZES.contains(&(-theta).exp()),
+            _ => true,
+        };
+        has_size && (-50.0..=40.0).contains(&theta)
+    }
+
+    /// The indexes with a likelihood at `theta`.
+    fn indexes(&self, theta: f64) -> RangeInclusive<f64> {
+        match self.disp {
+            NbDispersion::Constant if self.as_stata => {
+                let (first, last) = (Self::SIZES.start(), Self::SIZES.end());
+                theta + first.ln()..=theta + last.ln()
+            }
+            _ => -500.0..=500.0,
+        }
     }
 
     /// The numbers of [`above_limit`] for the `rows`, as many as there is space for.
@@ -2130,6 +2154,13 @@ impl TnbregMl<'_> {
             if known < out.len() {
                 let row = above_limit(limit, eta[k], theta, self.disp);
                 let own = out.iter_mut().zip(row).skip(known);
+                own.for_each(|(out, v)| out[k] = v);
+            }
+            // Elsewhere the difference has nearly all digits.
+            let is_rare = out[0][k] < -4.0;
+            if limit == 0 && self.as_stata && is_rare && out.len() > 1 {
+                let row = above_zero_as_difference(eta[k], theta, self.disp);
+                let own = out.iter_mut().zip(row).skip(1);
                 own.for_each(|(out, v)| out[k] = v);
             }
         }
@@ -2161,9 +2192,8 @@ impl TnbregMl<'_> {
                 term[k] = if at > 2 { -own } else { own };
             }
         }
-        rows_before(n, |k| {
-            (-500.0..=500.0).contains(&eta[k]) & terms[0][k].is_finite()
-        })
+        let indexes = self.indexes(theta);
+        rows_before(n, |k| indexes.contains(&eta[k]) & terms[0][k].is_finite())
     }
 
     fn untruncated(&self, b: &[f64], derivs: bool) -> Option<MeanDispersion<'_>> {
@@ -2185,7 +2215,7 @@ impl MlProblem for TnbregMl<'_> {
     }
 
     fn loglik(&self, b: &[f64]) -> f64 {
-        if !Self::is_inside(b[self.px]) {
+        if !self.is_inside(b[self.px]) {
             return f64::NEG_INFINITY;
         }
         let model = self.untruncated(b, false);
@@ -2197,7 +2227,7 @@ impl MlProblem for TnbregMl<'_> {
     }
 
     fn derivs(&self, b: &[f64]) -> MlDerivs {
-        if !Self::is_inside(b[self.px]) {
+        if !self.is_inside(b[self.px]) {
             return no_derivs(self.dim());
         }
         let model = self.untruncated(b, true);
@@ -2207,6 +2237,13 @@ impl MlProblem for TnbregMl<'_> {
             good
         })
     }
+}
+
+/// The ends of the paths of `tnbreg`.
+struct Paths {
+    /// The model without regressors, and the constant that it started from
+    constant_only: Option<(MlFit, f64)>,
+    full: MlFit,
 }
 
 /// Execute `tnbreg depvar [indepvars] [if] [in] [weight] [, ll(#|varname) dispersion(...) options]`.
@@ -2442,6 +2479,7 @@ fn exec_tnbreg_inner(session: &mut StataSession, rest: &str) -> Result<(), Sessi
 
     let prob = TnbregMl {
         disp,
+        as_stata: false,
         x: &x,
         counts: &counts,
         trunc: &trunc_vec,
@@ -2450,50 +2488,89 @@ fn exec_tnbreg_inner(session: &mut StataSession, rest: &str) -> Result<(), Sessi
         n,
         px,
     };
-    let mut start = poisson.b.clone();
-    let (mut ll_0, mut runaway) = (None, false);
-    if include_constant {
-        let ones = vec![1.0; n];
-        let prob0 = TnbregMl {
-            x: &DesignRows::all(&ones, n, 1).with_threads(threads),
-            px: 1,
-            ..prob
+    let ones = vec![1.0; n];
+    let prob0 = TnbregMl {
+        x: &DesignRows::all(&ones, n, 1).with_threads(threads),
+        px: 1,
+        ..prob
+    };
+    // From the starts of the two models to the ends of their paths. A path is Stata's or that of the
+    // exact likelihood, but all that is made of its end is exact. `None` if Stata's path has no end.
+    let paths = |as_stata: bool| -> Result<Option<Paths>, SessionError> {
+        let path_of = |prob: &TnbregMl, b0: Vec<f64>| {
+            let path = TnbregMl { as_stata, ..*prob };
+            if as_stata && !path.loglik(&b0).is_finite() {
+                return Ok(None);
+            }
+            let fit = fit_from(&path, b0)?;
+            if as_stata && !fit.converged && !explicit_iterate {
+                return Ok(None);
+            }
+            let derivs = if as_stata {
+                prob.derivs(&fit.b)
+            } else {
+                fit.derivs
+            };
+            Ok::<_, SessionError>(Some(MlFit { derivs, ..fit }))
         };
-        let total = weighted_sum(data.y.iter().copied(), &data.w);
-        let exposed = weighted_sum(off_vec.iter().map(|off| off.exp()), &data.w);
-        let usual = (total / exposed).ln();
-        let constant = fit_from(&prob0, vec![usual, 0.0])?;
+        let mut start = poisson.b.clone();
+        let mut constant_only = None;
+        if include_constant {
+            let total = weighted_sum(data.y.iter().copied(), &data.w);
+            let exposed = weighted_sum(off_vec.iter().map(|off| off.exp()), &data.w);
+            let usual = (total / exposed).ln();
+            let Some(constant) = path_of(&prob0, vec![usual, 0.0])? else {
+                return Ok(None);
+            };
+            // The mean of the linear predictor without the offset is that of the model without
+            // regressors.
+            start[px - 1] = 0.0;
+            let index = x.dots_from(&start);
+            let slopes = weighted_sum((0..n).map(|i| index(i, 0.0)), &data.w);
+            drop(index);
+            let cons = constant.b[0] - slopes / data.w.iter().sum::<f64>();
+            let with_slopes = [&start[..px - 1], &[cons, constant.b[1]]].concat();
+            // Black-box: the better of the two, but Stata looks at the slopes without `ll()`, and
+            // never takes them with constant dispersion or with frequency weights other than 1.
+            let without_limit = TnbregMl {
+                trunc: &vec![0; n],
+                ..prob
+            };
+            let weighted =
+                weight_kind == Some(WeightKind::Frequency) && data.w.iter().any(|&w| w != 1.0);
+            let takes_slopes = matches!(disp, NbDispersion::Mean)
+                && !weighted
+                && without_limit.loglik(&with_slopes) > constant.derivs.ll;
+            start = match takes_slopes {
+                true => with_slopes,
+                false => [&vec![0.0; px - 1][..], &constant.b].concat(),
+            };
+            constant_only = Some((constant, usual));
+        } else {
+            start.push(0.0);
+        }
+        let full = path_of(&prob, start)?;
+        Ok(full.map(|full| Paths {
+            constant_only,
+            full,
+        }))
+    };
+    let Paths {
+        constant_only,
+        full,
+    } = match paths(true)? {
+        Some(paths) => paths,
+        None => paths(false)?.expect("the exact path has an end"),
+    };
+    let (mut ll_0, mut runaway) = (None, false);
+    if let Some((constant, usual)) = constant_only {
         // The start of the full model is far out with it.
         runaway = constant.b[0] < usual - 3.0;
-        // The mean of the linear predictor without the offset is that of the model without regressors.
-        start[px - 1] = 0.0;
-        let index = x.dots_from(&start);
-        let slopes = weighted_sum((0..n).map(|i| index(i, 0.0)), &data.w);
-        drop(index);
-        let cons = constant.b[0] - slopes / data.w.iter().sum::<f64>();
-        let with_slopes = [&start[..px - 1], &[cons, constant.b[1]]].concat();
-        // Black-box: the better of the two, but Stata looks at the slopes without `ll()`, and never
-        // takes them with constant dispersion or with frequency weights other than 1.
-        let without_limit = TnbregMl {
-            trunc: &vec![0; n],
-            ..prob
-        };
-        let weighted =
-            weight_kind == Some(WeightKind::Frequency) && data.w.iter().any(|&w| w != 1.0);
-        let takes_slopes = matches!(disp, NbDispersion::Mean)
-            && !weighted
-            && without_limit.loglik(&with_slopes) > constant.derivs.ll;
-        start = match takes_slopes {
-            true => with_slopes,
-            false => [&vec![0.0; px - 1][..], &constant.b].concat(),
-        };
         let constant = checked(&prob0, constant, f64::NEG_INFINITY, runaway, &[usual])?;
         ll_0 = Some(constant.derivs.ll);
-    } else {
-        start.push(0.0);
     }
     let simpler = ll_0.map_or(ll_tpois, |ll_0| ll_0.max(ll_tpois));
-    let fit = checked(&prob, fit_from(&prob, start)?, simpler, runaway, &poisson.b)?;
+    let fit = checked(&prob, full, simpler, runaway, &poisson.b)?;
     let failed = !fit.converged && !explicit_iterate;
 
     let p = px + 1;
@@ -4894,6 +4971,7 @@ mod tests {
         for disp in [NbDispersion::Mean, NbDispersion::Constant] {
             let model = TnbregMl {
                 disp,
+                as_stata: false,
                 x: &x,
                 counts: &counts,
                 trunc: &trunc,

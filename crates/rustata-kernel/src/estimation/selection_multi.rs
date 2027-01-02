@@ -5461,16 +5461,11 @@ pub(crate) struct MlCall<'a> {
 
 /// `fit`, or a higher maximum that the damped optimizer leads to from `start`.
 ///
-/// Stata's path can run away to a correlation of 1, or stop where the likelihood is as good as flat.
-/// So a fit is only taken as it is if it converged where the information is positive definite, more
-/// than a bit above `simpler`, the likelihood of a model that it contains, and not `far` out. The
-/// damped optimizer only gives another start: `ml` goes on from there with its own test of concavity
-/// and the tolerances of the command. A fit with a higher likelihood elsewhere is no maximum, so it
-/// is not returned, even if `ml` does not converge from there.
-///
-/// Where the likelihood rises towards a limit without an end, it becomes so flat that the tolerances
-/// are met, but there the next step is as long as the one before. At a maximum it is tiny. With
-/// `reach`, such a point gives way to any maximum that the damped optimizer finds.
+/// With `reach`, tolerances above the defaults only decide where a path stops. So `ml` goes on from
+/// such a stop with the defaults, and the early fit gives way where that path would to a maximum
+/// elsewhere. It also gives way to an end far above it: with a scaled gradient of `s`, about `s` is
+/// left to gain at most, at a maximum as on the way to a limit. With much more, the early fit is where
+/// the likelihood is flat to all digits.
 pub(crate) fn or_from_elsewhere(
     problem: &dyn MlProblem,
     fit: MlFit,
@@ -5479,46 +5474,152 @@ pub(crate) fn or_from_elsewhere(
     start: impl FnOnce() -> Vec<f64>,
     call: &MlCall,
 ) -> Result<MlFit, SessionError> {
+    let default = &MlTolerances::DEFAULT;
+    let is_loose = call.tolerances.coefficients > default.coefficients
+        || call.tolerances.likelihood > default.likelihood
+        || call.tolerances.scaled_gradient > default.scaled_gradient;
+    let other = if fit.converged && is_loose && call.reach.is_some() {
+        let b = fit.b.clone();
+        let on = maximize_along_ml(problem, b, ML_ITERATIONS, default, false, call.cancel)?;
+        let to_the_end = MlCall {
+            max_iter: ML_ITERATIONS,
+            tolerances: default,
+            ..*call
+        };
+        let other = fit_elsewhere(problem, &on, simpler, far, start, &to_the_end)?;
+        let (end, is_elsewhere) = match other {
+            Some(other) => (other, true),
+            None => (on, false),
+        };
+        let gain = end.derivs.ll - fit.derivs.ll;
+        let left = next_step(&fit).map_or(0.0, |step| {
+            let products = step.iter().zip(&fit.derivs.grad).map(|(s, g)| s * g);
+            products.sum::<f64>().max(0.0)
+        });
+        let replaces = end.converged && gain > 10.0 * left + 1e-6 * fit.derivs.ll.abs()
+            || is_elsewhere && is_inner(&end, simpler, call.reach);
+        replaces.then_some(end)
+    } else {
+        fit_elsewhere(problem, &fit, simpler, far, start, call)?
+    };
+    Ok(other.unwrap_or(fit))
+}
+
+/// Whether the next step from `fit` is short, if `reach` measures it.
+///
+/// Where the likelihood rises towards a limit without an end, it becomes so flat that the tolerances
+/// are met, but there the next step is as long as the one before. At a maximum it is tiny.
+fn is_settled(fit: &MlFit, reach: Option<&Reach>) -> bool {
+    reach.is_none_or(|reach| next_step(fit).is_some_and(|step| reach(&step) < 0.5))
+}
+
+/// The Newton step from `fit`.
+fn next_step(MlFit { derivs, b, .. }: &MlFit) -> Option<Vec<f64>> {
+    let inverse = invert_sym(&derivs.neg_h, b.len())?;
+    Some(mat_vec(&inverse, &derivs.grad, b.len()))
+}
+
+/// Whether `fit` is a maximum with a positive definite information.
+fn is_maximum(fit: &MlFit, reach: Option<&Reach>) -> bool {
+    fit.converged && lowest_curvature(&fit.derivs.neg_h) > 1e-9 && is_settled(fit, reach)
+}
+
+/// Whether `fit` is a maximum more than a bit above `simpler`.
+fn is_inner(fit: &MlFit, simpler: f64, reach: Option<&Reach>) -> bool {
+    let enough = simpler + 1e-3 * simpler.abs().min(1.0);
+    fit.derivs.ll > enough && is_maximum(fit, reach)
+}
+
+/// A problem with `by` times its likelihood.
+struct Scaled<'a> {
+    problem: &'a dyn MlProblem,
+    by: f64,
+}
+
+impl MlProblem for Scaled<'_> {
+    fn dim(&self) -> usize {
+        self.problem.dim()
+    }
+
+    fn loglik(&self, b: &[f64]) -> f64 {
+        self.by * self.problem.loglik(b)
+    }
+
+    fn derivs(&self, b: &[f64]) -> MlDerivs {
+        let mut derivs = self.problem.derivs(b);
+        derivs.ll *= self.by;
+        let cells = derivs.grad.iter_mut().chain(&mut derivs.neg_h);
+        cells.for_each(|v| *v *= self.by);
+        derivs
+    }
+}
+
+/// The fit that replaces `fit` for [`or_from_elsewhere`], if any.
+///
+/// Stata's path can run away to a correlation of 1, or stop where the likelihood is as good as flat.
+/// So a fit is only taken as it is if it converged where the information is positive definite, more
+/// than a bit above `simpler`, the likelihood of a model that it contains, and not `far` out. The
+/// damped optimizer only gives another start: `ml` goes on from there with its own test of concavity
+/// and the tolerances of the command. A fit with a higher likelihood elsewhere is no maximum, so it
+/// is not returned, even if `ml` does not converge from there. With `reach`, a point on a ridge gives
+/// way to any maximum that the damped optimizer finds.
+fn fit_elsewhere(
+    problem: &dyn MlProblem,
+    fit: &MlFit,
+    simpler: f64,
+    far: bool,
+    start: impl FnOnce() -> Vec<f64>,
+    call: &MlCall,
+) -> Result<Option<MlFit>, SessionError> {
     let MlCall {
         max_iter,
         tolerances,
         cancel,
         reach,
     } = *call;
-    let is_settled = |MlFit { derivs, b, .. }: &MlFit| {
-        reach.is_none_or(|reach| {
-            let inverse = invert_sym(&derivs.neg_h, b.len());
-            inverse.is_some_and(|inverse| reach(&mat_vec(&inverse, &derivs.grad, b.len())) < 0.5)
-        })
-    };
-    let enough = simpler + 1e-3 * simpler.abs().min(1.0);
-    let is_inner = |fit: &MlFit| {
-        let is_sound = fit.converged && lowest_curvature(&fit.derivs.neg_h) > 1e-9;
-        is_sound && fit.derivs.ll > enough && is_settled(fit)
-    };
     let stopped = !fit.converged && max_iter < ML_ITERATIONS;
-    if stopped || !far && is_inner(&fit) {
-        return Ok(fit);
+    let fit_is_inner = is_inner(fit, simpler, reach);
+    if stopped || !far && fit_is_inner {
+        return Ok(None);
     }
     let start = start();
     if !problem.loglik(&start).is_finite() {
-        return Ok(fit);
+        return Ok(None);
     }
     let near = maximize_damped(problem, start, ML_ITERATIONS, cancel)?;
+    let near_is_inner = is_inner(&near, simpler, reach);
     let rounding = 1e-9 * fit.derivs.ll.abs().max(1.0);
     let higher = near.derivs.ll > fit.derivs.ll + 1e3 * rounding;
     let is_lower = near.derivs.ll < fit.derivs.ll - rounding;
-    if reach.is_some() && is_inner(&fit) && !is_inner(&near) {
-        return Ok(fit);
+    // A maximum just above `simpler` is one too, but at the same height it may be a flat point.
+    let is_above = fit.derivs.ll > simpler + 1e-6 * simpler.abs();
+    if reach.is_some() && is_above && is_maximum(fit, reach) && !near_is_inner {
+        return Ok(None);
     }
-    let is_endless = reach.is_some() && !(fit.converged && is_settled(&fit));
-    let takes_near = is_endless && is_inner(&near);
+    let is_endless = reach.is_some() && !(fit.converged && is_settled(fit, reach));
+    let takes_near = is_endless && near_is_inner;
+    if takes_near && fit.converged {
+        // The scaled gradient grows with the weights. With small ones it may have stopped `ml` on the
+        // way to a higher maximum.
+        let scaled = Scaled {
+            problem,
+            by: 1.0 / fit.derivs.ll.abs().clamp(f64::MIN_POSITIVE, 1.0),
+        };
+        let (b, default) = (fit.b.clone(), &MlTolerances::DEFAULT);
+        let own = maximize_along_ml(&scaled, b, ML_ITERATIONS, default, false, cancel)?;
+        let derivs = problem.derivs(&own.b);
+        let own = MlFit { derivs, ..own };
+        let is_higher = own.derivs.ll > near.derivs.ll + 1e-9 * near.derivs.ll.abs();
+        if is_higher && is_inner(&own, simpler, reach) {
+            return Ok(Some(own));
+        }
+    }
     if !takes_near && (fit.converged && !higher || is_lower) {
-        return Ok(fit);
+        return Ok(None);
     }
     let on = maximize_along_ml(problem, near.b.clone(), max_iter, tolerances, false, cancel)?;
     if on.converged && on.derivs.ll >= near.derivs.ll - rounding {
-        return Ok(on);
+        return Ok(Some(on));
     }
     // At the end of a flat ridge the information is singular to all digits, but not indefinite.
     let default = MlTolerances::DEFAULT;
@@ -5527,11 +5628,9 @@ pub(crate) fn or_from_elsewhere(
         || tolerances.scaled_gradient < default.scaled_gradient;
     let at_edge = near.converged && lowest_curvature(&near.derivs.neg_h) > -1e-9;
     Ok(if at_edge && !as_strict {
-        near
-    } else if higher {
-        on
+        Some(near)
     } else {
-        fit
+        higher.then_some(on)
     })
 }
 
