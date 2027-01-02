@@ -251,6 +251,30 @@ foreach w in 1e-7 1e-8 1e-9 {
 "#);
 }
 
+/// A stop at the Poisson model has the variance of that model, whatever the estimator.
+#[test]
+fn stops_at_the_poisson_model_have_its_variance() {
+    run(r#"
+set seed 7008
+quietly set obs 100
+generate double x = rnormal()
+generate g = mod(_n, 10)
+generate double y = rpoisson(exp(14 + 0.3 * x))
+foreach kind in oim opg robust "cluster g" {
+    foreach tolerances in "tol(.1) ltol(.1) nrtol(.1)" "ltol(1e-6)" {
+        quietly tnbreg y x, `tolerances' vce(`kind')
+        matrix v = e(V)
+        assert e(rank) == 2 & v[3, 3] == 0 & v[3, 1] == 0 & v[1, 1] > 0
+        if "`kind'" == "opg" & "`tolerances'" != "ltol(1e-6)" {
+            assert abs(v[1, 1] / 1.07447e-8 - 1) < 1e-4 & abs(v[1, 2] / -3.50125e-11 - 1) < 1e-2
+            quietly test x
+            assert reldif(r(chi2), 8385297) < 1e-4
+        }
+    }
+}
+"#);
+}
+
 /// Large counts have a maximum close to the Poisson model. Stata's path ends at the model itself,
 /// with a likelihood of -1024.658, and that of the other data has none.
 #[test]

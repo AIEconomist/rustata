@@ -5614,7 +5614,7 @@ fn fit_elsewhere(
     let higher = near.derivs.ll > fit.derivs.ll + 1e3 * rounding;
     let is_lower = near.derivs.ll < fit.derivs.ll - rounding;
     // A maximum just above `simpler` is one too, but at the same height it may be a flat point.
-    let is_above = fit.derivs.ll > simpler + 1e-6 * simpler.abs();
+    let is_above = fit.derivs.ll > simpler + 1e-6 * simpler.abs().min(f64::MAX);
     if reach.is_some() && is_above && is_maximum(fit, reach) && !near_is_inner {
         return Ok(None);
     }

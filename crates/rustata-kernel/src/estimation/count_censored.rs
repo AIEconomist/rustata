@@ -2258,6 +2258,19 @@ impl TnbregMl<'_> {
         }
         derivs
     }
+
+    /// The scores that go with the information of `fit`, which may be that of
+    /// [`Self::derivs_at_stop`].
+    fn scores_at_stop(&self, fit: &MlFit) -> Vec<f64> {
+        let p = self.dim();
+        if fit.b[self.px] >= AS_POISSON || fit.derivs.neg_h[p * p - 1] != 0.0 {
+            return self.scores(&fit.b);
+        }
+        let mut scores = self.scores(&self.at_poisson(&fit.b));
+        let by_theta = scores.iter_mut().skip(self.px).step_by(p);
+        by_theta.for_each(|score| *score = 0.0);
+        scores
+    }
 }
 
 impl MlProblem for TnbregMl<'_> {
@@ -2646,10 +2659,7 @@ fn exec_tnbreg_inner(session: &mut StataSession, rest: &str) -> Result<(), Sessi
         _ => None,
     };
     let scores = if needs_scores(&vce) {
-        match fit.derivs.neg_h[(px + 1) * (px + 1) - 1] {
-            0.0 => prob.scores(&prob.at_poisson(&fit.b)),
-            _ => prob.scores(&fit.b),
-        }
+        prob.scores_at_stop(&fit)
     } else {
         Vec::new()
     };
