@@ -8713,18 +8713,18 @@ pub(super) fn check_expression(
     check_expression_brackets(exp)?;
     // One observation shows the errors that do not depend on the values. The random-number
     // functions must not advance, and `regexs()` and `sum()` must not see it.
-    let rng = session.rng_state();
     let captures = session.last_regex_captures();
-    let value = match len {
-        Some(_) if !has_wrong_sign(exp.as_bytes()) => expression_value(session, exp),
-        _ => Err(SessionError::syntax("invalid expression")),
-    };
-    let checked = match value {
-        Ok(ValueKind::Number) => Ok(exp.len()),
-        Ok(kind) => Err(kind.refused_as_number()),
-        Err(error) => Err(first_expression_error(session, exp, is_last).unwrap_or(error)),
-    };
-    session.set_rng_state(rng);
+    let checked = session.without_drawing(|| {
+        let value = match len {
+            Some(_) if !has_wrong_sign(exp.as_bytes()) => expression_value(session, exp),
+            _ => Err(SessionError::syntax("invalid expression")),
+        };
+        match value {
+            Ok(ValueKind::Number) => Ok(exp.len()),
+            Ok(kind) => Err(kind.refused_as_number()),
+            Err(error) => Err(first_expression_error(session, exp, is_last).unwrap_or(error)),
+        }
+    });
     session.set_last_regex_captures(captures);
     super::expr_ext::reset_running_sums();
     checked
@@ -9611,112 +9611,103 @@ pub fn exec_parse_legacy(session: &mut StataSession, rest: &str) -> Result<(), S
     let trimmed = main.trim();
     let arg_str = strip_enclosing_quotes(trimmed).to_string();
 
-    let mut spec_parts: Vec<String> = Vec::new();
-    let get_loc = |k: &str| -> Option<String> {
-        session
-            .local_macro(k)
-            .map(str::trim)
-            .filter(|s| !s.is_empty())
-            .map(str::to_string)
-    };
-    if let Some(vl) = get_loc("varlist") {
-        let lower = vl.to_ascii_lowercase();
-        let is_opt = lower
-            .split_whitespace()
-            .any(|w| w == "opt" || w == "optional");
-        let is_new = lower.split_whitespace().any(|w| w == "new");
-        let mut mods = Vec::new();
-        for tok in vl.split_whitespace() {
-            let tl = tok.to_ascii_lowercase();
-            if matches!(
-                tl.as_str(),
-                "req" | "required" | "opt" | "optional" | "ex" | "existing" | "new"
-            ) {
-                continue;
-            }
-            if tl == "none" {
-                continue;
-            }
-            if let Some(inner) = tok.strip_prefix("min(").and_then(|s| s.strip_suffix(')')) {
-                mods.push(format!("min={inner}"));
-            } else if let Some(inner) = tok.strip_prefix("max(").and_then(|s| s.strip_suffix(')')) {
-                mods.push(format!("max={inner}"));
-            } else if matches!(tl.as_str(), "numeric" | "string" | "ts" | "fv") {
-                mods.push(tok.to_string());
-            }
+    let mut spec: Vec<String> = Vec::new();
+    let (mut creates, mut word_using) = (false, false);
+    for part in ["varlist", "weight", "exp", "if", "in", "using", "options"] {
+        let text = session.local_macro(part).unwrap_or_default().trim();
+        let lower = text.to_ascii_lowercase();
+        let words: Vec<&str> = lower.split_whitespace().collect();
+        if words.is_empty() {
+            continue;
         }
-        let kind = if is_new { "newvarlist" } else { "varlist" };
-        let body = if mods.is_empty() {
-            kind.to_string()
-        } else {
-            format!("{kind}({})", mods.join(" "))
+        let is = |word: &str, full: &str| word.len() >= 2 && full.starts_with(word);
+        let has = |full: &str| words.iter().any(|word| is(word, full));
+        let slash = if has("noprefix") { "/" } else { "" };
+        let element = match part {
+            "options" => {
+                spec.push(format!("[, {}]", text.replace(['[', ']'], " ")));
+                continue;
+            }
+            "varlist" => {
+                let modifiers = text.split_whitespace().filter_map(|word| {
+                    let bound = word.strip_suffix(')').and_then(|word| word.split_once('('));
+                    match (bound, &*word.to_ascii_lowercase()) {
+                        (Some((name @ ("min" | "max"), bound)), _) => {
+                            Some(format!("{name}={bound}"))
+                        }
+                        (_, "numeric" | "string" | "ts" | "fv") => Some(word.to_string()),
+                        (_, "none") => Some("default=none".to_string()),
+                        _ => None,
+                    }
+                });
+                creates = has("new");
+                let kind = if creates { "newvarlist" } else { "varlist" };
+                let modifiers = modifiers.chain(creates.then(|| "generate".to_string()));
+                match modifiers.collect::<Vec<_>>().join(" ") {
+                    none if none.is_empty() => kind.to_string(),
+                    modifiers => format!("{kind}({modifiers})"),
+                }
+            }
+            "weight" => {
+                let rules = ["optional", "required", "prefix", "noprefix"];
+                let kinds = words.iter().copied();
+                let kinds = kinds.filter(|word| !rules.iter().any(|rule| is(word, rule)));
+                let kinds: Vec<&str> = kinds.collect();
+                if kinds.is_empty() {
+                    continue;
+                }
+                spec.push(format!("[{}{slash}]", kinds.join(" ")));
+                continue;
+            }
+            _ => {
+                let known = ["optional", "required", "prefix", "noprefix"];
+                if !words
+                    .iter()
+                    .all(|word| known.iter().any(|full| is(word, full)))
+                {
+                    return Err(SessionError::runtime(197, "invalid syntax specification"));
+                }
+                word_using |= part == "using" && slash.is_empty();
+                match part {
+                    "exp" => format!("={slash}exp"),
+                    "using" => "using/".to_string(),
+                    _ => format!("{part}{slash}"),
+                }
+            }
         };
-        if is_opt {
-            spec_parts.push(format!("[{body}]"));
-        } else {
-            spec_parts.push(body);
-        }
+        spec.push(match has("required") {
+            true => element,
+            false => format!("[{element}]"),
+        });
     }
-    if let Some(wt) = get_loc("weight") {
-        let wt_clean = wt.trim().to_string();
-        spec_parts.push(format!("[{wt_clean}]"));
-    }
-    if let Some(ex) = get_loc("exp") {
-        let is_opt = ex
-            .to_ascii_lowercase()
-            .split_whitespace()
-            .any(|w| w == "opt" || w == "optional");
-        if is_opt {
-            spec_parts.push("[=exp]".to_string());
-        } else {
-            spec_parts.push("=exp".to_string());
-        }
-    }
-    if let Some(if_loc) = get_loc("if") {
-        let is_opt = if_loc
-            .to_ascii_lowercase()
-            .split_whitespace()
-            .any(|w| w == "opt" || w == "optional");
-        if is_opt {
-            spec_parts.push("[if]".to_string());
-        } else {
-            spec_parts.push("if".to_string());
-        }
-    }
-    if let Some(in_loc) = get_loc("in") {
-        let is_opt = in_loc
-            .to_ascii_lowercase()
-            .split_whitespace()
-            .any(|w| w == "opt" || w == "optional");
-        if is_opt {
-            spec_parts.push("[in]".to_string());
-        } else {
-            spec_parts.push("in".to_string());
-        }
-    }
-    if let Some(us) = get_loc("using") {
-        let is_opt = us
-            .to_ascii_lowercase()
-            .split_whitespace()
-            .any(|w| w == "opt" || w == "optional");
-        if is_opt {
-            spec_parts.push("[using]".to_string());
-        } else {
-            spec_parts.push("using".to_string());
-        }
-    }
-    if let Some(opts) = get_loc("options") {
-        spec_parts.push(format!("[, {opts}]"));
-    }
-    let syntax_str = spec_parts.join(" ");
     let saved_0 = session.local_macro("0").map(str::to_string);
+    let saved_types = session.local_macro("typlist").map(str::to_string);
     session.set_local_macro("0", arg_str);
-    let res = exec_syntax(session, &syntax_str);
+    let res = exec_syntax(session, &spec.join(" "));
     match saved_0 {
         Some(prev) => session.set_local_macro("0", prev),
         None => session.remove_local_macro("0"),
     }
-    res
+    if creates {
+        // `syntax` names the types, this form does not.
+        match saved_types {
+            Some(types) => session.set_local_macro("typlist", types),
+            None => session.remove_local_macro("typlist"),
+        }
+    }
+    res?;
+    // This form leaves the file as it was written, behind the word.
+    if let Some(file) = session
+        .local_macro("using")
+        .filter(|file| word_using && !file.is_empty())
+    {
+        let file = match file.contains(char::is_whitespace) {
+            true => format!("using `\"{file}\"'"),
+            false => format!("using {file}"),
+        };
+        session.set_local_macro("using", file);
+    }
+    Ok(())
 }
 
 /// Command words, in order, that `dispatch_command` and the prefixes before it handle by name. The
@@ -9728,7 +9719,7 @@ const NATIVE_WORDS: &[&str] = &[
     "areg", "args", "as", "ass", "asse", "asser", "assert", "avar", "avplot",
     "avplots", "binscatter", "bitest", "bitesti", "bootstrap", "break", "bs", "bsample", "bstrap",
     "by", "bys", "byso", "bysor", "bysort", "c_local", "cap", "capt", "captu", "captur", "capture",
-    "cd", "char", "ci", "clear", "cnsreg", "coefplot", "compress", "condivreg", "conf", "confi", "confir",
+    "cd", "cf", "char", "ci", "clear", "cnsreg", "coefplot", "compress", "condivreg", "conf", "confi", "confir",
     "confirm", "connected", "continue", "corrgram", "cou", "coun", "count", "cwf", "d", "de", "des",
     "desc", "descr", "descri", "describ", "describe", "dfbeta", "dfgls", "dfuller", "di", "dis",
     "discard",

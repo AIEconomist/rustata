@@ -97,7 +97,7 @@ const THE_SAME: &str = "pi maxbyte minbyte maxint minint maxlong minlong maxfloa
     showemptycells showomitted tracehilite pagesize searchdefault sysdir_stata sysdir_base sysdir_site current_date current_time";
 
 /// Other questions: what has to be there, the question, and what changes the answer.
-const QUESTIONS: [[&str; 3]; 43] = [
+const QUESTIONS: [[&str; 3]; 48] = [
     ["", "_rc", "capture error 77"],
     ["", "_N", "drop in 400"],
     ["", "_caller()", "version 14"],
@@ -158,6 +158,15 @@ const QUESTIONS: [[&str; 3]; 43] = [
     ],
     ["", "runiform()", "set seed 1"],
     ["", "rnormal()", "set seed 1"],
+    ["", "runiform()", "set rng kiss32"],
+    ["", "runiform()", "set rngstream 2"],
+    ["set rngstream 2", "runiform()", "set rng default"],
+    ["", "(date(\"3/2/1999\", \"mdy\") < .)", "version 9"],
+    [
+        "version 9",
+        "(date(\"3/2/1999\", \"mdy\") < .)",
+        "version 10",
+    ],
     ["", "now()", ""],
     ["", "today()", ""],
     ["", "_by()", ""],

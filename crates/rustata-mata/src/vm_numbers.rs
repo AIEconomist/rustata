@@ -238,6 +238,7 @@ impl MataVm {
                     None => break,
                 },
                 Holds::Constant(k) => bf.const_reals[k as usize],
+                Holds::One => MataReal::ONE,
                 Holds::Temporary | Holds::Column => MataReal::ZERO,
             };
             numbers.push(number);
@@ -1713,6 +1714,102 @@ d.p = s.p; d.set(s.y * 3); d.y = s.y :+ 100; d.X = J(4, 3, 7); d.n = 20; d.k = 2
         }
     }
 
+    /// A function gets its variables and members by reference, so a later argument still changes what
+    /// an earlier one is: also one of a call in that argument, a subscript, and a branch.
+    #[test]
+    fn a_later_argument_changes_an_earlier_one() {
+        const TYPES: &str = "
+struct S {
+real scalar k
+}
+class C {
+real scalar k
+struct S scalar in
+real scalar run()
+}
+";
+        const STATEMENTS: [(&str, bool); 27] = [
+            ("z = z + mod(T, (T = 5))", false),
+            ("z = z + mod(T, T++)", false),
+            ("z = z + mod(T, ++T)", false),
+            ("z = z + mod(T, T-- + 3)", false),
+            ("z = z + comb(T + 2, (T = 2)) + comb(T, (T = 1))", false),
+            ("z = z + mod((T = 11), (T = 4))", false),
+            ("z = z + mod((mod(i, 2) ? T : i + 1), (T = 7))", false),
+            ("z = z + mod((mod(i, 2) ? i : T), (T = 7))", false),
+            ("z = z + mod((mod(i, 2) ? (T = 9) : T), (T = 7))", false),
+            ("z = z + mod(T, (mod(i, 2) ? (T = 3) : 4))", false),
+            ("z = z + mod(T, (mod(i, 2) ? 4 : T++))", false),
+            ("z = z + mod(T, abs(T = 5))", false),
+            ("z = z + mod(T, abs(mod((T = 5), 3)) + 1)", false),
+            ("z = z + mod(mod(T, 9), mod(T, (T = 5)) + 2)", false),
+            ("z = z + mod(T, x[(T = 5)])", false),
+            ("z = z + mod(T, max(((T = 5), 3)))", false),
+            ("x[mod(T, T++) + 1] = T", false),
+            ("x[i] = mod(T, (T = 6))", false),
+            ("if (mod(T, (T = 4)) == 0) z = z + i", false),
+            ("for (j = mod(T, (T = 3)); j < 4; j++) z = z + j + T", false),
+            // The bytecode is not needed if no function still waits for an argument.
+            ("z = z + mod(T++, 7) + T", true),
+            ("z = z + abs(T = 5) + T", true),
+            ("z = z + mod((T = i + 1), 4) * T", true),
+            ("z = z + mod((mod(i, 2) ? T : (T = 9)), 4) * T", true),
+            ("z = z + x[mod(T, 5) + 1] * (T = T + 1) - T", true),
+            ("x[mod(T, 7) + 1] = T++ + x[T]", true),
+            ("x[(T = mod(i, 7)) + 1] = mod(T, 3) + (T = T + 1) + T", true),
+        ];
+        // The same variable in the function `f` and in a method.
+        const PLACES: [[&str; 2]; 3] = [["a", "k"], ["s.k", "this.k"], ["c.in.k", "in.k"]];
+        let end_of = |engine, places: [&str; 2], statement: &str| {
+            let mut vm = MataVm::new();
+            vm.set_engine_mode(engine);
+            let mut host = TestHost::default();
+            let body = |place: &str| {
+                let statement = statement.replace('T', place);
+                format!(
+                    "real scalar a, i, j, z
+real colvector x
+x = mod((1::30) :* 7, 11) :+ 1
+a = z = 0
+for (i = 1; i <= 20; i++) {{
+{place} = i
+{statement}
+}}
+return(z + {place} * 1000 + sum(x :* (1::30)) / 64)
+"
+                )
+            };
+            let text = format!(
+                "{TYPES}real scalar C::run() {{\n{}}}
+real scalar f(struct S scalar s, class C scalar c) {{\n{}}}
+c = C(); s = S()
+st_numscalar(\"f\", f(s, c)); st_numscalar(\"run\", c.run())
+",
+                body(places[1]),
+                body(places[0]),
+            );
+            vm.run(&mut host, text.as_bytes(), &RunOptions::abort())
+                .unwrap_or_else(|e| panic!("{e}: {text}"));
+            let of = |name| host.scalars[name].to_stata_double().to_bits();
+            let has_run = [&["f"][..], &[]].map(|names| has_run(&vm, names)[0]);
+            ([of("f"), of("run")], has_run)
+        };
+        let mut wrong = Vec::new();
+        for places in PLACES {
+            for (statement, is_fast) in STATEMENTS {
+                let (tree, _) = end_of(MataEngineMode::Ast, places, statement);
+                let (run, has_run) = end_of(MataEngineMode::Bytecode, places, statement);
+                let has_method_run = has_run[1];
+                if run != tree || has_method_run != is_fast {
+                    wrong.push(format!(
+                        "{places:?} {statement}: {tree:?} {run:?}, as numbers: {has_run:?}"
+                    ));
+                }
+            }
+        }
+        assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+    }
+
     /// Several branches can lead to the value of one statement, and each of them counts: whatever
     /// gets the value, however many instructions that takes, and whatever becomes of it.
     #[test]
@@ -1883,7 +1980,7 @@ st_matrix(\"seen\", (f, c.run(s), s.k, o.k, o.in.k, c.k, c.in.k, c.far.k, c.far.
     fn a_goto_in_a_loop_over_members() {
         // Loops, and what the last two mean without the `goto`, which the plain engine does not know.
         // A label is all that such a loop does in a pass.
-        const LOOPS: [[&str; 2]; 8] = [
+        const LOOPS: [[&str; 2]; 9] = [
             [
                 "L: n++; for (i = 1; i <= 20; i++) { T.k = T.k + i * n; if (i == 15 & n < 5) goto L; }",
                 "",
@@ -1911,6 +2008,11 @@ st_matrix(\"seen\", (f, c.run(s), s.k, o.k, o.in.k, c.k, c.in.k, c.far.k, c.far.
             [
                 "for (i = 1; i <= 20; i++) { j = 3; if (i >= 9) goto L; for (; j <= rows(T.y); j++) L: ; T.k = T.k + j * i; }",
                 "for (i = 1; i <= 20; i++) { j = 3; do j++; while (j <= rows(T.y)); T.k = T.k + j * i; }",
+            ],
+            // Only its last instruction leads to the start of the inner loop.
+            [
+                "for (i = 1; i <= 20; i++) { if (i > 15) goto M; j = 3; goto L; for (j = 1; j * .5 < rows(T.y); j++) L: ; M: T.k = T.k + j * i; }",
+                "for (i = 1; i <= 20; i++) { if (i <= 15) { j = 3; do j++; while (j * .5 < rows(T.y)); } T.k = T.k + j * i; }",
             ],
             [
                 "for (i = 1; i <= 20; i++) { T.k = 3; if (mod(i, 2)) goto L; for (; T.k <= length(T.y); T.k = T.k + 1) L: ; T.y[i] = T.y[i] + (i > 5 ? T.k : 1); }",

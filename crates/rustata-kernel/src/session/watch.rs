@@ -444,6 +444,7 @@ macro_rules! each_held {
         $do!($self.workspace_policy);
         $do!($self.shell_policy);
         $do!($self.network_policy);
+        $do!($self.webuse_address);
         $do!($self.ado_spine);
         $do!($self.data_glue);
         $do!($self.current_plot_name);
@@ -1207,6 +1208,7 @@ impl StataSession {
             workspace_policy: _,
             shell_policy: _,
             network_policy: _,
+            webuse_address: _,
             ado_spine: _,
             data_glue: _,
             current_plot_name: _,
@@ -1226,6 +1228,7 @@ impl StataSession {
             version,
             user_version,
             caller_version,
+            own_dates,
             default_numeric_type,
             varabbrev,
             matsize,
@@ -1274,6 +1277,7 @@ impl StataSession {
             && *version == base.version
             && *user_version == base.user_version
             && caller_version.to_bits() == base.caller_version.to_bits()
+            && *own_dates == base.own_dates
             && *default_numeric_type == base.default_numeric_type
             && *varabbrev == base.varabbrev
             && *matsize == base.matsize

@@ -19,7 +19,7 @@ use std::collections::HashMap;
 use std::rc::Rc;
 use std::sync::Arc;
 
-use statrs::distribution::{Continuous, ContinuousCDF, Normal};
+use rustata_mata::stdlib::DateMask;
 
 use crate::dataset::{MAX_STATA_DOUBLE, StataNum, StataValue};
 use crate::runtime::expr::{AnyNumFn, BinaryOp, BoundNumExpr, Density, Expr, NumFn, SharedFn};
@@ -51,12 +51,80 @@ pub(super) fn old_function_name(session: &StataSession, name: &str) -> Option<&'
     (session.version_num() < 10.0).then_some(present)
 }
 
+/// Whether the command `body` reads the dates in its `if` and its expressions by its own version.
+/// All others follow the caller. Black-box Stata 19.5 under `version 9`, with every native command
+/// that takes one of them and with the community commands. Stata has no `ivreghdfe` there, and
+/// `ereplace` mixes both rules: they keep to the present one. `predict`, `frame` and two
+/// subcommands of `mi` know it themselves, see [`StataSession::with_own_dates`].
+pub(super) fn reads_own_dates(session: &StataSession, body: &str) -> bool {
+    let (word, rest) = super::split_command_word(body);
+    let own = match word {
+        "export" | "levelsof" | "margins" | "misstable" | "putdocx" | "putexcel" | "putmata" => {
+            true
+        }
+        "areg" | "bsqreg" | "fracreg" | "gmm" | "ivregress" | "lpoly" | "qreg" | "sem" => true,
+        "melogit" | "menbreg" | "meologit" | "meoprobit" | "mepoisson" | "metobit" => true,
+        "tnbreg" | "xtmelogit" | "xtologit" | "teffects" | "meta" => true,
+        "esize" | "pwmean" | "sktest" | "xtunitroot" => true,
+        "binscatter" | "cem" | "ereplace" | "ivreghdfe" | "unique" => true,
+        "rdbwselect" | "rdplot" | "rdrobust" => true,
+        "egen" | "gegen" => {
+            let function = rest.split_once('=').map_or("", |(_, call)| call);
+            let function = function.split('(').next().unwrap_or_default().trim();
+            !follows_caller(function) && (word, function) != ("egen", "mode")
+        }
+        _ => crate::commands::gtools::is_gtools_command(word),
+    };
+    own && session.program(word).is_none()
+}
+
+/// Whether the function of `egen` reads the dates in `if` by the version of the caller.
+fn follows_caller(function: &str) -> bool {
+    matches!(
+        function,
+        "anyvalue"
+            | "concat"
+            | "cut"
+            | "seq"
+            | "rowfirst"
+            | "rowlast"
+            | "rowmax"
+            | "rowmean"
+            | "rowmin"
+            | "rowmiss"
+            | "rownonmiss"
+            | "rowsd"
+            | "rowtotal"
+            | "rfirst"
+            | "rlast"
+            | "rmax"
+            | "rmean"
+            | "rmin"
+            | "rmiss"
+            | "robs"
+            | "rsd"
+            | "rsum"
+    )
+}
+
+/// Takes a mask apart; `None` if no text fits it.
+pub(super) type NewMask = fn(&[u8]) -> Option<DateMask>;
+
+/// What reads the masks of `date()` and `daily()` under the present version.
+pub(super) fn date_mask(session: &StataSession) -> NewMask {
+    if session.has_old_dates() {
+        DateMask::old
+    } else {
+        DateMask::new
+    }
+}
+
 /// Whether `name()` of `count` arguments can mean something else in the next pass of a loop, though
-/// the variables are the same: under another `version`, see [`old_function_name`] and
-/// [`distribution`], or after another `tsset`, see [`compile_time_range`].
+/// the variables are the same: under another `version`, see [`old_function_name`], [`date_mask`]
+/// and [`distribution`], or after another `tsset`, see [`compile_time_range`].
 pub(super) fn depends_on_version(name: &str, count: usize) -> bool {
     match name.to_ascii_lowercase().as_str() {
-        "norm" | "normd" | "normden" | "tin" | "twithin" => true,
+        "norm" | "normd" | "normden" | "date" | "daily" | "tin" | "twithin" => true,
         "normalden" | "lnnormalden" => count == 2,
         _ => false,
     }
@@ -112,7 +180,7 @@ pub fn eval_ext_function(
         "usubstr" => fn_usubstr(vals),
         "ustrlen" => fn_ustrlen(vals),
         "fmtwidth" => fn_fmtwidth(vals),
-        "date" | "daily" => fn_date(&lower, vals),
+        "date" | "daily" => fn_date(session, &lower, vals),
         "monthly" => fn_monthly(vals),
         "quarterly" => fn_quarterly(vals),
         "float" => fn_float(vals),
@@ -1477,7 +1545,11 @@ fn fn_quarterly(vals: &[StataValue]) -> Result<StataValue, SessionError> {
     Ok(res.map_or_else(sysmiss, |v| num_value(v as f64)))
 }
 
-fn fn_date(name: &str, vals: &[StataValue]) -> Result<StataValue, SessionError> {
+fn fn_date(
+    session: &StataSession,
+    name: &str,
+    vals: &[StataValue],
+) -> Result<StataValue, SessionError> {
     check_arity(name, vals, 2, 3)?;
     let s = str_arg(&vals[0])?;
     let mask = str_arg(&vals[1])?;
@@ -1489,7 +1561,7 @@ fn fn_date(name: &str, vals: &[StataValue]) -> Result<StataValue, SessionError> 
     } else {
         None
     };
-    let days = parse_date_with_mask(s, mask, topyear);
+    let days = date_mask(session)(mask).and_then(|mask| mask.date(s, topyear));
     Ok(days.map_or_else(sysmiss, |days| num_value(days as f64)))
 }
 
@@ -2251,19 +2323,6 @@ pub(super) fn limit(name: &str) -> Option<f64> {
 // Distribution functions
 // ===========================================================================
 
-/// Probability strictly inside `(0, 1)` (the domain of the inverse CDFs).
-fn open_unit(p: f64) -> bool {
-    p.is_finite() && p > 0.0 && p < 1.0
-}
-
-fn std_normal() -> Normal {
-    Normal::new(0.0, 1.0).expect("standard normal")
-}
-
-fn half_ln_2pi() -> f64 {
-    0.5 * std::f64::consts::TAU.ln()
-}
-
 /// `normal(z)`, `invnormal(p)`, `normalden(z)`, `t(df, t)`, `ttail(df, t)`, `invttail(df, p)`,
 /// `Ftail(df1, df2, f)`, `chi2(df, x)`, `chi2tail(df, x)`. Every function is total: a missing
 /// argument, a degrees of freedom `<= 0`, or a probability outside `(0, 1)` yields missing
@@ -2294,7 +2353,7 @@ fn fn_distribution(name: &str, vals: &[StataValue], ver: f64) -> Result<StataVal
 /// The functions of [`fn_distribution`] for `count` arguments. Below version 13 the density
 /// `normalden(z, s)` was `normalden(z) / s`.
 fn distribution(name: &str, count: usize, version: f64) -> Option<AnyNumFn> {
-    use rustata_mata::stdlib::{Numeric, numeric_function};
+    use rustata_mata::stdlib::{Numeric, elementary, numeric_function};
     let shared = match name {
         "t" | "ttail" | "invt" | "invttail" | "chi2" | "chi2tail" | "chiprob" | "invchi2"
         | "invchi2tail" | "comb" => name,
@@ -2310,12 +2369,10 @@ fn distribution(name: &str, count: usize, version: f64) -> Option<AnyNumFn> {
         return Some(AnyNumFn::Shared(value));
     }
     let value: NumFn = match (name, count) {
-        ("normal" | "normprob", 1) => |x, _| Some(normal_or_zero(x[0])),
-        ("invnormal" | "invnorm", 1) => {
-            |x, _| open_unit(x[0]).then(|| std_normal().inverse_cdf(x[0]))
-        }
-        ("lnnormal", 1) => |x, _| Some(rustata_mata::stdlib::ln_normal(x[0])),
-        ("normalden", 1) => |x, _| Some(std_normal().pdf(x[0])),
+        ("normal" | "normprob", 1) => |x, _| Some(elementary::normal(x[0])),
+        ("invnormal" | "invnorm", 1) => |x, _| Some(elementary::inv_normal(x[0])),
+        ("lnnormal", 1) => |x, _| Some(elementary::ln_normal(x[0])),
+        ("normalden", 1) => |x, _| Some(elementary::normal_den(x[0])),
         ("normalden" | "lnnormalden", 2 | 3) => {
             return Some(AnyNumFn::Density(Density {
                 log: name == "lnnormalden",
@@ -2323,7 +2380,7 @@ fn distribution(name: &str, count: usize, version: f64) -> Option<AnyNumFn> {
                 undivided: count == 2 && version < 13.0,
             }));
         }
-        ("lnnormalden", 1) => |x, _| Some(-half_ln_2pi() - 0.5 * x[0] * x[0]),
+        ("lnnormalden", 1) => |x, _| Some(elementary::ln_normal_den(x[0])),
         // Not `bvn_cdf`: it takes a correlation within 1e-15 of 1 as 1, and the probability moves
         // by up to 7e-9 there.
         ("binormal" | "binorm", 3) => {
@@ -2336,12 +2393,6 @@ fn distribution(name: &str, count: usize, version: f64) -> Option<AnyNumFn> {
         _ => return None,
     };
     Some(AnyNumFn::Finite(value))
-}
-
-/// `normal(z)`. Black-box Stata 19.5: 0 in place of a number below the least normal one.
-pub(crate) fn normal_or_zero(z: f64) -> f64 {
-    let p = rustata_mata::stdlib::normal(z);
-    if p < f64::MIN_POSITIVE { 0.0 } else { p }
 }
 
 /// The functions of a fixed number of reals that Mata has too, such as `binomial()`.

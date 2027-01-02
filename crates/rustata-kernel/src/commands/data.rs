@@ -20,6 +20,7 @@ use crate::runtime::expr::{
 use crate::runtime::str_expr::matches::{Regexes, searches, uses_matches};
 use crate::runtime::str_expr::{generate_text, replace_text};
 use crate::session::{SessionError, StataScalar, StataSession};
+use rustata_mata::wide::wide;
 
 /// Execute `clear` / `clear all` / `clear results` / `clear programs` / `clear scalars`.
 pub fn exec_clear(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
@@ -670,13 +671,16 @@ fn generate_numeric_column(
                     while start < n_obs {
                         let len = (n_obs - start).min(FLAT_BLOCK_LEN);
                         bound.eval_block_packed_prepared(prep_ref, &ctx, start, &mut buf[..len]);
-                        for &raw in &buf[..len] {
-                            let cell = from_raw(raw);
-                            if !cell.is_missing() {
-                                non_missing += 1;
-                            }
-                            vec.push(cell);
-                        }
+                        non_missing += wide(
+                            #[inline(always)]
+                            || {
+                                let cells = buf[..len].iter().map(|&raw| from_raw(raw));
+                                let first = vec.len();
+                                vec.extend(cells);
+                                let known = vec[first..].iter().map(|cell| !cell.is_missing());
+                                known.map(usize::from).sum::<usize>()
+                            },
+                        );
                         start += len;
                     }
                     let missing_count = n_obs - non_missing;
@@ -3639,10 +3643,8 @@ pub(crate) fn probe_expr_side_effect_free(
     if !expr_may_have_side_effects(expr) {
         return eval_expr(expr, session, row);
     }
-    let saved_rng = session.rng_state();
     let saved_regex = session.last_regex_captures();
-    let res = eval_expr(expr, session, row);
-    session.set_rng_state(saved_rng);
+    let res = session.without_drawing(|| eval_expr(expr, session, row));
     session.set_last_regex_captures(saved_regex);
     res
 }

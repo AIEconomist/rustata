@@ -644,7 +644,7 @@ fn numbers_in_a_condition_are_part_of_the_text() {
 
 /// Parts that are compared although leaving them out changes no fit of the list today: either another
 /// part would find the change, or no listed command reads them.
-const TO_BE_SURE: [&str; 18] = [
+const TO_BE_SURE: [&str; 19] = [
     "ado files",
     "caller version",
     "changed",
@@ -657,6 +657,7 @@ const TO_BE_SURE: [&str; 18] = [
     "programs",
     "random state",
     "rows",
+    "rule of dates",
     "sort order",
     "stream",
     "type",

@@ -57,6 +57,7 @@ pub use memory_fs::{
 };
 pub use scalar_map::ScalarMap;
 pub(crate) use scalar_map::{LaterNumber, LaterPlan, LaterWork};
+pub(crate) use smcl::character as smcl_character;
 pub use transcript::{
     CURRENT_TRANSCRIPT_SCHEMA_VERSION, PersistedTranscript, TranscriptEntry, TranscriptOrigin,
     append_transcript_entries, load_transcript, reserve_session_sequence, save_transcript,
@@ -1028,6 +1029,8 @@ pub struct StataSession {
     user_version: Version,
     /// `_caller()`: `c(version)` where the running program or do-file was called.
     caller_version: f64,
+    /// Whether a command runs that reads dates by its own version, not by `version`.
+    own_dates: bool,
     default_numeric_type: StataStorageType,
     /// `set varabbrev on|off` (`c(varabbrev)`): whether varlists accept unique abbreviations.
     varabbrev: bool,
@@ -1137,6 +1140,8 @@ pub struct StataSession {
     shell_policy: Fixed<ShellPolicy>,
     /// Policy controlling live network package fetches (`ssc` / `net` over HTTPS).
     network_policy: Fixed<NetworkPolicy>,
+    /// Where `webuse` looks for datasets.
+    webuse_address: Fixed<Option<String>>,
     /// Test-only switch to ignore ambient `RUSTATA_OFFLINE` / `RUSTATA_PKG_MIRROR` env vars.
     #[cfg(test)]
     ignore_ambient_pkg_env: bool,
@@ -1320,6 +1325,7 @@ impl StataSession {
             version: Version::new("19.5"),
             user_version: Version::new("19.5"),
             caller_version: 19.5,
+            own_dates: false,
             default_numeric_type: StataStorageType::Float,
             varabbrev: true,
             matsize: 400,
@@ -1368,6 +1374,7 @@ impl StataSession {
             workspace_policy: WorkspaceRootPolicy::Unrestricted.into(),
             shell_policy: ShellPolicy::Default.into(),
             network_policy: NetworkPolicy::Default.into(),
+            webuse_address: None.into(),
             #[cfg(test)]
             ignore_ambient_pkg_env: false,
             #[cfg(test)]
@@ -1677,6 +1684,13 @@ impl StataSession {
             let file = crate::dataset::dta_io::open_dta_file(path)?;
             Ok(DtaInput::File(Arc::new(file)))
         }
+    }
+
+    /// [`Self::fs_open_dta`] for a file that was downloaded.
+    pub(crate) fn open_dta_bytes(bytes: Vec<u8>) -> (DtaSource, Option<String>) {
+        let file_date = extract_dta_header_timestamp(&bytes);
+        let input = DtaInput::Bytes(Arc::new(bytes));
+        (DtaSource { input, kept: None }, file_date)
     }
 
     fn filedate_key(&self, path: &Path) -> PathBuf {
@@ -3054,6 +3068,25 @@ impl StataSession {
     pub(crate) fn set_versions(&mut self, versions: [Version; 2]) {
         [self.version, self.user_version] = versions;
         self.tell_user_version();
+    }
+
+    /// Whether `date()` and `daily()` follow the rule of old do-files, see
+    /// [`rustata_mata::stdlib::DateMask::old`].
+    pub(crate) fn has_old_dates(&self) -> bool {
+        !self.own_dates && self.version_num() < 10.0
+    }
+
+    /// `run` something that reads dates by its own, new version.
+    pub(crate) fn with_own_dates<T>(&mut self, run: impl FnOnce(&mut Self) -> T) -> T {
+        let outer = self.replace_own_dates(true);
+        let result = run(self);
+        self.replace_own_dates(outer);
+        result
+    }
+
+    /// Set whether dates are read as under a new version, and return what held before.
+    pub(crate) fn replace_own_dates(&mut self, own: bool) -> bool {
+        std::mem::replace(&mut self.own_dates, own)
     }
 
     /// The value of `_caller()`.
@@ -4923,6 +4956,15 @@ impl StataSession {
         *self.network_policy = policy;
     }
 
+    /// The address that `webuse set` gave, without a slash at its end.
+    pub(crate) fn webuse_address(&self) -> Option<&str> {
+        self.webuse_address.as_deref()
+    }
+
+    pub(crate) fn set_webuse_address(&mut self, address: Option<String>) {
+        *self.webuse_address = address;
+    }
+
     /// Test-only: ignore ambient `RUSTATA_OFFLINE` and `RUSTATA_PKG_MIRROR` environment variables
     /// so unit tests stay deterministic regardless of the caller's shell environment.
     #[cfg(test)]
@@ -5360,15 +5402,27 @@ impl StataSession {
         *self.rng.borrow_mut() = state;
     }
 
-    /// Runs a check whose draws do not count: the random numbers stay where they are.
-    pub(crate) fn without_moving_rng<T>(&self, check: impl FnOnce(&Self) -> T) -> T {
+    /// Runs `check`, which reads an expression and keeps no number of it: from a generator that
+    /// every expression can draw from, and without using up random numbers.
+    pub(crate) fn without_drawing<T>(&self, check: impl FnOnce() -> T) -> T {
         let before = self.rng.borrow().clone();
-        let checked = check(self);
-        if *self.rng.borrow() != before {
+        self.select_rng(crate::runtime::rng::RngSetting::Mt64);
+        let checked = check();
+        if self.rng.borrow().has_moved_since(&before) {
             self.note_rng_read();
-            *self.rng.borrow_mut() = before;
         }
+        self.set_rng_state(before);
         checked
+    }
+
+    /// `c(rng)`.
+    pub(crate) fn rng_setting(&self) -> crate::runtime::rng::RngSetting {
+        self.rng.borrow().setting()
+    }
+
+    /// `set rng`. Black-box Stata 19.5: what a program or a do-file sets holds until it ends.
+    pub(crate) fn select_rng(&self, setting: crate::runtime::rng::RngSetting) {
+        self.rng.borrow_mut().select(setting);
     }
 
     /// The state of the random numbers of `sort` (`c(sortseed)`).
@@ -5496,6 +5550,16 @@ impl StataSession {
     pub fn rng_is_supported(&self) -> bool {
         self.note_rng_read();
         self.rng.borrow().unsupported().is_none()
+    }
+
+    /// An error where [`Self::rng_is_supported`] is false, for commands that draw many numbers.
+    pub(crate) fn check_rng(&self) -> Result<(), SessionError> {
+        match self.rng_is_supported() {
+            true => Ok(()),
+            false => Err(SessionError::not_implemented(
+                rustata_mata::stdlib::random::NO_DRAWS,
+            )),
+        }
     }
 
     /// Borrow dataset, RNG, and active `by` context simultaneously for zero-overhead bulk loops.

@@ -6,7 +6,7 @@ use std::convert::Infallible;
 use std::sync::Arc;
 
 use rustata_mata::MataReal;
-use rustata_mata::stdlib::{Numeric, count, numeric_function, random};
+use rustata_mata::stdlib::{Numeric, count, elementary, numeric_function, random};
 
 use super::*;
 use crate::runtime::rng::StataRng;
@@ -40,12 +40,20 @@ impl SharedFn {
             return None;
         }
         let value = match numeric_function(name, args)? {
+            // Mata uses another formula.
+            Numeric::One(_) if name == "invcloglog" => OfReals::One(|x| {
+                if x > 709.0 {
+                    f64::NAN
+                } else {
+                    1.0 - elementary::exp(-elementary::exp(x))
+                }
+            }),
             Numeric::One(f) => OfReals::One(f),
             Numeric::Two(f) => OfReals::Two(f),
             Numeric::Three(f) => OfReals::Three(f),
             Numeric::Four(f) => OfReals::Four(f),
         };
-        // Four functions give other results in Mata, and four take missing degrees of freedom as
+        // Three functions give other results in Mata, and four take missing degrees of freedom as
         // infinite ones.
         let prepare: Option<fn(&mut [f64; 4])> = match name {
             "tukeyprob" | "invtukeyprob" | "dunnettprob" | "invdunnettprob" => Some(|x| {
@@ -56,11 +64,6 @@ impl SharedFn {
             "binomial" | "binomialtail" => Some(|x| {
                 x[0] = x[0].floor();
                 x[1] = x[1].floor();
-            }),
-            "invcloglog" => Some(|x| {
-                if x[0] > 709.0 {
-                    x[0] = f64::NAN;
-                }
             }),
             "lnfactorial" => Some(|x| x[0] = count(x[0], x[0]).unwrap_or(f64::NAN)),
             _ => None,
@@ -131,8 +134,6 @@ fn or_nan(packed: f64) -> f64 {
 // The normal density
 // ===========================================================================
 
-pub(super) const SQRT_2PI: f64 = statrs::consts::SQRT_2PI;
-
 /// What `exp()` is taken of for the density at `z`.
 #[inline(always)]
 pub(super) fn density_exponent(z: f64) -> f64 {
@@ -187,7 +188,7 @@ impl Density {
             if self.log {
                 s.ln()
             } else {
-                density_exponent(z).exp()
+                elementary::exp(density_exponent(z))
             },
         )
     }
@@ -196,9 +197,9 @@ impl Density {
     #[inline(always)]
     fn value(self, z: f64, s: f64, y: f64) -> f64 {
         let value = if self.log {
-            -(0.5 * std::f64::consts::TAU.ln()) - y - 0.5 * z * z
+            elementary::ln_normal_den(z) - y
         } else {
-            y / SQRT_2PI / s
+            y / elementary::ROOT_TAU / s
         };
         if z.is_nan() {
             PACKED_MISSING_DOT
@@ -222,7 +223,7 @@ impl Density {
         if self.log {
             vmath::ln(&mut y[..len]);
         } else {
-            vmath::exp(&mut y[..len]);
+            elementary::exps(&mut y[..len]);
         }
         for i in 0..len {
             args[0][i] = self.value(z[i], s[i], y[i]);
@@ -948,9 +949,6 @@ mod tests {
 
     /// The formulas on single numbers that the blocks stand for.
     fn density(of: Density, args: &[f64]) -> f64 {
-        use statrs::distribution::{Continuous, Normal};
-        let normal = Normal::new(0.0, 1.0).expect("the standard normal distribution");
-        let half_ln_2pi = 0.5 * std::f64::consts::TAU.ln();
         let is_missing = |x: f64| x > MAX_STATA_DOUBLE;
         let s = args[args.len() - 1];
         if is_missing(s) || s <= 0.0 {
@@ -966,9 +964,9 @@ mod tests {
             _ => unreachable!("two or three numbers"),
         };
         pack_f64(if of.log {
-            -half_ln_2pi - s.ln() - 0.5 * z * z
+            elementary::ln_normal_den(z) - s.ln()
         } else {
-            normal.pdf(z) / s
+            elementary::normal_den(z) / s
         })
     }
 

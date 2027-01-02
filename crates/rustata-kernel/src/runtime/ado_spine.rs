@@ -1742,6 +1742,7 @@ pub(crate) fn handles(cmd_lower: &str) -> bool {
             | "creturn"
             | "_coef_table"
             | "_coef_table_header"
+            | "_prefix_footnote"
             | "_bs_display"
             | "_get_diopts"
             | "_diparm"
@@ -1779,6 +1780,11 @@ pub(crate) fn exec(
         "_coef_table" => exec_coef_table(session, rest, false),
         "_bs_display" => exec_coef_table(session, rest, true),
         "_coef_table_header" => exec_coef_table_header(session, rest),
+        // The notes below a table of results. Rustata's tables print theirs already.
+        "_prefix_footnote" => match split_options(rest).0.trim() {
+            "" => Ok(()),
+            other => Err(SessionError::runtime(101, format!("{other} not allowed"))),
+        },
         "_get_diopts" => exec_get_diopts(session, rest),
         "_diparm" => exec_diparm(session, rest),
         "serset" => super::serset::exec(session, rest),
@@ -3735,14 +3741,14 @@ pub(crate) fn generic_coef_table(session: &StataSession, level: f64) -> Option<S
         Some(StataScalar::Float(d)) if d.is_finite() && *d > 0.0 => Some(*d),
         _ => None,
     };
-    let tail = (1.0 - level / 100.0) / 2.0;
+    use crate::estimation::result::{normal_critical_value, tail_at_level};
     use rustata_mata::stdlib::{Numeric, numeric_function};
-    use statrs::distribution::ContinuousCDF;
     let critical = |df: Option<f64>| match df {
-        Some(d) => Some(crate::estimation::postest::invttail(d, tail)),
-        None => statrs::distribution::Normal::new(0.0, 1.0)
-            .ok()
-            .map(|n| n.inverse_cdf(1.0 - tail)),
+        Some(d) => Some(crate::estimation::postest::invttail(
+            d,
+            tail_at_level(level),
+        )),
+        None => Some(normal_critical_value(level)),
     };
     let common = (df, critical(df));
     let mut rows: [Vec<MatrixCell>; 9] = Default::default();

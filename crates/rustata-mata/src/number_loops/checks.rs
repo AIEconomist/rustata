@@ -1,22 +1,17 @@
 //! What the reader of the loops takes for granted. Debug and test builds check it while they read a
 //! loop, so a fault shows as soon as such a loop is translated, and not only where a number is wrong.
 
-use super::{Before, Do, Exit, Holds, Place, Reader, Waiting};
+use std::collections::BTreeMap;
+
+use super::{Do, Exit, Holds, Place, Reader, Use};
 use crate::bytecode::{BcOp, BytecodeFunc, op_use_def};
 use crate::number_order::checks::{Needs, check_steps};
 
 impl Reader<'_> {
-    /// Every place that somebody reads later, and the register if that is one.
-    fn in_use(&self) -> Vec<(Option<u16>, Place)> {
-        let held = self.held.iter().map(|(&reg, &place)| (Some(reg), place));
-        let waiting = self.waiting.iter().flat_map(|waiting| match waiting {
-            Waiting::Cell { subscripts, .. } => subscripts.as_slice(),
-            Waiting::Call { arguments, .. } => arguments.as_slice(),
-            Waiting::Part { .. } => &[],
-        });
-        let pairs = self.pairs.values().flat_map(|pair| [pair.a, pair.b]);
-        let others = waiting.copied().chain(pairs);
-        held.chain(others.map(|place| (None, place))).collect()
+    /// What somebody reads later, and where it is.
+    fn in_use(&self) -> Vec<(Use, Place)> {
+        let mut state = self.state.clone();
+        state.values().map(|(of, place)| (of, *place)).collect()
     }
 
     /// The size of a matrix is the same each time, so its place can get it again.
@@ -38,41 +33,42 @@ impl Reader<'_> {
             .any(|&(step, result)| result == place || step.reads().any(|read| read == place));
         assert!(
             !is_used && !is_known,
-            "{step:?} changes a number that is in use: {:?} {:?} {:?} {:?}",
-            self.held,
-            self.waiting,
-            self.pairs,
+            "{step:?} changes a number that is in use: {:?} {:?}",
+            self.state,
             self.known,
         );
     }
 
     /// After the instruction `pc`, wherever it leads:
     ///
-    /// - The steps that belong to only one of the ways to the last meeting are still there.
-    /// - A home stands for its own register only. Only a cell is known to have got its number from there.
+    /// - The steps that belong to only one of the ways to the last meeting are still there, unless
+    ///   all of the statement part was given up.
+    /// - Nothing stands at the place of a meeting that is still to come.
     /// - What somebody still reads was made by a step that nobody has taken back.
+    /// - The instruction has not changed what a function gets that still waits for an argument.
     pub(super) fn check_state(&self, pc: usize) {
         let op = &self.func.ops[pc];
+        let kept = match self.code.last() {
+            Some(Do::Leave { .. }) => self.since_target.min(self.before.steps),
+            _ => self.since_target,
+        };
         assert!(
-            self.code.get(..self.since_target) == Some(&self.facts.ways),
+            self.code.get(..kept) == self.facts.ways.get(..kept),
             "{op:?} took back a step of one way",
         );
         if !self.is_reached {
             return;
         }
+        assert!(
+            !self.facts.changes_argument[pc],
+            "{op:?} changes a variable that an open call gets by reference",
+        );
         let in_use = self.in_use();
-        for &(reg, place) in &in_use {
-            let owner = self.homes.iter().find(|&(_, &home)| home == place);
+        for &(of, place) in &in_use {
+            let home = self.homes.iter().find(|&(_, &home)| home == place);
             assert!(
-                owner.is_none_or(|(owner, _)| Some(*owner) == reg),
-                "after {op:?}: register {reg:?} or another value stands for the home of {owner:?}",
-            );
-        }
-        for &(step, place) in &self.known {
-            let is_cell = matches!(step, Do::Cell { .. } | Do::Item { .. });
-            assert!(
-                is_cell || !self.is_home(place),
-                "after {op:?}: {step:?} is known to be at a home",
+                home.is_none_or(|((meeting, _), _)| *meeting <= pc),
+                "after {op:?}: {of:?} stands at the place of {home:?}",
             );
         }
         let places = in_use.iter().map(|&(_, place)| place);
@@ -86,13 +82,18 @@ impl Reader<'_> {
         }
     }
 
+    /// Whether ways that meet bring a value there.
+    fn is_home(&self, place: Place) -> bool {
+        self.homes.values().any(|&home| home == place)
+    }
+
     /// At an exit, the bytecode carries out the statement part that is being read from its start. So
     /// no step of it until here has changed a variable or a cell, or a register that the bytecode
     /// still reads.
     pub(super) fn check_exit(&self) {
         let made = self.code.get(self.before.steps..).unwrap_or_default();
         let registers: Vec<Option<Place>> = (self.facts.needed(self.before.pc))
-            .map(|reg| self.before.place(reg))
+            .map(|reg| self.before.held.get(&reg).copied())
             .collect();
         for step in made.iter().filter(|step| !self.is_size(step)) {
             let is_visible = match step.changes() {
@@ -157,18 +158,11 @@ impl Reader<'_> {
                 Holds::Temporary if self.is_home(place) => usize::MAX,
                 Holds::Temporary => 1,
                 Holds::Local(_) => usize::MAX,
-                Holds::Constant(_) | Holds::Column => 0,
+                Holds::Constant(_) | Holds::One | Holds::Column => 0,
             };
             assert!(count <= most, "{count} steps write place {place}");
         }
         check_steps(&self.code, &[], &self.numbers, &self.needs());
-    }
-}
-
-impl Before {
-    /// Where the bytecode finds a register after the exit.
-    fn place(&self, reg: u16) -> Option<Place> {
-        self.held.get(&reg).or(self.homes.get(&reg)).copied()
     }
 }
 
@@ -182,6 +176,133 @@ pub(super) struct Facts {
     needed: Vec<u64>,
     words: usize,
     num_locals: u16,
+    /// For each instruction, whether it changes a variable or a member that an earlier argument of a
+    /// call has handed over by reference. The bytecode reads it only when the function runs.
+    changes_argument: Vec<bool>,
+}
+
+/// A variable, and the names of the members that lead from there to the one that is meant. `None`
+/// for anything else.
+type Variable<'a> = Option<(u16, Vec<&'a str>)>;
+
+/// What the bytecode holds at an instruction: the arguments of all open calls, and the values and
+/// places that it has named.
+#[derive(Debug, Clone, Default)]
+struct Open<'a> {
+    calls: Vec<Vec<Variable<'a>>>,
+    values: Vec<Variable<'a>>,
+    places: Vec<Variable<'a>>,
+}
+
+/// Every instruction that takes something finds it there.
+const TAKEN: &str = "something that is not open";
+
+impl<'a> Open<'a> {
+    /// The instruction `op` runs. Returns the variable that it changes.
+    fn run(&mut self, op: &BcOp, names: &[&'a str]) -> Variable<'a> {
+        let step = |on: &mut Vec<Variable<'a>>, field_idx: u16| {
+            if let Some((_, path)) = on.last_mut().expect(TAKEN) {
+                path.push(names[field_idx as usize]);
+            }
+        };
+        match *op {
+            BcOp::CallMethodBegin { .. } => {
+                self.values.pop().expect(TAKEN);
+                self.calls.push(Vec::new());
+            }
+            BcOp::CallDirectBegin { .. } | BcOp::CallIndirectBegin { .. } => {
+                self.calls.push(Vec::new());
+            }
+            BcOp::CallPushLocal { local } => {
+                let call = self.calls.last_mut().expect(TAKEN);
+                call.push(Some((local, Vec::new())));
+            }
+            BcOp::CallPushEol => {
+                let value = self.values.pop().expect(TAKEN);
+                self.calls.last_mut().expect(TAKEN).push(value);
+            }
+            BcOp::CallExec { .. } => drop(self.calls.pop().expect(TAKEN)),
+            BcOp::EolPushLocal { local, .. } => self.values.push(Some((local, Vec::new()))),
+            BcOp::EolPushReg { .. } | BcOp::EolPushDeref { .. } => self.values.push(None),
+            BcOp::EolStepField { field_idx, .. } => step(&mut self.values, field_idx),
+            BcOp::EolStepIndex => *self.values.last_mut().expect(TAKEN) = None,
+            BcOp::EolReadSubmatrix { .. }
+            | BcOp::EolReadIndex { .. }
+            | BcOp::EolToReg { .. }
+            | BcOp::AddrOfExprOrLoc { .. } => {
+                self.values.pop().expect(TAKEN);
+            }
+            BcOp::PlacePushLocal { local, .. } => self.places.push(Some((local, Vec::new()))),
+            BcOp::PlacePushDeref { .. } | BcOp::PlacePushArrow { .. } => self.places.push(None),
+            BcOp::PlaceStepField { field_idx, .. } => step(&mut self.places, field_idx),
+            BcOp::PlaceStepIndex | BcOp::PlaceStepSubmatrix { .. } => {
+                *self.places.last_mut().expect(TAKEN) = None;
+            }
+            BcOp::PlaceWritePop {
+                keep_place: true, ..
+            } => return self.places.last().expect(TAKEN).clone(),
+            BcOp::PlaceWritePop { .. } | BcOp::PlaceIncDecPop { .. } => {
+                return self.places.pop().expect(TAKEN);
+            }
+            BcOp::StoreLocal { local, .. }
+            | BcOp::AssignLocalCompound { local, .. }
+            | BcOp::IncDecLocal { local, .. } => return Some((local, Vec::new())),
+            BcOp::SetFieldLocal {
+                local, field_idx, ..
+            } => return Some((local, vec![names[field_idx as usize]])),
+            _ => {}
+        }
+        None
+    }
+
+    /// Another way leads here, too: `f(c ? a : b, …)` can have got `a` or `b`.
+    fn meet(&mut self, other: Self) {
+        for (arguments, others) in self.calls.iter_mut().zip(other.calls) {
+            arguments.extend(others);
+        }
+    }
+}
+
+/// See [`Facts::changes_argument`]. Nothing is open where an instruction leads back or out.
+fn changes_argument(func: &BytecodeFunc) -> Vec<bool> {
+    let names: Vec<&str> = func.field_names.iter().map(|name| &**name).collect();
+    let mut here = Some(Open::default());
+    let mut ways: BTreeMap<usize, Vec<Open<'_>>> = BTreeMap::new();
+    let mut changes = Vec::new();
+    for (pc, op) in func.ops.iter().enumerate() {
+        for other in ways.remove(&pc).unwrap_or_default() {
+            match &mut here {
+                Some(here) => here.meet(other),
+                None => here = Some(other),
+            }
+        }
+        // Nothing leads to some instructions.
+        let mut open = here.take().unwrap_or_default();
+        let changed = open.run(op, &names);
+        let mut arguments = open.calls.iter().flatten();
+        changes.push(changed.is_some() && arguments.any(|argument| *argument == changed));
+        if let BcOp::Jump { target }
+        | BcOp::JumpIfFalse { target, .. }
+        | BcOp::JumpIfNotOptBuiltin { target, .. } = *op
+        {
+            ways.entry(target as usize).or_default().push(open.clone());
+        }
+        if matches!(op, BcOp::JumpBack { .. } | BcOp::Return { .. }) {
+            let Open {
+                calls,
+                values,
+                places,
+            } = &open;
+            let is_empty = calls.is_empty() && values.is_empty() && places.is_empty();
+            assert!(is_empty, "open at the end of a way: {open:?}");
+        }
+        let is_end = matches!(
+            op,
+            BcOp::Jump { .. } | BcOp::JumpBack { .. } | BcOp::Return { .. }
+        );
+        here = (!is_end).then_some(open);
+    }
+    changes
 }
 
 impl Facts {
@@ -229,6 +350,7 @@ impl Facts {
             needed,
             words,
             num_locals: func.num_locals,
+            changes_argument: changes_argument(func),
         }
     }
 

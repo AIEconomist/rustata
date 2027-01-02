@@ -530,7 +530,8 @@ pub(crate) fn with_prefixes(
         // request unwinds (Stata's `capture` would only defer the Break to the next boundary).
         Err(err) if err.is_interrupted() && session.cancel_token().is_cancelled() => Err(err),
         Err(err) => {
-            if effective_output {
+            // An error without words has printed what there is to say.
+            if effective_output && err.to_string().trim_start() != format!("(r({}))", err.rc()) {
                 session.set_output_enabled(true);
                 session.write_output_line(&format!("{err}\nr({});", err.rc()));
                 session.set_output_enabled(prev_output_enabled);
@@ -2150,6 +2151,10 @@ fn dispatch_command(
 ) -> Result<Flow, SessionError> {
     let _estimation_guard = EstimationDispatchGuard::enter();
     let generation = session.estimation_generation();
+    let has_own_dates = session.has_old_dates() && expr_ext::reads_own_dates(session, body);
+    if has_own_dates {
+        session.replace_own_dates(true);
+    }
     let result = if session.is_watched() {
         repetitions::watched_command(session, body, |session| {
             run_command(session, ctx, line_number, body)
@@ -2157,6 +2162,9 @@ fn dispatch_command(
     } else {
         run_command(session, ctx, line_number, body)
     };
+    if has_own_dates {
+        session.replace_own_dates(false);
+    }
     finish_estimation_dispatch(session, generation, result.is_ok());
     // What Rustata does not support changes nothing.
     if let Err(stop) = &result
@@ -3474,6 +3482,7 @@ fn run_own_command(
                 return Ok(Flow::Normal);
             }
             if crate::commands::data_glue::windows::exec_window_command(session, cmd_word, rest)?
+                || crate::commands::webuse::exec_webuse(session, cmd_word, rest)?
                 || crate::commands::help::exec_help(session, cmd_word, rest)
             {
                 return Ok(Flow::Normal);
@@ -4937,6 +4946,8 @@ fn exec_user_program(
     // Black-box Stata 19.5: a `version` statement inside a program holds only until the program
     // returns (callees inherit it; `c(version)` is the caller's again afterwards).
     let caller_versions = session.versions();
+    let caller_rng = session.rng_setting();
+    let caller_own_dates = session.replace_own_dates(false);
     session.set_arguments(args_text);
 
     let stream = control_flow::LineStream::of_program(program);
@@ -4949,7 +4960,9 @@ fn exec_user_program(
     let generation_before_exit = session.estimation_generation();
     session.with_unnoted_spine(ado_spine::exit_program);
     restore_estimation(session, generation_before_exit);
+    session.replace_own_dates(caller_own_dates);
     session.set_versions(caller_versions);
+    session.select_rng(caller_rng);
     if let Some(saved) = sortpreserve {
         session.restore_at_program_end();
         end_sortpreserve(session, saved);
@@ -5456,7 +5469,9 @@ fn exec_frame_command(
                     end.ok_or_else(|| SessionError::syntax("unterminated '(' in frame post"))?;
                 let inner = s[1..end].trim();
                 let ast = crate::runtime::expr::parse_expr(inner)?;
-                let v = crate::runtime::expr::eval_expr(&ast, session, None)?;
+                let v = session.with_own_dates(|session| {
+                    crate::runtime::expr::eval_expr(&ast, session, None)
+                })?;
                 vals.push(v);
                 s = s[end + 1..].trim();
             }
@@ -5496,8 +5511,9 @@ fn exec_frame_command(
             let (vars_raw, if_expr, in_range) = crate::commands::extract_if_in(main)?;
             let keep_vars =
                 crate::commands::resolve_varlist(session.dataset(), vars_raw.trim(), true)?;
-            let mask =
-                crate::commands::eval_row_mask(session, if_expr.as_deref(), in_range.as_ref())?;
+            let mask = session.with_own_dates(|session| {
+                crate::commands::eval_row_mask(session, if_expr.as_deref(), in_range.as_ref())
+            })?;
             let mut subset = session.dataset().clone();
             subset.retain_rows(&mask)?;
             subset.set_active_sample(None)?;

@@ -5736,6 +5736,15 @@ impl MataHost for StataSession {
             .map_err(passthrough)
     }
 
+    fn st_dropvar_all(&mut self) -> MataResult<()> {
+        let names = self.dataset().variables().iter().map(|v| v.name.clone());
+        let names: Vec<String> = names.collect();
+        let dataset = self.dataset_mut();
+        dataset.remove_variables(&names).map_err(passthrough)?;
+        dataset.reset_without_variables();
+        Ok(())
+    }
+
     fn st_keepvar(&mut self, names: &[String]) -> MataResult<()> {
         let keep = exact_variables(self.dataset(), names)?;
         let drop: Vec<String> = self

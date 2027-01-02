@@ -21,6 +21,7 @@
 //! Functions and options outside the enumerated scope return an explicit `_rc = 199`.
 
 mod concat;
+mod draws;
 mod modes;
 mod rows;
 mod sorts;
@@ -57,12 +58,10 @@ use crate::dataset::{
     sort_key_row_pairs_with_threads, sort_numbers,
 };
 use crate::estimation::estimates::with_changed_flag_kept;
-use crate::estimation::sample::{
-    WeightKind, WeightSpec, extract_weight_clause, refuse_random_sample,
-};
+use crate::estimation::sample::{WeightKind, WeightSpec, extract_weight_clause};
 use crate::runtime::expr::{
-    BoundEvalCtx, BoundNumExpr, ByGroupContext, DenseRows, Expr, FLAT_BLOCK_LEN, eval_expr,
-    expr_counts_rows, expr_may_read, parse_expr,
+    BoundEvalCtx, BoundNumExpr, ByGroupContext, DenseRows, Expr, FLAT_BLOCK_LEN,
+    draws as draws_numbers, eval_expr, expr_counts_rows, expr_may_read, parse_expr,
 };
 use crate::runtime::expr_ext::{
     format_parsed, move_row_captures, parse_display_format, stata_number,
@@ -252,7 +251,7 @@ fn eval_numeric_exp_opt(
     }
     if !any_on && len > 0 {
         // Still type-check the expression (Stata evaluates it even when no row is selected).
-        let probe = eval_expr(&ast, session, Some(0))?;
+        let probe = session.without_drawing(|| eval_expr(&ast, session, Some(0)))?;
         if probe.is_string() {
             return Err(SessionError::type_mismatch("type mismatch"));
         }
@@ -293,14 +292,15 @@ fn eval_numeric_exp(
     eval_numeric_exp_opt(session, exp, Some(mask))
 }
 
-/// The values that `f`, which evaluates `expr`, gives for the data as `by by_vars:` sees them:
+/// The values that `f`, which evaluates `exprs`, gives for the data as `by by_vars:` sees them:
 /// sorted by group, with the rows of a group in the order `sort` gives them. `f` gets the row of the
 /// data that stands in each row (`None`: the data are sorted already); its values are returned in
-/// the order of the data.
+/// the order of the data. `_n` counts the rows of the group if `in_groups`, or else all sorted rows.
 fn within_groups<T: Copy>(
     session: &mut StataSession,
     by_vars: &[String],
-    expr: &Expr,
+    exprs: &[&Expr],
+    in_groups: bool,
     f: impl FnOnce(&StataSession, Option<&[usize]>) -> Result<Vec<T>, SessionError>,
 ) -> Result<Vec<T>, SessionError> {
     let threads = session.processors();
@@ -322,7 +322,7 @@ fn within_groups<T: Copy>(
                 .iter()
                 .map(|var| &var.name)
                 .filter(|&name| !by_vars.contains(name) && !settings.contains(&Some(name.as_str())))
-                .filter(|name| !expr_may_read(expr, name))
+                .filter(|name| !exprs.iter().any(|expr| expr_may_read(expr, name)))
                 .cloned()
                 .collect();
             sorted.remove_variables(&unread)?;
@@ -334,7 +334,7 @@ fn within_groups<T: Copy>(
         None => None,
     };
     let values = ByGroupContext::from_contiguous_keys(session, by_vars).and_then(|context| {
-        let previous = session.set_by_group_context(Some(context));
+        let previous = session.set_by_group_context(in_groups.then_some(context));
         // It names rows of the data in their own order.
         let restriction = session.set_row_restriction(None);
         let values = f(session, order.as_deref());
@@ -624,12 +624,14 @@ struct EgenCall {
     in_mask: Option<Vec<bool>>,
     /// The rows of `mask`, if they are few and the function can do with these alone.
     few_rows: Option<Vec<usize>>,
+    /// Set if the argument or the condition draws random numbers.
+    draws: Option<draws::Draws>,
     by_vars: Vec<String>,
     by_from_option: bool,
     opts: Vec<ParsedOption>,
     /// The argument expression evaluated over the sample, computed once and shared by the
-    /// generated variable and the `r()` results (a stochastic argument such as `runiform()`
-    /// must draw exactly once per selected observation, as in Stata).
+    /// generated variable and the `r()` results, so that random numbers in it are drawn once.
+    /// Functions that read it again and again are in [`draws`].
     values: std::cell::RefCell<Option<Vec<StataNum>>>,
     /// The same in `few_rows` alone.
     few_values: std::cell::RefCell<Option<Vec<StataNum>>>,
@@ -668,7 +670,7 @@ impl EgenCall {
     /// The argument expression over the sample (evaluated on first use only), missing outside
     /// it.
     ///
-    /// Black-box Stata 19.5 (seed 666, 18 observations): `total/sum/mean/sd/min/max/count`
+    /// Black-box Stata 19.5 (seed 666, 18 observations): without groups `total/sum/mean/sd/min/max/count`
     /// evaluate the expression for every observation of the `in` range (all observations
     /// without `in`), whatever the `if` condition (`egen m = mean(runiform()) if g == 1` draws
     /// 18 times, `in 4/9` draws 6, `if g == 1 in 4/12` draws 9), while `median()` and
@@ -732,6 +734,14 @@ impl EgenCall {
         }
     }
 
+    /// The mask for data whose rows stand in `order`.
+    fn mask_in(&self, order: Option<&[usize]>) -> Vec<bool> {
+        match order {
+            Some(order) => order.iter().map(|&row| self.mask[row]).collect(),
+            None => self.mask.clone(),
+        }
+    }
+
     fn only_selected(&self, values: &mut [StataNum]) {
         if !self.all_selected {
             for (value, &on) in values.iter_mut().zip(&self.mask) {
@@ -756,14 +766,13 @@ impl EgenCall {
         let Some(expr) = row_counting_expr(&self.args) else {
             return Ok(());
         };
-        let mut values = within_groups(session, &self.by_vars, &expr, |session, order| {
-            // `sum()` leaves out the rows that are not selected in these two only.
-            let selected = matches!(self.func.as_str(), "min" | "max").then(|| match order {
-                Some(order) => order.iter().map(|&row| self.mask[row]).collect(),
-                None => self.mask.clone(),
-            });
-            eval_numeric_exp_opt(session, &self.args, selected.as_deref())
-        })?;
+        let mut values =
+            within_groups(session, &self.by_vars, &[&expr], true, |session, order| {
+                // `sum()` leaves out the rows that are not selected in these two only.
+                let selected = matches!(self.func.as_str(), "min" | "max");
+                let selected = selected.then(|| self.mask_in(order));
+                eval_numeric_exp_opt(session, &self.args, selected.as_deref())
+            })?;
         self.only_selected(&mut values);
         *self.values.borrow_mut() = Some(values);
         Ok(())
@@ -855,18 +864,30 @@ fn exec_egen(session: &mut StataSession, rest: &str) -> Result<(), SessionError>
     if func == "count" && egen_argument_is_string(session, &args) {
         args = format!("cond(({args}) != \"\", 1, .)");
     }
-    let before = session.rng_state();
+    let draws = draws::Draws::new(
+        session,
+        &func,
+        &args,
+        if_expr.as_deref(),
+        in_range.is_some(),
+        !by_vars.is_empty(),
+        kept_opts.iter().any(|opt| opt.name == "missing"),
+    )?;
+    // A condition that is drawn again and again is not read here.
+    let drawn_again = draws.as_ref().is_some_and(draws::Draws::draws_condition);
+    let condition = if_expr.as_deref().filter(|_| !drawn_again);
     // Black-box Stata 19.5: under a `by:` prefix and with `by()`, `_n`/`_N` in the `if` qualifier
     // evaluate within each by-group (e.g. `bysort g: egen s = seq() if _n != 3`). With `in`, which
     // only `by()` allows, they count the rows of the dataset.
-    let counting = if_expr
-        .as_deref()
+    // Random numbers in it are drawn in the order of the groups, too.
+    let counting = condition
         .filter(|_| by_from_option && in_range.is_none())
-        .and_then(row_counting_expr);
+        .and_then(|source| parse_expr(source).ok())
+        .filter(|expr| expr_counts_rows(expr) || draws_numbers(expr));
     let selection = match counting {
         Some(expr) => {
-            let holds = within_groups(session, &by_vars, &expr, |session, _| {
-                eval_row_mask(session, if_expr.as_deref(), None)
+            let holds = within_groups(session, &by_vars, &[&expr], true, |session, _| {
+                eval_row_mask(session, condition, None)
             })?;
             let mut mask = eval_row_mask(session, None, None)?;
             for (on, holds) in mask.iter_mut().zip(holds) {
@@ -874,31 +895,8 @@ fn exec_egen(session: &mut StataSession, rest: &str) -> Result<(), SessionError>
             }
             RowSelection::Mask(mask)
         }
-        None => eval_row_selection(session, if_expr.as_deref(), in_range.as_ref())?,
+        None => eval_row_selection(session, condition, in_range.as_ref())?,
     };
-    // These draw random numbers in `if` once. Others compute from one sample and fill another, and
-    // with groups the data are sorted first (black-box).
-    let once = [
-        "median",
-        "pctile",
-        "rank",
-        "mode",
-        "tag",
-        "group",
-        "cut",
-        "seq",
-        "rowmean",
-        "rowmin",
-        "rowmax",
-        "rowmedian",
-        "rowpctile",
-        "anycount",
-        "anymatch",
-        "anyvalue",
-    ];
-    if !by_vars.is_empty() || !once.contains(&func.as_str()) {
-        refuse_random_sample(session, &before, &format!("egen, {func}()"))?;
-    }
     let saved_ctx = session.set_by_group_context(None);
     let in_mask = if in_range.is_some() {
         eval_row_mask(session, None, in_range.as_ref()).map(Some)
@@ -970,6 +968,7 @@ fn exec_egen(session: &mut StataSession, rest: &str) -> Result<(), SessionError>
         mask,
         in_mask,
         few_rows,
+        draws,
         by_vars,
         by_from_option,
         opts: kept_opts,
@@ -978,9 +977,11 @@ fn exec_egen(session: &mut StataSession, rest: &str) -> Result<(), SessionError>
         whole: std::cell::OnceCell::new(),
     };
     let saved_ctx = session.set_by_group_context(None);
-    let result = call
-        .evaluate_within_groups(session)
-        .and_then(|()| run_egen(session, &call));
+    let prepared = match &call.draws {
+        Some(draws) => draws.keep_values(session, &call),
+        None => call.evaluate_within_groups(session),
+    };
+    let result = prepared.and_then(|()| run_egen(session, &call));
     session.set_by_group_context(saved_ctx);
     let ran_ado = result?;
     if ran_ado {
@@ -1485,11 +1486,27 @@ fn build_egen_packed_col<P: PackedNum + Send + Sync>(
     PackedCol::from(data)
 }
 
+/// Adds the new variable with a value for every row.
+fn add_drawn(
+    session: &mut StataSession,
+    call: &EgenCall,
+    cells: &[StataNum],
+) -> Result<(), SessionError> {
+    let storage = call.storage.unwrap_or(session.default_numeric_type());
+    add_numeric_var(session, &call.newvar, storage, cells, None)?;
+    report_missing_generated(session, cells);
+    Ok(())
+}
+
 fn egen_group_stat(
     session: &mut StataSession,
     call: &EgenCall,
     stat: GroupStat,
 ) -> Result<(), SessionError> {
+    if let Some(draws) = call.draws.as_ref().filter(|draws| draws.reads_again(call)) {
+        let cells = draws.cells(session, call, |x, _, _| x)?;
+        return add_drawn(session, call, &cells);
+    }
     let missing_opt = call.flag("missing", 1);
     // With `missing`, `min()` and `max()` also look at missing values.
     let with_missing = missing_opt && matches!(stat, GroupStat::Min | GroupStat::Max);
@@ -1934,6 +1951,11 @@ fn egen_std(session: &mut StataSession, call: &EgenCall) -> Result<(), SessionEr
     if target_sd <= 0.0 {
         return Err(SessionError::runtime(125, "sd() must be positive"));
     }
+    if let Some(draws) = call.draws.as_ref().filter(|draws| draws.reads_again(call)) {
+        let scaled = |x: f64, mean: f64, sd: f64| (x - mean) / sd * target_sd + target_mean;
+        let cells = draws.cells(session, call, scaled)?;
+        return add_std(session, call, None, &cells);
+    }
     let Sample {
         rows,
         values,
@@ -1964,12 +1986,22 @@ fn egen_std(session: &mut StataSession, call: &EgenCall) -> Result<(), SessionEr
             _ => MISSING,
         })
         .collect();
+    add_std(session, call, rows, &out)
+}
+
+/// Adds the new variable of `std()`, which has the values `out` in `rows`.
+fn add_std(
+    session: &mut StataSession,
+    call: &EgenCall,
+    rows: Option<&[usize]>,
+    out: &[StataNum],
+) -> Result<(), SessionError> {
     let storage = call.storage.unwrap_or(session.default_numeric_type());
     let std_label_bytes = crate::byte_text::truncate_label_bytes(
         format!("Standardized values of {}", call.args.trim()).as_bytes(),
         80,
     );
-    let col = call.column(rows, storage, &out)?;
+    let col = call.column(rows, storage, out)?;
     let mut var = StataVariable::new(call.newvar.as_str(), col);
     var.set_label_bytes(Some(std_label_bytes));
     session.dataset_mut().add_variable(var)?;
@@ -2511,8 +2543,9 @@ fn egen_rank(session: &mut StataSession, call: &EgenCall) -> Result<(), SessionE
         values,
         ids,
         n_groups,
-    } = call.sample(session, |call| {
-        eval_numeric_exp(session, &call.args, &call.mask)
+    } = call.sample(session, |call| match call.values.borrow().as_ref() {
+        Some(values) => Ok(values.clone()),
+        None => eval_numeric_exp(session, &call.args, &call.mask),
     })?;
     let field = call.flag("field", 1);
     let track = call.flag("track", 1);
@@ -7578,6 +7611,11 @@ fn egen_pc(session: &mut StataSession, call: &EgenCall) -> Result<(), SessionErr
             )));
         }
     }
+    let scale = if prop { 1.0 } else { 100.0 };
+    if let Some(draws) = call.draws.as_ref().filter(|draws| draws.reads_again(call)) {
+        let cells = draws.cells(session, call, |x, _, sum| x / sum * scale)?;
+        return add_drawn(session, call, &cells);
+    }
     let values = call.values(session)?;
     let (ids, n_groups) = group_index(session.dataset(), &call.by_vars, session.processors())?;
     let mut sums = vec![0.0f64; n_groups];
@@ -7586,7 +7624,6 @@ fn egen_pc(session: &mut StataSession, call: &EgenCall) -> Result<(), SessionErr
             sums[ids[row]] += x;
         }
     }
-    let scale = if prop { 1.0 } else { 100.0 };
     let out: Vec<StataNum> = (0..call.mask.len())
         .map(|r| {
             if !call.mask[r] {
