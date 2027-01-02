@@ -14035,6 +14035,10 @@ pub fn exec_esize(session: &mut StataSession, rest: &str) -> Result<(), SessionE
 /// Execute `hausman name_consistent [name_efficient] [, constant alleqs skipeqs(...) equations(...)
 /// force df(#) sigmamore sigmaless tconsistent(...) tefficient(...)]`.
 pub fn exec_hausman(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
+    crate::commands::without_r_after_failure(session, |session| exec_hausman_inner(session, rest))
+}
+
+fn exec_hausman_inner(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
     let (main_raw, opts_raw) = crate::commands::split_options(rest);
     let mut names_tok: Vec<&str> = main_raw.split_whitespace().collect();
     if names_tok.is_empty() || names_tok.len() > 2 {
@@ -14113,6 +14117,21 @@ pub fn exec_hausman(session: &mut StataSession, rest: &str) -> Result<(), Sessio
         return Err(SessionError::runtime(
             198,
             "options sigmamore and sigmaless may not be combined",
+        ));
+    }
+
+    // Black-box Stata 19.5: the active results count as those that they were stored as.
+    let active = session.e_returns().get_macro("_estimates_name");
+    let stored_as = |name| {
+        if name == "." {
+            active.unwrap_or(".")
+        } else {
+            name
+        }
+    };
+    if stored_as(name_c.as_str()) == stored_as(name_e.as_str()) {
+        return Err(SessionError::syntax(
+            "hausman needs two different estimation results",
         ));
     }
 
@@ -14248,7 +14267,8 @@ pub fn exec_hausman(session: &mut StataSession, rest: &str) -> Result<(), Sessio
             })?;
             match_eq_pair(eq_c, eq_e, &mut matched);
         }
-    } else if alleqs {
+    } else if alleqs || !skipeqs.is_empty() {
+        // Black-box Stata 19.5: `skipeqs()` stands for `alleqs`, too.
         for eq_c in &eqs_c {
             if skipeqs.iter().any(|s| s == eq_c) {
                 continue;
@@ -14257,8 +14277,23 @@ pub fn exec_hausman(session: &mut StataSession, rest: &str) -> Result<(), Sessio
                 match_eq_pair(eq_c, eq_c, &mut matched);
             }
         }
-    } else if let (Some(eq_c), Some(eq_e)) = (eqs_c.first(), eqs_e.first()) {
-        match_eq_pair(eq_c, eq_e, &mut matched);
+    } else {
+        // Black-box Stata 19.5: the first equations with a coefficient to test, which leaves out the
+        // base outcome of `mlogit`. With different names, such as those of two outcomes, they have
+        // nothing in common.
+        let first_eq = |mat: &StataMatrix, v_mat: &StataMatrix| {
+            let mut columns = mat.col_stripes.iter().enumerate();
+            columns
+                .find(|(at, (eq, name))| {
+                    !eq.starts_with('/') && !is_omitted_or_base(v_mat, *at, name)
+                })
+                .map(|(_, (eq, _))| eq.clone())
+        };
+        if let Some(eq_c) = first_eq(bc_mat, vc_mat)
+            && first_eq(be_mat, ve_mat).as_ref() == Some(&eq_c)
+        {
+            match_eq_pair(&eq_c, &eq_c, &mut matched);
+        }
     }
 
     if matched.is_empty() {

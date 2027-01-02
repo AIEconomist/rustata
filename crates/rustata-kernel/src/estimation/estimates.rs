@@ -95,7 +95,9 @@ pub fn exec_estimates(session: &mut StataSession, rest: &str) -> Result<(), Sess
     } else if sub_lower.len() >= 3 && "table".starts_with(&sub_lower) {
         exec_estimates_table(session, &tail_tokens, &opts)
     } else if sub_lower.len() >= 4 && "stats".starts_with(&sub_lower) {
-        exec_estimates_stats(session, &tail_tokens, &opts)
+        crate::commands::without_r_after_failure(session, |session| {
+            exec_estimates_stats(session, &tail_tokens, &opts)
+        })
     } else if matches!(
         sub_lower.as_str(),
         "post"
@@ -214,6 +216,12 @@ fn exec_estimates_store(
     fit_notes(session, &[]);
     let mut e_returns = session.e_returns().clone();
     let mut estimation = session.active_estimation().cloned();
+    if name == "_all" {
+        // Black-box Stata 19.5: these take the place of all others, also of those on hold.
+        with_changed_flag_kept(session, |session| {
+            crate::runtime::ado_spine::exec_estimates(session, "clear")
+        })?;
+    }
     e_returns.set_macro("_estimates_name", name.to_string());
     if let Some(est) = estimation.as_mut() {
         est.macros
@@ -341,23 +349,11 @@ fn exec_estimates_restore(session: &mut StataSession, args: &[&str]) -> Result<(
     let n_obs = session.dataset().n_obs();
     let var_name = slot.effective_sample_var();
     // Physical cells: `1`/`0`, or a missing tag for rows added after `estimates store`.
-    let physical = if let Some(var) = session.dataset().variable(&var_name) {
-        if !var.storage_type().is_numeric() {
-            return Err(SessionError::runtime(
-                109,
-                format!("variable {var_name} is not numeric"),
-            ));
-        }
-        let Some(cells) = sample_cells(var.data()) else {
-            return Err(SessionError::runtime(
-                6,
-                format!("variable {var_name} contains values other than 0 and 1"),
-            ));
-        };
-        Some(cells)
-    } else {
-        None
-    };
+    let variable = session.dataset().variable(&var_name);
+    let is_there = variable.is_some();
+    let numeric = variable.filter(|var| var.storage_type().is_numeric());
+    let physical = numeric.and_then(|var| sample_cells(var.data()));
+    let has_other_values = numeric.is_some() && physical.is_none();
     let restored_mask: Vec<bool> = match &physical {
         Some(cells) => cells.iter().map(|cell| *cell == IN_SAMPLE).collect(),
         None => vec![false; n_obs],
@@ -398,7 +394,20 @@ fn exec_estimates_restore(session: &mut StataSession, args: &[&str]) -> Result<(
             let _ = session.set_stored_estimate_sample(name, restored_mask);
         }
     } else {
+        // Black-box Stata 19.5: without a usable variable the results come back with an empty
+        // sample, and a text variable goes. One with other numbers is an error besides, after which
+        // the results are active but no longer stored.
         session.dataset_mut().remove_stored_sample(name);
+        if is_there {
+            remove_sample_variable(session, &var_name);
+        }
+        if has_other_values {
+            session.remove_stored_estimate(name);
+            return Err(SessionError::runtime(
+                6,
+                format!("variable {var_name} contains values other than 0 and 1"),
+            ));
+        }
     }
     session.set_last_rc(0);
     session.write_output_line(&format!("(results {name} are active now)"));
@@ -1529,6 +1538,8 @@ fn exec_estimates_drop(session: &mut StataSession, args: &[&str]) -> Result<(), 
         return exec_estimates_clear(session);
     }
 
+    // Black-box Stata 19.5: also when a name is not found.
+    session.r_returns_mut().clear();
     // Expand Stata wildcards (`*`, `?`) against stored names in insertion order and validate
     // atomically before mutating.
     let existing = session.stored_estimate_names().to_vec();
@@ -1629,12 +1640,12 @@ fn post_dropped_names(session: &mut StataSession, dropped: &[String]) {
 }
 
 fn exec_estimates_dir(session: &mut StataSession, args: &[&str]) -> Result<(), SessionError> {
+    session.r_returns_mut().clear();
     // Black-box Stata 19.5: a result that the list names twice is listed twice.
     let mut names: Vec<String> = Vec::new();
     for &arg in if args.is_empty() { &["_all"][..] } else { args } {
         names.extend(listed_results(session, arg)?);
     }
-    session.r_returns_mut().clear();
     if !names.is_empty() {
         // An empty store posts no `r(names)` at all (Stata 19.5).
         session.r_returns_mut().set_macro("names", names.join(" "));
@@ -1789,6 +1800,9 @@ fn sync_est_sample_cells_var(
 //   beyond the sets in the file `r(111)`. The loaded results are unnamed (no
 //   `e(_estimates_name)`), `e(sample)` is empty (no observation is in it) and `r()` is left
 //   as it was.
+// - Once the command line is read, a failed `estimates use` leaves no active results, whatever
+//   is wrong with the file. A mistake in the command line and a failed `estimates save` or
+//   `estimates store` leave them as they were. Stored results always stay.
 
 const STER_FORMAT: &str = "rustata-ster";
 const STER_VERSION: u32 = 1;
@@ -2012,6 +2026,22 @@ fn exec_estimates_save(
     Ok(())
 }
 
+/// The results that `estimates use` loads, the first ones with `number` 1.
+fn read_ster_entry(
+    session: &StataSession,
+    path: &std::path::Path,
+    number: i64,
+) -> Result<SterEntry, SessionError> {
+    let file = read_ster(session, path)?;
+    let idx = usize::try_from(number - 1).unwrap_or(usize::MAX);
+    file.estimates.into_iter().nth(idx).ok_or_else(|| {
+        SessionError::runtime(
+            111,
+            format!("estimation result {number} not found in {}", path.display()),
+        )
+    })
+}
+
 fn exec_estimates_use(
     session: &mut StataSession,
     args: &[&str],
@@ -2035,14 +2065,12 @@ fn exec_estimates_use(
     if number < 1 {
         return Err(SessionError::runtime(125, "number() must be positive"));
     }
-    let path = ster_path(raw);
-    let file = read_ster(session, &path)?;
-    let idx = usize::try_from(number - 1).unwrap_or(usize::MAX);
-    let Some(entry) = file.estimates.into_iter().nth(idx) else {
-        return Err(SessionError::runtime(
-            111,
-            format!("estimation result {number} not found in {}", path.display()),
-        ));
+    let entry = match read_ster_entry(session, &ster_path(raw), number) {
+        Ok(entry) => entry,
+        Err(err) => {
+            session.clear_estimation();
+            return Err(err);
+        }
     };
     let mut e_returns = entry.e_returns;
     e_returns.macros.remove("_estimates_name");
@@ -3432,6 +3460,10 @@ fn exec_estimates_stats(
 
 /// Execute `lrtest modelspec1 [modelspec2] [, stats dir force df(#)]`.
 pub fn exec_lrtest(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
+    crate::commands::without_r_after_failure(session, |session| exec_lrtest_inner(session, rest))
+}
+
+fn exec_lrtest_inner(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
     session.clear_displayed_etable();
     let (main, opts_raw) = split_options(rest);
     let mut df_override: Option<f64> = None;

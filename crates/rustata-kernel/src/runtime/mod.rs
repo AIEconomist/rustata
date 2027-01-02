@@ -1196,6 +1196,11 @@ fn run_by_per_group(
         (parsed_once && mentions_returns(inner_body, b'r')).then(|| session.r_returns().clone());
     let mut outcome = Ok(Flow::Normal);
     let mut any_group = false;
+    let overall = is("ci", 2)
+        .then(|| crate::commands::nonparam::ci_without_total(inner_body))
+        .flatten();
+    let inner_body = overall.as_deref().unwrap_or(inner_body);
+    let mut r_at_last_group = None;
     let outer_later_group = session.in_later_by_group;
     for (start, end) in bounds {
         session.in_later_by_group = start > 0;
@@ -1210,6 +1215,9 @@ fn run_by_per_group(
                 outcome = Err(err);
                 break;
             }
+        }
+        if overall.is_some() {
+            r_at_last_group = Some(session.r_returns().clone());
         }
         let last_r = first_r
             .as_ref()
@@ -1256,6 +1264,20 @@ fn run_by_per_group(
     session.in_later_by_group = outer_later_group;
     session.set_dataset(original);
     session.set_by_group_context(previous);
+    // Black-box Stata 19.5: `total` adds the interval of all rows, where `if` and weights see the
+    // whole data and the `r()` of before the last group. Its results are those that stay.
+    if outcome.is_ok()
+        && let Some(r_returns) = r_at_last_group
+    {
+        *session.r_returns_mut() = r_returns;
+        if session.output_enabled() {
+            write_by_header(session, "-> Total", true);
+        }
+        match dispatch_command(session, ctx, line_number, inner_body) {
+            Err(err) if !rc0 || err.rc() == 1 => return Err(err),
+            _ => {}
+        }
+    }
     outcome
 }
 

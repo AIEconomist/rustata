@@ -1807,6 +1807,21 @@ fn poisson_counts(
 /// Execute `ci means|proportions|variances [varlist] [if] [in] [weight] [, options]`, and below
 /// version 14.1 `ci [varlist] [if] [in] [weight] [, binomial poisson options]`.
 pub fn exec_ci(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
+    super::without_r_after_failure(session, |session| exec_ci_inner(session, rest))
+}
+
+/// `ci ..., total` without `total`, if the option is there. It is only for `by`, which runs the
+/// command for each group and then for all rows.
+pub(crate) fn ci_without_total(body: &str) -> Option<String> {
+    let (main, opts) = split_options(body);
+    let mut words = crate::runtime::ado_loader::split_option_tokens(opts);
+    let at = words.iter().position(|word| word.raw == "total")?;
+    words.remove(at);
+    let words: Vec<String> = words.into_iter().map(|word| word.raw).collect();
+    Some(format!("{main}, {}", words.join(" ")))
+}
+
+fn exec_ci_inner(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
     let trimmed = rest.trim();
     let (first_tok, after_first) = match trimmed.split_once(char::is_whitespace) {
         Some((a, b)) => (a, b.trim()),
@@ -1828,7 +1843,6 @@ pub fn exec_ci(session: &mut StataSession, rest: &str) -> Result<(), SessionErro
     } else if fl.len() >= 3 && "variances".starts_with(&fl) {
         ("variances", after_first)
     } else {
-        session.r_returns_mut().clear();
         return Err(SessionError::syntax(
             "ci needs `means`, `proportions` or `variances` before the variables",
         ));
@@ -1840,7 +1854,7 @@ pub fn exec_ci(session: &mut StataSession, rest: &str) -> Result<(), SessionErro
     let mut method: Option<&str> = None;
     let mut report_sd = false;
     let mut is_poisson = false;
-    let (mut has_level, mut has_total) = (false, false);
+    let mut has_level = false;
     let mut exposure: Option<String> = None;
     for opt in parse_options(opts_raw)? {
         let l = opt.raw_name.as_str();
@@ -1881,7 +1895,9 @@ pub fn exec_ci(session: &mut StataSession, rest: &str) -> Result<(), SessionErro
         } else if mode == "variances" && l == "bonett" {
             return Err(SessionError::not_implemented("ci variances, bonett"));
         } else if is("total", 5) {
-            has_total = true;
+            return Err(SessionError::syntax(
+                "option total may only be given once, and only with by",
+            ));
         } else if !(l.len() >= 3 && "separator".starts_with(l)) {
             return Err(SessionError::syntax(format!(
                 "option {} not allowed on ci",
@@ -1907,10 +1923,6 @@ pub fn exec_ci(session: &mut StataSession, rest: &str) -> Result<(), SessionErro
     }
     let exposure = exposure.pop();
     is_poisson |= exposure.is_some();
-    if is_poisson && has_total {
-        // `r()` would hold the last group where it must hold the total.
-        return Err(SessionError::not_implemented("ci, poisson total"));
-    }
     let prop_method = method.unwrap_or("exact");
     let (body, weight) = extract_weight_clause(main_raw)?;
     let w_kind = weight.as_ref().map(|w| w.kind);
@@ -2159,8 +2171,16 @@ pub fn exec_ci(session: &mut StataSession, rest: &str) -> Result<(), SessionErro
             }
         }
     }
-    if mode == "means" && session.r_returns().scalars.is_empty() {
-        post_ci(session, [f64::NAN; 5]);
+    // Without a variable that holds numbers.
+    if session.r_returns().scalars.is_empty() {
+        if mode == "means" {
+            post_ci(session, [f64::NAN; 5]);
+        } else if mode == "variances" {
+            let sd = report_sd.then_some("sd");
+            for name in ["N", "Var"].into_iter().chain(sd).chain(["lb", "ub"]) {
+                set_r_num(session, name, f64::NAN);
+            }
+        }
     }
     let r = session.r_returns_mut();
     if is_old {

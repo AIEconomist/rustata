@@ -900,6 +900,18 @@ impl Iterator for SelectedRows<'_> {
     }
 }
 
+/// Run a command that leaves no `r()` when it fails, not even that of an earlier command.
+pub(crate) fn without_r_after_failure<T>(
+    session: &mut StataSession,
+    run: impl FnOnce(&mut StataSession) -> Result<T, SessionError>,
+) -> Result<T, SessionError> {
+    let result = run(session);
+    if result.is_err() {
+        session.r_returns_mut().clear();
+    }
+    result
+}
+
 /// Evaluate combined `if` and `in` qualifiers (plus active `by`-group row restriction) into a
 /// compact [`RowSelection`], using the prepared columns of the dataset and [`BoundNumExpr`]
 /// when safe.

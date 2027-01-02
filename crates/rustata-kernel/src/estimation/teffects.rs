@@ -3210,6 +3210,14 @@ fn exec_nnmatch(
                 ));
             }
 
+            // Black-box Stata 19.5: also with a valid `control()` or `tlevel()`.
+            if parsed_ba.is_some() && t_vals.iter().any(|&t| t != 0.0 && t != 1.0) {
+                return Err(SessionError::runtime(
+                    2000,
+                    "no observations: biasadj() needs a treatment variable that is 0 or 1",
+                ));
+            }
+
             let n_ctrl: f64 = (0..n).filter(|&i| t_bin[i] == 0).map(|i| w[i]).sum();
             let n_trt: f64 = (0..n).filter(|&i| t_bin[i] == 1).map(|i| w[i]).sum();
             let n_eff = n_ctrl + n_trt;
