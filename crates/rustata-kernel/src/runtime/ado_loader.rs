@@ -9747,7 +9747,7 @@ const NATIVE_WORDS: &[&str] = &[
     "predictnl", "preserve", "pro", "prob", "probi", "probit", "prog", "progr", "progra", "program",
     "prop", "propo", "propor", "proport", "proporti", "proportio", "proportion", "prtest",
     "prtesti", "putexcel", "putmata", "pwcompare", "pwd", "pwf", "qby", "qbys", "qreg", "qui", "quie", "quiet", "quietl",
-    "quietly", "ranksum", "rcof", "rdbwselect", "rdplot", "rdrobust", "recast", "reg", "reghdfe",
+    "quietly", "ranksum", "ratio", "rcof", "rdbwselect", "rdplot", "rdrobust", "recast", "reg", "reghdfe",
     "regr", "regre", "regres", "regress", "ren", "rena", "renam", "rename", "replace", "restore",
     "ret", "retu", "retur", "return", "rm", "rolling", "rot", "rota", "rotat", "rotate", "rreg",
     "ru", "run", "sa", "sav", "save", "sc", "sca", "scal", "scala", "scalar", "scatter",
@@ -9757,13 +9757,14 @@ const NATIVE_WORDS: &[&str] = &[
     "statsby", "stcox", "stcurve", "stdes", "stdescribe", "stepwise", "stphtest", "streg", "sts",
     "stset", "stsum", "su", "suest", "sum", "summ", "summa", "summar", "summari", "summariz", "summarize",
     "svy", "svyset", "sw", "swilk", "syntax", "sysdir", "te", "tebalance", "teffects", "tempfile",
-    "tempname", "tempvar", "tes", "test", "testparm", "timer", "tis", "token", "tokeni", "tokeniz",
+    "tempname", "tempvar", "tes", "test", "testnl", "testparm", "timer", "tis", "token", "tokeni", "tokeniz",
     "tokenize", "total", "tset", "tsline", "tsreport", "tsrline", "tsset", "tssmooth", "ttest", "ttesti",
     "tw", "two",
     "twow", "twowa", "twoway", "type", "u", "us", "use", "var", "varabbrev", "vargranger", "varsoc",
     "vce", "vecrank", "vers", "versi", "versio", "version", "vif", "which", "wntestq", "xi", "xsh", "xshe",
     "xshel", "xshell", "xtdes", "xtdesc", "xtdescr", "xtdescri", "xtdescrib", "xtdescribe",
-    "xtivreg2", "xtline", "xtpois", "xtreg", "xtset", "xtsum", "xttest0", "xtunitroot",
+    "xtivreg2", "xtline", "xtpois", "xtreg", "xtset", "xtsum", "xttab", "xttest0",
+    "xttrans", "xtunitroot",
 ];
 
 /// Native commands that the dispatcher knows only in lowercase. It also takes the others with

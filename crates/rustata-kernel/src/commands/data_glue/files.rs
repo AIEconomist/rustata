@@ -1007,14 +1007,19 @@ fn exec_outfile(session: &mut StataSession, rest: &str) -> Result<(), SessionErr
         (false, true, true, false, false, false);
     let mut unimpl_opt: Option<String> = None;
     for opt in parse_options(opts_raw)? {
-        match opt.name.as_str() {
+        let n = opt.raw_name.as_str();
+        let again = opt_is(n, "comma", 1) && comma
+            || opt_is(n, "noquote", 3) && !quote
+            || opt_is(n, "nolabel", 3) && !labels
+            || opt_is(n, "wide", 1) && wide;
+        if again || opt.arg.is_some() || n != opt.name {
+            return Err(SessionError::option_not_allowed(n));
+        }
+        match n {
             n if opt_is(n, "comma", 1) => comma = true,
             n if opt_is(n, "noquote", 3) => quote = false,
             n if opt_is(n, "nolabel", 3) => labels = false,
             "replace" => {
-                if opt.raw_name != "replace" || opt.arg.is_some() {
-                    return Err(SessionError::option_not_allowed(&opt.raw_name));
-                }
                 if replace {
                     return Err(SessionError::syntax("option replace repeated"));
                 }
@@ -1023,15 +1028,12 @@ fn exec_outfile(session: &mut StataSession, rest: &str) -> Result<(), SessionErr
             // Rustata never wraps long lines, which is `wide`'s layout.
             n if opt_is(n, "wide", 1) => wide = true,
             "runtogether" => {
-                if opt.raw_name != "runtogether" || opt.arg.is_some() {
-                    return Err(SessionError::option_not_allowed(&opt.raw_name));
-                }
                 if runtogether {
                     return Err(SessionError::syntax("option runtogether repeated"));
                 }
                 runtogether = true;
             }
-            n if opt_is(n, "dictionary", 4) || n == "missing" => {
+            n if opt_is(n, "dictionary", 1) => {
                 if unimpl_opt.is_none() {
                     unimpl_opt = Some(n.to_string());
                 }

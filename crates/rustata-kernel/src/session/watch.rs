@@ -535,6 +535,7 @@ fn differences<V>(
 fn same_resources(a: &FrameResources, b: &FrameResources) -> bool {
     let FrameResources {
         preserved,
+        outer,
         came_back,
         tempvars,
         tempnames,
@@ -553,8 +554,12 @@ fn same_resources(a: &FrameResources, b: &FrameResources) -> bool {
         };
         same_data && a.tempvars == b.tempvars
     };
-    preserved.keys().eq(b.preserved.keys())
-        && preserved.values().zip(b.preserved.values()).all(is_same)
+    let are_same = |a: &BTreeMap<String, Preserved>, b: &BTreeMap<String, Preserved>| {
+        a.keys().eq(b.keys()) && a.values().zip(b.values()).all(is_same)
+    };
+    are_same(preserved, &b.preserved)
+        && are_same(&outer.open, &b.outer.open)
+        && outer.hidden == b.outer.hidden
         && *came_back == b.came_back
         && *tempvars == b.tempvars
         && *tempnames == b.tempnames

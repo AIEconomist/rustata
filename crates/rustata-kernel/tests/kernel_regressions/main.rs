@@ -14,6 +14,7 @@ mod dta_subset;
 mod dummies;
 mod estat_summarize_columns;
 mod estat_vif;
+mod estimate_files_of_stata;
 mod factor_ml_many;
 mod foreach_lists;
 mod fracreg_calendar_years;

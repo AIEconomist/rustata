@@ -94,6 +94,9 @@ fn tsset(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
             let message = "tsset, clear takes no variables";
             return Err(SessionError::runtime(101, message));
         }
+        if opts.clear_and_noquery {
+            return Err(SessionError::syntax("clear goes without noquery"));
+        }
         session.dataset_mut().set_ts_panel(None);
         session.dataset_mut().set_ts_var(None);
         session.r_returns_mut().clear();
@@ -168,6 +171,9 @@ fn xtset(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
             let message = "xtset, clear takes no variables";
             return Err(SessionError::runtime(101, message));
         }
+        if opts.clear_and_noquery {
+            return Err(SessionError::syntax("clear goes without noquery"));
+        }
         session.dataset_mut().set_ts_panel(None);
         session.dataset_mut().set_ts_var(None);
         session.r_returns_mut().clear();
@@ -175,7 +181,8 @@ fn xtset(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
     }
 
     if tokens.is_empty() {
-        if opts.noquery || opts.delta.is_some() || opts.time_format.is_some() {
+        let is_silent = opts.noquery || opts.short_noquery;
+        if is_silent || opts.delta.is_some() || opts.time_format.is_some() {
             return Err(SessionError::syntax(
                 "options not allowed without variables",
             ));
@@ -323,6 +330,10 @@ struct PanelOptions {
     /// The word `generic`, which leaves a format that is not one for dates as it is.
     generic: bool,
     noquery: bool,
+    /// `noq` or `noqu`, which Stata takes for something else than `noquery`.
+    short_noquery: bool,
+    quarterly: bool,
+    clear_and_noquery: bool,
 }
 
 /// The letter of a format for dates and times, `d` also for `%d` and its details.
@@ -470,7 +481,7 @@ fn parse_panel_options(opts_raw: &str, command: &str) -> Result<PanelOptions, Se
     let mut delta: Option<String> = None;
     let mut time_format: Option<String> = None;
     let (mut clocktime, mut generic) = (false, false);
-    let mut noquery = false;
+    let (mut noquery, mut short_noquery, mut quarterly) = (false, false, false);
     let of_format = |opt: &&crate::commands::ParsedOption| {
         "format".starts_with(&opt.raw_name) && opt.arg.is_some()
     };
@@ -480,6 +491,9 @@ fn parse_panel_options(opts_raw: &str, command: &str) -> Result<PanelOptions, Se
     for opt in opts {
         let lower = opt.raw_name;
         if lower == "clear" && opt.arg.is_none() {
+            if clear_flag {
+                return Err(SessionError::syntax("option clear allowed only once"));
+            }
             clear_flag = true;
         } else if lower.len() >= 3
             && "delta".starts_with(lower.as_str())
@@ -509,12 +523,14 @@ fn parse_panel_options(opts_raw: &str, command: &str) -> Result<PanelOptions, Se
         } else if lower == "noquery" && opt.arg.is_none() {
             noquery = true;
         } else if matches!(&*lower, "noq" | "noqu") && opt.arg.is_none() {
-            // Black-box Stata 19.5: accepted, and without an effect.
+            // Black-box Stata 19.5: accepted without an effect, but not beside `quarterly`.
+            short_noquery = true;
         } else if opt.arg.is_none()
             && let Some((_, fmt)) = TIME_UNITS.iter().find(|(unit, _)| unit.starts_with(&lower))
         {
             clocktime |= *fmt == "%tc";
             generic |= *fmt == "%tg";
+            quarterly |= *fmt == "%tq";
             if time_format.replace(fmt.to_string()).is_some() {
                 return Err(SessionError::syntax(
                     "only one format or unit of time allowed",
@@ -528,7 +544,7 @@ fn parse_panel_options(opts_raw: &str, command: &str) -> Result<PanelOptions, Se
         }
     }
     if clear_flag && (delta.is_some() || time_format.is_some()) {
-        return Err(SessionError::syntax("clear goes with no other option"));
+        return Err(SessionError::syntax("clear goes without noquery"));
     }
     Ok(PanelOptions {
         clear: clear_flag,
@@ -537,6 +553,9 @@ fn parse_panel_options(opts_raw: &str, command: &str) -> Result<PanelOptions, Se
         clocktime,
         generic,
         noquery,
+        short_noquery,
+        quarterly,
+        clear_and_noquery: clear_flag && (noquery || short_noquery),
     })
 }
 
@@ -716,7 +735,7 @@ fn check_times(
 
 /// The variable in `i()` or `t()` of a command that describes panels; `None` for an empty argument,
 /// which counts as if the option were not there.
-fn panel_option(
+pub(super) fn panel_option(
     session: &StataSession,
     opt: &crate::commands::ParsedOption,
     before: &Option<Option<String>>,
@@ -850,9 +869,13 @@ fn apply_panel_time_declaration(
     time_var: Option<&str>,
     opts: &PanelOptions,
 ) -> Result<(), SessionError> {
-    if time_var.is_none() && (opts.noquery || opts.delta.is_some() || opts.time_format.is_some()) {
+    let is_silent = opts.noquery || opts.short_noquery;
+    if time_var.is_none() && (is_silent || opts.delta.is_some() || opts.time_format.is_some()) {
         let message = "options need a time variable";
         return Err(SessionError::runtime(101, message));
+    }
+    if opts.short_noquery && opts.quarterly {
+        return Err(SessionError::syntax("noquery and quarterly are ambiguous"));
     }
     let panel_var_owned = match panel_var {
         Some(pvar) => {

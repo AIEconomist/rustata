@@ -40,6 +40,35 @@ fn robust_variance_with_other_points() {
     compare(case);
 }
 
+/// In long panels with large effects a node takes all the weight of a panel, and the steps of the
+/// fit magnify the last digits of the nodes.
+#[test]
+fn large_effects_in_long_panels() {
+    let case = DiffCase::new("xt_binary_effects_long_panels", LONG)
+        .require_matrices(["FITS"])
+        .tolerances(1e-8, 1e-7);
+    compare(case);
+}
+
+/// The likelihood of a panel far from the others comes from the outermost points.
+#[test]
+fn panel_at_the_outermost_points() {
+    let case = DiffCase::new("xt_binary_effects_outermost_points", OUTERMOST)
+        .require_matrices(["FITS"])
+        .tolerances(1e-10, 1e-7);
+    compare(case);
+}
+
+/// The fit starts at the coefficients without effects. Outcomes that are hardly possible there stop
+/// Stata's steps to these coefficients early.
+#[test]
+fn starts_with_hardly_possible_outcomes() {
+    let case = DiffCase::new("xt_binary_effects_unlikely_starts", STARTS)
+        .require_matrices(["FITS"])
+        .tolerances(1e-7, 1e-6);
+    compare(case);
+}
+
 /// An offset that says the opposite of the outcomes puts some of them more than 6 away.
 #[test]
 fn robust_variance_with_far_outcomes() {
@@ -196,6 +225,83 @@ generate byte y = .2 + .7 * x - .4 * z + u + rnormal() > 0
 quietly xtset id
 xtprobit y x z, vce(robust)
 ";
+
+const LONG: &str = r#"
+matrix FITS = J(1, 7, .)
+foreach fit in "4 5 40 12 logit" "4 5 40 15 logit" {
+    tokenize "`fit'"
+    args seed size rows points command
+    clear
+    set seed `seed'
+    quietly set obs 60
+    generate id = _n
+    generate double u = `size' * rnormal()
+    generate byte odd = runiform() < .4
+    quietly expand `rows'
+    sort id, stable
+    generate double x = 3 * rnormal() + .3 * odd
+    generate byte z = runiform() < .4
+    generate double e = cond("`command'" == "logit", rlogistic(), rnormal())
+    generate byte y = .2 + .8 * x - .5 * z + .5 * odd + u + e > 0
+    quietly xtset id
+    quietly xt`command' y x z odd, intpoints(`points')
+    matrix b = e(b)
+    matrix FITS = FITS \ (e(ll), e(ic), b)
+}
+"#;
+
+const OUTERMOST: &str = r#"
+clear
+set seed 123
+quietly set obs 50
+generate id = _n
+generate double u = cond(id == 1, 0, 1.2 * rnormal())
+generate double w = cond(id == 1, 1, 200)
+generate rows = cond(id == 1, 16, 10)
+quietly expand rows
+sort id, stable
+generate double x = .05 * rnormal()
+generate double off = cond(id == 1, -43, 0)
+generate byte y = cond(id == 1, 1, .2 * x + u + rlogistic() > 0)
+quietly xtset id
+matrix FITS = J(1, 5, .)
+foreach points in 60 180 195 {
+    quietly xtlogit y x [iw = w], offset(off) intpoints(`points') intmethod(ghermite)
+    matrix b = e(b)
+    matrix FITS = FITS \ (e(ll), e(ic), b)
+}
+"#;
+
+const STARTS: &str = r#"
+matrix FITS = J(1, 7, .)
+foreach fit in "5204 logit 2 0" "512 probit 0 3" "77 logit 0 8" "78 probit 2 0" ///
+    "79 logit 0 8 w" "80 probit 0 3 w" {
+    tokenize "`fit'"
+    args seed command skew spread weight
+    clear
+    set seed `seed'
+    quietly set obs 50
+    generate id = _n
+    generate w = 1 + mod(id, 3)
+    generate double u = rnormal() * 4.5
+    generate double level = exp(rnormal() * `skew')
+    quietly expand 25
+    sort id, stable
+    generate double x = level + rnormal() * .5
+    generate double z = runiform() < .5
+    generate double off = `spread' * rnormal()
+    generate double e = cond("`command'" == "logit", rlogistic(), rnormal())
+    generate byte y = -1.5 + .5 * x - .4 * z + off + u + e > 0
+    quietly replace y = 1 - y if runiform() < .03
+    quietly xtset id
+    if "`weight'" != "" local weight "[iw = w]"
+    foreach steps in 0 1 300 {
+        quietly xt`command' y x z `weight', offset(off) iterate(`steps')
+        matrix b = e(b)
+        matrix FITS = FITS \ (e(ll), e(ic), e(converged), b)
+    }
+}
+"#;
 
 const UNLIKELY: &str = r#"
 matrix V = J(1, 6, .)
