@@ -444,7 +444,7 @@ pub(super) fn exec_graph_matrix(
             sizes = marker_sizes(&weights, &sample, &rows, scale)?;
         }
     }
-    let (slot, style) = markers.look(0);
+    let (slot, style) = markers.look(&mut spec, 0);
     for row_i in 0..vars.len() {
         for col_j in 0..vars.len() {
             if row_i == col_j || (half && row_i < col_j) {

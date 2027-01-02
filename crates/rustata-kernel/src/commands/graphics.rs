@@ -929,6 +929,8 @@ const MARKER_SIZES: &str = "marker_sizes";
 const MARKER_LABELS: &str = "marker_labels";
 /// Metadata key of the symbols of markers other than circles: `{layer: word of msymbol()}`.
 const MARKER_SYMBOLS: &str = "marker_symbols";
+/// Metadata key of the palette slots that plots with `pstyle()` have without it: `{layer: slot}`.
+const USUAL_SLOTS: &str = "usual_slots";
 /// Metadata key of the colors of reference lines: `[[whether it is a y line, its place, color]]`.
 const LINE_COLORS: &str = "line_colors";
 /// Metadata key of the x axes of a graph with others than the first one.
@@ -4048,6 +4050,18 @@ fn resolve_legend(opts: &LegendOptions, defaults: &[String]) -> (LegendSpec, Vec
     )
 }
 
+/// The palette slot of a plot that is added to `spec`. Black-box Stata 19.5: `pstyle()` does not
+/// change it.
+fn next_slot(spec: &PlotSpec) -> usize {
+    let usual = spec.metadata.get(USUAL_SLOTS);
+    let slot = |(i, layer): (usize, &PlotLayer)| {
+        let usual = usual.and_then(|slots| slots.get(i.to_string())?.as_u64());
+        usual.or(layer.palette_slot().map(u64::from))
+    };
+    let slots = spec.layers.iter().enumerate().filter_map(slot);
+    slots.max().map_or(0, |slot| slot as usize + 1)
+}
+
 /// Add the plots of `addplot()` to the graph `spec` of a command and make its legend. Black-box
 /// Stata 19.5: the plots are those of `twoway`, of every observation, and the titles stay those of
 /// the command. In the legend the plots of the command (`labels`; by default those `shown`, or
@@ -4066,8 +4080,7 @@ fn finish_layers(
 ) -> Result<(), SessionError> {
     let own = spec.layers.len();
     let mut below = 0;
-    let slot = spec.layers.iter().filter_map(PlotLayer::palette_slot).max();
-    gopts.draw_added(session, slot.map_or(0, |slot| usize::from(slot) + 1))?;
+    gopts.draw_added(session, next_slot(spec))?;
     if let Some(added) = gopts.added.take() {
         if !spec.panels.is_empty() {
             return Err(not_yet("graph", "by() addplot()"));
@@ -9780,9 +9793,14 @@ impl MarkerOptions {
         symbols::plot_style(&list_word(&self.plot, k), "line bar box area arrow dot pie")
     }
 
-    /// The palette slot and the style of the only plot, which has the slot `usual`.
-    fn look(&self, usual: usize) -> (u8, LayerStyle) {
+    /// The palette slot and the style of the next layer of `spec`, which has the slot `usual`
+    /// without `pstyle()`.
+    fn look(&self, spec: &mut PlotSpec, usual: usize) -> (u8, LayerStyle) {
         let mut style = LayerStyle::default();
+        if self.slot(0).is_some() {
+            let slots = spec.metadata.entry(USUAL_SLOTS.to_string());
+            slots.or_insert_with(|| json!({}))[spec.layers.len().to_string()] = json!(usual);
+        }
         let mut slot = self.slot(0).unwrap_or(usual);
         (take_slot(&mut slot, &mut style), style)
     }
@@ -9811,21 +9829,23 @@ impl MarkerOptions {
         Ok(())
     }
 
-    /// Give the line `layer` the look that these options name.
-    fn paint_line(&self, layer: &mut PlotLayer) {
-        if let (
-            Some(_),
-            PlotLayer::Line {
+    /// Give the line that is the last layer of `spec` the look that these options name.
+    fn paint_line(&self, spec: &mut PlotSpec) {
+        let Some(mut layer) = spec.layers.pop() else {
+            return;
+        };
+        if self.slot(0).is_some()
+            && let PlotLayer::Line {
                 palette_slot,
                 style,
                 ..
-            },
-        ) = (self.slot(0), &mut *layer)
+            } = &mut layer
         {
-            let (slot, own) = self.look(0);
+            let (slot, own) = self.look(spec, usize::from(palette_slot.unwrap_or(0)));
             (*palette_slot, *style) = (Some(slot), own);
         }
-        self.colors.paint(0, layer, "", false, 1.0);
+        self.colors.paint(0, &mut layer, "", false, 1.0);
+        spec.layers.push(layer);
     }
 
     /// Whether the line of the `k`-th variable has gaps at missing values. Black-box Stata 19.5:
@@ -10255,6 +10275,7 @@ fn build_twoway_plots(
     let mut cuts: BTreeMap<usize, Vec<f64>> = BTreeMap::new();
     // Series and palette slots (visual spec 2.2).
     let mut series: Vec<Series> = Vec::new();
+    let mut usual_slots = BTreeMap::new();
     for (ci, cmd) in cmds.iter().enumerate() {
         let first = series.len();
         match (cmd.kind, &cmd.function, cmd.vars.as_slice()) {
@@ -10482,6 +10503,7 @@ fn build_twoway_plots(
             let given = cmd.markers.slot(if is_one { 0 } else { k });
             if let Some(mut slot) = given.filter(|_| !s.kind.is_contour()) {
                 s.style = LayerStyle::default();
+                usual_slots.insert(first + k, s.slot);
                 s.slot = take_slot(&mut slot, &mut s.style);
             }
         }
@@ -10709,6 +10731,10 @@ fn build_twoway_plots(
                 names.or_insert_with(|| json!({}))[layer_index.to_string()] = json!(s.label);
             }
             let palette_slot = Some(s.slot);
+            if let Some(slot) = usual_slots.get(&si) {
+                let slots = spec.metadata.entry(USUAL_SLOTS.to_string());
+                slots.or_insert_with(|| json!({}))[layer_index.to_string()] = json!(slot);
+            }
             let style = s.style.clone();
             let panel = panel_id.clone();
             let mut layer = match s.kind {
@@ -12357,7 +12383,7 @@ fn build_histogram(
     for (panel, prow) in &panels {
         let panel_id = panel.as_ref().map(|p| p.id.clone());
         let bins = grid.bins(&sample_of(prow));
-        let (slot, style) = markers.look(0);
+        let (slot, style) = markers.look(&mut spec, 0);
         if has_labels {
             let label = |bin: &HistogramBin| {
                 let height = Some(bin_height(bin, scale)).filter(|height| *height > 0.0);

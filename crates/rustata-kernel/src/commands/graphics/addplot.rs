@@ -13,7 +13,7 @@
 use super::*;
 
 /// The sub-keys of the metadata that belong to one layer each.
-const LAYER_KEYS: [&str; 8] = [
+const LAYER_KEYS: [&str; 9] = [
     "subpath_starts",
     "area_opts",
     LOOSE_START,
@@ -22,6 +22,7 @@ const LAYER_KEYS: [&str; 8] = [
     MARKER_SYMBOLS,
     UNSCALED,
     OWN_NAMES,
+    USUAL_SLOTS,
 ];
 
 /// Put the layers of `added` among those of `spec`, in the `order` of the new graph: whether each
@@ -175,9 +176,7 @@ fn add_plots(
         axis_formats: (0..=9).filter_map(format_of).collect(),
         ..GraphOptions::default()
     };
-    let slots = spec.layers.iter().filter_map(PlotLayer::palette_slot);
-    let slot = slots.max().map_or(0, |slot| usize::from(slot) + 1);
-    let drawn = gopts.draw_added(session, slot);
+    let drawn = gopts.draw_added(session, next_slot(&spec));
     for (is_given, name) in [
         (gopts.by.is_some(), "by"),
         (gopts.name.is_some(), "name"),

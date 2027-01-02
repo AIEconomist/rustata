@@ -298,7 +298,9 @@ fn finish_graph(
         quiet_legend,
         true,
     )?;
-    gopts.note.get_or_insert_with(|| vec![default_note]);
+    if !default_note.is_empty() {
+        gopts.note.get_or_insert_with(|| vec![default_note]);
+    }
     apply_graph_options(
         session,
         &mut spec,
@@ -407,14 +409,14 @@ pub fn exec_lowess(session: &mut StataSession, rest: &str) -> Result<(), Session
         .collect();
     let mut spec = PlotSpec::new("", PlotKind::Twoway);
     spec.command = Some(command);
-    let (slot, style) = markers.look(0);
+    let (slot, style) = markers.look(&mut spec, 0);
     spec.layers
         .push(scatter_layer(scatter, var_label(session, &y), slot));
     *layer_style_mut(&mut spec.layers[0]) = style;
     markers.mark(session, &mut spec, 0, scatter_rows.into_iter())?;
     let label = format!("lowess: {}", var_label(session, &y));
     spec.layers.push(line_layer(line, label, 1));
-    line_look.paint_line(&mut spec.layers[1]);
+    line_look.paint_line(&mut spec);
     spec.metadata.insert(
         "lowess".into(),
         json!({
@@ -822,7 +824,7 @@ pub fn exec_lpoly(session: &mut StataSession, rest: &str) -> Result<(), SessionE
     let mut slot = 0u8;
     if !noscatter {
         let scatter: Vec<(f64, f64)> = sample.iter().map(|&(_, x, y, _)| (x, y)).collect();
-        let (slot_of_markers, style) = markers.look(0);
+        let (slot_of_markers, style) = markers.look(&mut spec, 0);
         let layer = scatter_layer(scatter, ylabel.clone(), slot_of_markers);
         spec.layers.push(layer);
         *layer_style_mut(&mut spec.layers[0]) = style;
@@ -862,9 +864,7 @@ pub fn exec_lpoly(session: &mut StataSession, rest: &str) -> Result<(), SessionE
     gaps.insert(spec.layers.len().to_string(), json!(starts));
     spec.layers
         .push(line_layer(line, "lpoly smooth".to_string(), slot));
-    if let Some(line) = spec.layers.last_mut() {
-        line_look.paint_line(line);
-    }
+    line_look.paint_line(&mut spec);
     if gaps.values().any(|starts| *starts != json!([])) {
         spec.metadata.insert("subpath_starts".into(), gaps.into());
     }
@@ -1224,7 +1224,7 @@ pub fn exec_kdensity_graph(session: &mut StataSession, rest: &str) -> Result<(),
     if at.is_some() {
         points.sort_by(|a, b| a.0.total_cmp(&b.0));
     }
-    let (slot, style) = markers.look(0);
+    let (slot, style) = markers.look(&mut spec, 0);
     spec.layers.push(line_layer(
         points.clone(),
         "Kernel density estimate".to_string(),

@@ -25204,16 +25204,16 @@ twoway (scatter x y) (lfit y x), name(b) title("two")
             }
         }
     }
-    // The number of cells, legends, titles "one" and notes "n", and how many cells are empty. A
-    // single graph is drawn without its note.
+    // The number of cells, legends, titles "one" and notes "n", and how many cells are empty. The
+    // note of a graph is drawn in its cell, and that of `notefrom()` once more (black-box Stata 19.5).
     for (options, expected) in [
-        ("", [2, 1, 1, 0, 0]),
-        ("legendfrom(b)", [2, 1, 1, 0, 0]),
-        ("loff", [2, 0, 1, 0, 0]),
-        ("legendfrom(b) hidelegendfrom", [2, 1, 1, 0, 1]),
+        ("", [2, 1, 1, 1, 0]),
+        ("legendfrom(b)", [2, 1, 1, 1, 0]),
+        ("loff", [2, 0, 1, 1, 0]),
+        ("legendfrom(b) hidelegendfrom", [2, 1, 1, 1, 1]),
         ("hidelegendfrom", [2, 1, 0, 0, 1]),
-        ("maintotoptitle", [2, 1, 1, 0, 0]),
-        ("notefrom(a)", [2, 1, 1, 1, 0]),
+        ("maintotoptitle", [2, 1, 1, 1, 0]),
+        ("notefrom(a)", [2, 1, 1, 2, 0]),
     ] {
         s.run_script(&format!("grc1leg2 a b, {options}")).unwrap();
         let plot = s.latest_plot().unwrap();

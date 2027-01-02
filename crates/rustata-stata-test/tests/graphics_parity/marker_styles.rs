@@ -99,6 +99,21 @@ twoway bar y x, blstyle(p4) bcolor(red)
 twoway bar y x, blstyle(p4) blcolor(red)
 twoway bar y x, bstyle(p4) lstyle(p3)
 twoway bar y x, bstyle(p4) bcolor(red)
+twoway bar y x, bstyle(p4) bcolor(.)
+twoway bar y z x, bstyle(p4 p3) bcolor(red)
+twoway bar y z x, bstyle(p4 p3) bcolor(. red) fintensity(100)
+twoway bar y x, bstyle(p4) acolor(red) fintensity(100)
+twoway bar y x, astyle(p4) bcolor(red)
+twoway bar y x, lstyle(p4) bcolor(red)
+twoway bar y x, lcolor(blue) bcolor(red)
+twoway bar y x, bs(p4)
+twoway bar y x, bst(p4)
+graph bar y z, bar(1, bstyle(p4) color(red))
+graph bar y z, bar(1, blstyle(p4) bcolor(red))
+graph bar y z, bar(1, bcolor(blue) color(red))
+histogram y, pstyle(p4) addplot(line z x)
+histogram y, pstyle(p8) addplot(line z x || line w x)
+lowess y x, pstyle(p4) addplot(line z x)
 "#;
 
 fn svg((dir, session): &mut (TempDir, StataSession)) -> String {
@@ -157,14 +172,15 @@ fn styles_name_the_color_of_their_plot() {
         let plain = |color: &&str| color[1..].to_lowercase();
         colors.iter().map(plain).collect()
     };
-    let (own, own_tints) = (own(&SERIES_PALETTE), own(&SERIES_TINT));
+    let tints = [own(&SERIES_TINT), own(&SERIES_PALETTE)].concat();
+    let own = own(&SERIES_PALETTE);
     let of_stata: Vec<String> = STATA_PALETTE.split(' ').map(String::from).collect();
     let mut unlike = Vec::new();
     for (command, stata) in commands.iter().zip(&stata) {
         let code = rc(&mut ours.1, command).to_string();
         // Histograms have no outline in the color of their plot.
         let own = match command.contains("histogram") {
-            true => &own_tints,
+            true => &tints,
             false => &own,
         };
         let found = match code.as_str() {
@@ -332,6 +348,38 @@ fn every_plot_with_markers_has_its_symbol() {
     let without = svg(&mut ours).matches("<circle").count();
     assert_eq!(rc(&mut ours.1, "graph box x"), 0);
     assert_eq!(svg(&mut ours).matches("<circle").count(), without + 1);
+}
+
+/// Crosses without a color are not seen, and a style of a part has no opacity (black-box Stata
+/// 19.5).
+#[test]
+fn styles_keep_none_and_opacity() {
+    let mut ours = session(DATA);
+    for command in ["scatter y x", "twoway dropline y x", "lowess y x"] {
+        let marks = "msymbol(X) mlcolor(none) legend(on)";
+        assert_eq!(rc(&mut ours.1, &format!("{command}, {marks}")), 0);
+        let svg = svg(&mut ours);
+        assert!(!svg.contains(&format!("fill=\"{}\"", SERIES_PALETTE[0])));
+    }
+    for (command, expected) in [
+        (
+            "scatter y x, mcolor(red%50) mlstyle(p4)",
+            "#B49100\" stroke-w",
+        ),
+        ("line y x, color(red%50) lstyle(p4)", "#B49100\" stroke-w"),
+        (
+            "line y x, lstyle(p4) lcolor(%50)",
+            "#b49100\" stroke-opacity=\"0.50",
+        ),
+        (
+            "twoway bar y x, bstyle(p4) bcolor(%50)",
+            "#b49100\" stroke-opacity=\"0.50",
+        ),
+    ] {
+        assert_eq!(rc(&mut ours.1, command), 0, "{command}");
+        let svg = svg(&mut ours);
+        assert!(svg.contains(&format!("stroke=\"{expected}")), "{command}");
+    }
 }
 
 const TEXTS: &str = r#"
