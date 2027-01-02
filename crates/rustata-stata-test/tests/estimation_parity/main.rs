@@ -37,6 +37,7 @@ mod glm_outcome_units;
 mod gmm_panel_parity;
 mod heavy_m1_parity;
 mod heavy_m2_parity;
+mod irt_parity;
 mod iv;
 mod iv_estat_parity;
 mod iweight_counts_parity;

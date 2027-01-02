@@ -720,6 +720,7 @@ fn is_native_bare_replay_cmd(cmd: &str) -> bool {
             | "xtivreg"
             | "fracreg"
             | "ivprobit"
+            | "irt"
             | "meta"
             | "meta regress"
     )
@@ -1456,6 +1457,7 @@ fn backfill_replay_r_table(
             | "margins"
             | "pwcompare"
             | "contrast"
+            | "irt"
             | "mixed"
             | "xtmixed"
             | "meta"

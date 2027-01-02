@@ -49,6 +49,7 @@ pub(crate) mod hac;
 pub mod heavy_dispatch;
 pub(crate) mod heavy_math;
 pub mod heavy_predict;
+pub(crate) mod irt;
 pub mod iv;
 pub mod ivprobit;
 pub mod ivregress;
