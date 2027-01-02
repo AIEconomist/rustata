@@ -1590,3 +1590,60 @@ import delimited using out.txt, delimiters("^") varnames(nonames) stringcols(_al
 "#;
     check("namesakes_of_the_variable_of_sortpreserve", script);
 }
+
+/// Black-box Stata 19.5: what the do-file preserved comes back at its end, also after an error.
+/// Data preserved before it stay so, and its `restore` does not find them. An editor runs selected
+/// lines by the same rules (`editor_selections` of the protocol).
+#[test]
+fn a_do_file_restores_only_what_it_preserved() {
+    let lines = [
+        "preserve\nkeep if x < 4\nsummarize x\n",
+        "preserve\nkeep if x < 4\nsummarize nosuch\nrestore\n",
+        "preserve\nkeep if x < 4\nexit\ndrop _all\n",
+        "preserve\nkeep if x < 4\nexit 9\n",
+        "preserve\nkeep if x < 4\nrestore, preserve\nkeep if x < 3\n",
+        "preserve, changed\nkeep if x < 9\n",
+        "preserve\nkeep if x < 4\nrestore\ndrop in 1\n",
+        "preserve\nkeep if x < 4\nrestore, not\n",
+        "preserve\nkeep if x < 4\nrestore\nrestore\n",
+        "preserve\npreserve\n",
+        "foreach k in 4 5 {\npreserve\nkeep if x < `k'\nsummarize nosuch\nrestore\n}\n",
+        "preserve\nkeep if x < 4\nforeach k in 1 {\ndisplay 1\n",
+        "preserve\n}\n",
+        "preserve\nif 0 {\n}\n",
+        "preserve\nforeach v of varlist nosuch {\n}\n",
+        "preserve\nif nosuch == 1 {\n}\n",
+        "preserve\nframe nosuch {\n}\n",
+        "preserve\nkeep if x < 4\nframe change b\npreserve\nkeep if y < 2\n",
+        "frame change b\npreserve\nframe change default\nframe drop b\n",
+        "keep if x < 4\nrestore\n",
+        "keep if x < 4\nrestore, not\n",
+        "keep if x < 4\nrestore, preserve\n",
+    ];
+    // For each do-file, first without and then with data preserved before it: the return code, the
+    // rows it leaves in the current data frame and in `b`, and what a `restore` after it does.
+    let mut script = format!(
+        "clear all\nmatrix left = J({}, 8, .)\nprogram fresh\nclear frames\nclear\n\
+         quietly set obs 10\ngenerate x = _n\nframe create b\nframe b: quietly set obs 5\n\
+         frame b: generate y = _n\nend\n",
+        lines.len()
+    );
+    for (first, before) in [(1, ""), (5, "preserve\nquietly drop in 10\n")] {
+        for row in 1..=lines.len() {
+            let cell = |column: usize| format!("matrix left[{row}, {}]", first + column);
+            script += &format!("fresh\n{before}capture do lines{row}.do\n");
+            script += &format!("{} = _rc\n{} = _N\n", cell(0), cell(1));
+            script += &format!("frame b: {} = _N\nframe change default\n", cell(2));
+            script += &format!("capture restore\n{} = _rc * 100 + _N\n", cell(3));
+            script += "capture restore, not\n";
+        }
+    }
+    script += "fresh\n";
+    let mut case = DiffCase::new("a_do_file_restores_only_what_it_preserved", &script)
+        .require_matrices(["left"]);
+    for (at, text) in lines.iter().enumerate() {
+        case = case.with_input_file(format!("lines{}.do", at + 1), text.as_bytes().to_vec());
+    }
+    run_case_from_env(&case, &GoldenStore::workspace_default())
+        .unwrap_or_else(|err| panic!("{err}"));
+}

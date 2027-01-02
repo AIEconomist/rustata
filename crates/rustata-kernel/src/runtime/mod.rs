@@ -36,6 +36,7 @@ use crate::session::{
 use crate::stata_parser::{PrefixKind, SourceContext, parse_command_shape};
 
 use self::control_flow::StoredProgram;
+pub(crate) use self::control_flow::holds_several_commands;
 use self::expr::eval_scalar_expr;
 use self::source::{SourceCursor, SourceItem, is_valid_stata_name};
 
