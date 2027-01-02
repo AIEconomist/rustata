@@ -71,6 +71,8 @@ pub mod parser;
 #[forbid(unsafe_code)]
 pub mod projections;
 #[forbid(unsafe_code)]
+pub mod quadrature;
+#[forbid(unsafe_code)]
 pub mod rotations;
 mod row_loops;
 #[forbid(unsafe_code)]

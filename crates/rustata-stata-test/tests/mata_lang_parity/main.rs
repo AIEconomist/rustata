@@ -5,6 +5,7 @@ mod ado_spine_parity;
 #[path = "../common/mod.rs"]
 mod common;
 mod control_flow;
+mod gauss_hermite;
 mod growing_matrices;
 mod mata_aie199_dev_blockers;
 mod mata_host_v2_parity;
