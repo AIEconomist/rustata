@@ -10,7 +10,7 @@ use std::ops::Range;
 
 use crate::commands::stats::resolve_varlist_as_listed;
 use crate::commands::{
-    eval_row_mask, extract_if_in, parse_options, resolve_varlist, split_options,
+    ParsedOption, eval_row_mask, extract_if_in, parse_options, resolve_varlist, split_options,
 };
 use crate::dataset::{StataNum, StataValue, StataVariable};
 use crate::estimation::coefficient_table::{Style, fit_lines};
@@ -224,6 +224,17 @@ pub fn exec_svyset(session: &mut StataSession, rest: &str) -> Result<(), Session
         return Ok(());
     }
 
+    // Simple random sampling: no units, weights or strata.
+    let is_srs = |opt: &ParsedOption| opt.raw_name == "srs" && opt.arg.is_none();
+    let has_units =
+        |opt: &ParsedOption| opt_is(&opt.raw_name, "psu", 3) || opt_is(&opt.raw_name, "strata", 3);
+    let is_clear = |opt: &ParsedOption| opt_is(&opt.raw_name, "clear", 5) && opt.arg.is_none();
+    let srs = options.iter().filter(|opt| is_srs(opt)).count() == 1
+        && options.iter().filter(|opt| is_clear(opt)).count() < 2
+        && main_raw.trim().is_empty()
+        && !options.iter().any(has_units);
+    let mut options = options;
+    options.retain(|opt| !srs || !(is_srs(opt) || is_clear(opt)));
     // Multi-stage survey designs (`||`) are not yet implemented; fail closed instead of
     // silently discarding stage 2+ sampling units and FPC corrections.
     if rest.contains("||") {
@@ -2130,7 +2141,7 @@ fn exec_svy_proportion(
         ..DisplayOptions::default()
     };
     let mut percent = false;
-    let mut citype = "logit".to_string();
+    let mut citype = crate::estimation::mean::default_citype(session).to_string();
     for opt in parse_options(opts_raw)? {
         let lower = opt.name.to_ascii_lowercase();
         if let Some(d) = abbreviated_display_option(&lower)
