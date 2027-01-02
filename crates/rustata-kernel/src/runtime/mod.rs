@@ -925,6 +925,7 @@ fn classify_by_command(
         | "scalar" | "tsset" | "xtset" | "iis" | "tis" | "by" | "bys" | "byso" | "bysor" | "bysort"
         // Black-box Stata 19.5: `by g: mean y` is r(190) (`by g: eststo: mean y` runs).
         | "mean"
+        | "ratio"
         | "total"
         | "sh"
         | "she"
@@ -2339,6 +2340,7 @@ fn run_own_command(
         "estadd" => crate::estimation::eststo::exec_estadd(session, rest)?,
         "mean" => crate::estimation::mean::exec_mean(session, rest)?,
         "total" => crate::estimation::mean::exec_total(session, rest)?,
+        "ratio" => crate::estimation::mean::exec_ratio(session, rest)?,
         "prop" | "propo" | "propor" | "proport" | "proporti" | "proportio" | "proportion" => {
             crate::estimation::mean::exec_proportion(session, rest)?
         }
@@ -3224,6 +3226,7 @@ fn supports_post_option_relocation(cmd_lower: &str) -> bool {
                 | "stcox"
                 | "streg"
                 | "mean"
+                | "ratio"
                 | "total"
                 | "pca"
                 | "alpha"

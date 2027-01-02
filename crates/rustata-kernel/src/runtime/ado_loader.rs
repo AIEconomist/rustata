@@ -9747,7 +9747,7 @@ const NATIVE_WORDS: &[&str] = &[
     "predictnl", "preserve", "pro", "prob", "probi", "probit", "prog", "progr", "progra", "program",
     "prop", "propo", "propor", "proport", "proporti", "proportio", "proportion", "prtest",
     "prtesti", "putexcel", "putmata", "pwcompare", "pwd", "pwf", "qby", "qbys", "qreg", "qui", "quie", "quiet", "quietl",
-    "quietly", "ranksum", "rcof", "rdbwselect", "rdplot", "rdrobust", "recast", "reg", "reghdfe",
+    "quietly", "ranksum", "ratio", "rcof", "rdbwselect", "rdplot", "rdrobust", "recast", "reg", "reghdfe",
     "regr", "regre", "regres", "regress", "ren", "rena", "renam", "rename", "replace", "restore",
     "ret", "retu", "retur", "return", "rm", "rolling", "rot", "rota", "rotat", "rotate", "rreg",
     "ru", "run", "sa", "sav", "save", "sc", "sca", "scal", "scala", "scalar", "scatter",
