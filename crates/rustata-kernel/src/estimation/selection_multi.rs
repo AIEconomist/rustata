@@ -5462,8 +5462,8 @@ pub(crate) struct MlCall<'a> {
 /// `fit`, or a higher maximum that the damped optimizer leads to from `start`.
 ///
 /// With `reach`, tolerances above the defaults only decide where a path stops. So `ml` goes on from
-/// such a stop with the defaults, and the early fit gives way where that path would to a maximum
-/// elsewhere. It also gives way to an end far above it: with a scaled gradient of `s`, about `s` is
+/// such a stop with the defaults, up to `max_iter`, and the early fit gives way where that path would
+/// to a maximum elsewhere. It also gives way to an end far above it: with a scaled gradient of `s`, about `s` is
 /// left to gain at most, at a maximum as on the way to a limit. With much more, the early fit is where
 /// the likelihood is flat to all digits.
 pub(crate) fn or_from_elsewhere(
@@ -5479,23 +5479,36 @@ pub(crate) fn or_from_elsewhere(
         || call.tolerances.likelihood > default.likelihood
         || call.tolerances.scaled_gradient > default.scaled_gradient;
     let other = if fit.converged && is_loose && call.reach.is_some() {
-        let b = fit.b.clone();
-        let on = maximize_along_ml(problem, b, ML_ITERATIONS, default, false, call.cancel)?;
+        let own = call.tolerances;
         let to_the_end = MlCall {
-            max_iter: ML_ITERATIONS,
-            tolerances: default,
+            max_iter: match call.max_iter {
+                ML_ITERATIONS => ML_ITERATIONS,
+                most => most - fit.iterations,
+            },
+            tolerances: &MlTolerances {
+                coefficients: own.coefficients.min(default.coefficients),
+                likelihood: own.likelihood.min(default.likelihood),
+                scaled_gradient: own.scaled_gradient.min(default.scaled_gradient),
+            },
             ..*call
         };
+        let (b, tolerances) = (fit.b.clone(), to_the_end.tolerances);
+        let on = maximize_along_ml(
+            problem,
+            b,
+            to_the_end.max_iter,
+            tolerances,
+            false,
+            call.cancel,
+        )?;
         let other = fit_elsewhere(problem, &on, simpler, far, start, &to_the_end)?;
         let (end, is_elsewhere) = match other {
             Some(other) => (other, true),
             None => (on, false),
         };
         let gain = end.derivs.ll - fit.derivs.ll;
-        let left = next_step(&fit).map_or(0.0, |step| {
-            let products = step.iter().zip(&fit.derivs.grad).map(|(s, g)| s * g);
-            products.sum::<f64>().max(0.0)
-        });
+        // At the limit of the Poisson model there is no information about the dispersion.
+        let left = ml_direction(&fit.derivs, fit.b.len()).slope.max(0.0);
         let replaces = end.converged && gain > 10.0 * left + 1e-6 * fit.derivs.ll.abs()
             || is_elsewhere && is_inner(&end, simpler, call.reach);
         replaces.then_some(end)
@@ -5603,7 +5616,7 @@ fn fit_elsewhere(
         // way to a higher maximum.
         let scaled = Scaled {
             problem,
-            by: 1.0 / fit.derivs.ll.abs().clamp(f64::MIN_POSITIVE, 1.0),
+            by: 1.0 / fit.derivs.ll.abs().clamp(1e-100, 1.0),
         };
         let (b, default) = (fit.b.clone(), &MlTolerances::DEFAULT);
         let own = maximize_along_ml(&scaled, b, ML_ITERATIONS, default, false, cancel)?;

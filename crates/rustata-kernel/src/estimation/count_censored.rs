@@ -12,6 +12,7 @@
 
 use std::collections::BTreeMap;
 use std::ops::{Range, RangeInclusive};
+use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
 
 use rustata_mata::vmath;
 use statrs::function::gamma::ln_gamma;
@@ -28,7 +29,7 @@ use crate::estimation::count_rows::{
     Column, Counts, MeanDispersion, NbDispersion, ln_positive, stirling_error,
 };
 use crate::estimation::count_tails::{
-    Shape, above_limit, above_zero_as_difference, poisson_above_limit,
+    AS_POISSON, Shape, above_limit, above_zero_as_difference, poisson_above_limit,
 };
 use crate::estimation::design_rows::{DesignRows, likelihood_threads};
 use crate::estimation::factor::{
@@ -2105,9 +2106,10 @@ fn exec_ztp_inner(session: &mut StataSession, rest: &str) -> Result<(), SessionE
 #[derive(Clone, Copy)]
 struct TnbregMl<'a> {
     disp: NbDispersion,
-    /// Whether to compute as Stata does, for the path of its `ml`: without a likelihood outside
-    /// [`Self::SIZES`], and with the derivatives of [`above_zero_as_difference`].
-    as_stata: bool,
+    /// Whether to compute as Stata does, for the path of its `ml`: with a likelihood only inside of
+    /// [`Self::indexes`], with that of Poisson counts below [`AS_POISSON`], and with the derivatives
+    /// of [`above_zero_as_difference`]. It notes whether that made a difference anywhere.
+    as_stata: Option<&'a AtomicBool>,
     x: &'a DesignRows<'a>,
     counts: &'a Counts<'a>,
     trunc: &'a [usize],
@@ -2118,26 +2120,31 @@ struct TnbregMl<'a> {
 }
 
 impl TnbregMl<'_> {
-    /// The sizes that Stata's `nbinomial()` and `nbinomialtail()` take.
-    const SIZES: RangeInclusive<f64> = 1e-10..=1e17;
+    /// The smallest size or mean, and the largest size, that Stata's distributions take.
+    const SIZES: [f64; 2] = [1e-10, 1e17];
+
+    /// Whether to do as Stata where that `differs` from the exact likelihood.
+    fn takes_stata(&self, differs: bool) -> bool {
+        let takes = self.as_stata.filter(|_| differs);
+        takes.inspect(|noted| noted.store(true, Relaxed)).is_some()
+    }
 
     /// Whether the likelihood is known at `theta`.
     fn is_inside(&self, theta: f64) -> bool {
-        let has_size = match self.disp {
-            NbDispersion::Mean if self.as_stata => Self::SIZES.contains(&(-theta).exp()),
-            _ => true,
-        };
-        has_size && (-50.0..=40.0).contains(&theta)
+        let is_small = matches!(self.disp, NbDispersion::Mean) && (-theta).exp() < Self::SIZES[0];
+        !self.takes_stata(is_small) && (-50.0..=40.0).contains(&theta)
     }
 
-    /// The indexes with a likelihood at `theta`.
+    /// The indexes with a likelihood at `theta` (black-box Stata 19.5, `from()` with `iterate(0)`).
     fn indexes(&self, theta: f64) -> RangeInclusive<f64> {
+        let [least, most] = Self::SIZES.map(f64::ln);
         match self.disp {
-            NbDispersion::Constant if self.as_stata => {
-                let (first, last) = (Self::SIZES.start(), Self::SIZES.end());
-                theta + first.ln()..=theta + last.ln()
-            }
-            _ => -500.0..=500.0,
+            _ if self.as_stata.is_none() => -500.0..=500.0,
+            NbDispersion::Mean if theta < AS_POISSON => least..=500.0,
+            // `1 + alpha mu` is more than 1.
+            NbDispersion::Mean => (0.5 * f64::EPSILON).ln() - theta..=500.0,
+            NbDispersion::Constant if theta < AS_POISSON => -500.0..=500.0,
+            NbDispersion::Constant => theta + least..=theta + most,
         }
     }
 
@@ -2158,7 +2165,7 @@ impl TnbregMl<'_> {
             }
             // Elsewhere the difference has nearly all digits.
             let is_rare = out[0][k] < -4.0;
-            if limit == 0 && self.as_stata && is_rare && out.len() > 1 {
+            if out.len() > 1 && self.takes_stata(limit == 0 && is_rare) {
                 let row = above_zero_as_difference(eta[k], theta, self.disp);
                 let own = out.iter_mut().zip(row).skip(1);
                 own.for_each(|(out, v)| out[k] = v);
@@ -2192,8 +2199,23 @@ impl TnbregMl<'_> {
                 term[k] = if at > 2 { -own } else { own };
             }
         }
+        if self.takes_stata(theta < AS_POISSON) {
+            let by_theta = [2, 4, 5].into_iter().filter(|&at| at < K);
+            by_theta.for_each(|at| terms[at] = [0.0; ROWS]);
+        }
+        // Stata's `1 - P(Y = 0)` is not 0.
+        let least = match self.as_stata {
+            Some(_) => (0.25 * f64::EPSILON).ln(),
+            None => f64::NEG_INFINITY,
+        };
+        let limits = &self.trunc[rows];
         let indexes = self.indexes(theta);
-        rows_before(n, |k| indexes.contains(&eta[k]) & terms[0][k].is_finite())
+        let good = rows_before(n, |k| {
+            let is_known = (limits[k] > 0) | (surv[0][k] >= least);
+            indexes.contains(&eta[k]) & is_known & terms[0][k].is_finite()
+        });
+        self.takes_stata(good < n);
+        good
     }
 
     fn untruncated(&self, b: &[f64], derivs: bool) -> Option<MeanDispersion<'_>> {
@@ -2479,7 +2501,7 @@ fn exec_tnbreg_inner(session: &mut StataSession, rest: &str) -> Result<(), Sessi
 
     let prob = TnbregMl {
         disp,
-        as_stata: false,
+        as_stata: None,
         x: &x,
         counts: &counts,
         trunc: &trunc_vec,
@@ -2495,21 +2517,26 @@ fn exec_tnbreg_inner(session: &mut StataSession, rest: &str) -> Result<(), Sessi
         ..prob
     };
     // From the starts of the two models to the ends of their paths. A path is Stata's or that of the
-    // exact likelihood, but all that is made of its end is exact. `None` if Stata's path has no end.
+    // exact likelihood, but all that is made of its end is exact. `None` if Stata's path has no end
+    // and the other one may have.
     let paths = |as_stata: bool| -> Result<Option<Paths>, SessionError> {
+        let differs = AtomicBool::new(false);
         let path_of = |prob: &TnbregMl, b0: Vec<f64>| {
-            let path = TnbregMl { as_stata, ..*prob };
+            let path = TnbregMl {
+                as_stata: as_stata.then_some(&differs),
+                ..*prob
+            };
             if as_stata && !path.loglik(&b0).is_finite() {
                 return Ok(None);
             }
             let fit = fit_from(&path, b0)?;
-            if as_stata && !fit.converged && !explicit_iterate {
+            if differs.load(Relaxed) && !fit.converged && !explicit_iterate {
                 return Ok(None);
             }
-            let derivs = if as_stata {
-                prob.derivs(&fit.b)
-            } else {
-                fit.derivs
+            let is_exact = !differs.load(Relaxed) || fit.b[prob.px] < AS_POISSON;
+            let derivs = match is_exact {
+                true => fit.derivs,
+                false => prob.derivs(&fit.b),
             };
             Ok::<_, SessionError>(Some(MlFit { derivs, ..fit }))
         };
@@ -4971,7 +4998,7 @@ mod tests {
         for disp in [NbDispersion::Mean, NbDispersion::Constant] {
             let model = TnbregMl {
                 disp,
-                as_stata: false,
+                as_stata: None,
                 x: &x,
                 counts: &counts,
                 trunc: &trunc,

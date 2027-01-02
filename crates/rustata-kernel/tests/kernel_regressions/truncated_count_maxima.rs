@@ -223,6 +223,62 @@ foreach tolerances in "tol(2e-6) ltol(2e-7) nrtol(2e-5)" "tol(.01)" "nrtol(1e-3)
 "#);
 }
 
+/// At the Poisson model there is no information about the dispersion, and its size has no limit.
+#[test]
+fn stops_at_the_poisson_model_are_those_of_stata() {
+    run(r#"
+set seed 2005
+quietly set obs 80
+generate double x = rnormal()
+generate double z = rnormal()
+generate double c = rpoisson(exp(-1.2 + 0.3 * x - 0.2 * z))
+quietly keep if c > 0
+quietly tnbreg c x z, dispersion(constant) tol(.5) ltol(.5) nrtol(.5)
+assert e(ic) == 1 & reldif(e(ll), -7.68832875508) < 1e-8 & reldif(_b[x], .34807176163) < 1e-6
+quietly tnbreg c x z, dispersion(constant) tol(.1) ltol(.1) nrtol(.1)
+assert e(ic) == 2 & reldif(e(ll), -7.50034703296) < 1e-8 & reldif(_b[x], .46065727859) < 1e-6
+clear
+set seed 1005
+quietly set obs 80
+generate double x = rnormal()
+generate double z = rnormal()
+generate double c = rpoisson(exp(-1.5 + 0.02 * x) * rgamma(50, 0.02))
+quietly keep if c > 0
+foreach w in 1e-7 1e-8 1e-9 {
+    quietly tnbreg c x z [pw = `w'], dispersion(constant)
+    assert reldif(e(ll) / `w', -8.0861297) < 1e-7 & reldif(_b[x], -.30414236) < 1e-6
+}
+"#);
+}
+
+/// The number of `iterate()` holds for loose tolerances too, and a row that is nearly never above 0
+/// does not keep the path at its start.
+#[test]
+fn iterate_ends_the_path_where_it_is() {
+    run(r#"
+set seed 275
+quietly set obs 180
+generate double x = rnormal()
+generate double c = rpoisson(exp(.2 + 1.2 * x) * rgamma(.4, 2.5))
+quietly keep if c > 0
+forvalues most = 1/12 {
+    quietly tnbreg c x, dispersion(constant) iterate(`most') nrtol(.01)
+    assert e(ic) <= `most'
+}
+clear
+set seed 505
+quietly set obs 100
+generate double x = rnormal()
+generate double c = rpoisson(exp(0.5 + 0.8 * x) * rgamma(0.8, 1.25))
+quietly replace c = 1 if c == 0
+generate double o = -30 * (_n == 1)
+foreach most in 7 20 50 {
+    quietly tnbreg c x, offset(o) iterate(`most')
+    assert reldif(e(ll), -136.9274) < 1e-4 & reldif(_b[x], .9475) < 2e-3
+}
+"#);
+}
+
 /// The scale of the weights does not decide which point is the maximum.
 #[test]
 fn small_weights_keep_the_maximum() {

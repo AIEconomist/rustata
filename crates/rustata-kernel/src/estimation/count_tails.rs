@@ -327,13 +327,20 @@ pub(crate) fn above_limit(limit: usize, eta: f64, theta: f64, disp: NbDispersion
     by_parameters(Shape::new(eta.exp(), par, disp).above(limit), disp)
 }
 
+/// Below this logarithm of the dispersion, `tnbreg` has the likelihood of Poisson counts in Stata
+/// (black-box 19.5).
+pub(crate) const AS_POISSON: f64 = -20.0;
+
 /// [`above_limit`] for the limit 0, with `1 - P(Y = 0)` in the derivatives as a difference.
 ///
 /// That is how Stata computes them (black-box 19.5, `e(gradient)`). Where a count above 0 is nearly
 /// impossible, the difference has few digits, and they decide where the path of `ml` goes on.
 pub(crate) fn above_zero_as_difference(eta: f64, theta: f64, disp: NbDispersion) -> [f64; 6] {
-    if theta < -25.0 {
-        return above_limit(0, eta, theta, disp);
+    if theta < AS_POISSON {
+        let mu = eta.exp();
+        let first = mu * ((-mu).exp() / (1.0 - (-mu).exp()));
+        let [ln_s, ..] = poisson_above_limit(0, eta);
+        return [ln_s, first, 0.0, first * (1.0 - mu - first), 0.0, 0.0];
     }
     let shape = Shape::new(eta.exp(), theta.exp(), disp);
     by_parameters(shape.above_zero(true), disp)
