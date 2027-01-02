@@ -21,6 +21,7 @@ mod data_commands;
 mod data_glue_fn_parity;
 mod dataset_dta;
 mod egen_cut;
+mod egen_random_draws;
 mod elementary_functions;
 mod excel_and_expr;
 mod exit_in_loops;
