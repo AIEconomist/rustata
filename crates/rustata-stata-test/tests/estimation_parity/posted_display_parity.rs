@@ -114,6 +114,20 @@ replace y = 2 * x + sin(t)
 quietly regress y x
 replace y = 5
 keep_r estat bgodfrey, lags(1/2)
+// What counts is the outcome of today, however well the model fitted the one of the estimation.
+foreach fitted in "2 * x + 1" "2 * x + 1 + 1e-10 * sin(t)" "1e6 + 1e-3 * x + 1e-3 * sin(t)" ".1" {
+    foreach sample in "" "if t <= 20" "in 5/25" {
+        foreach today in 5 "3 + x + sin(t)" "cond(t <= 20, 5, sin(t))" {
+            quietly replace y = `fitted'
+            quietly regress y x `sample'
+            quietly replace y = `today'
+            estat bgodfrey, lags(1/2)
+            matrix chi2 = r(chi2)
+            estat bgodfrey, lags(2) small
+            mata: keep("`fitted' `sample', then `today'", (st_matrix("chi2"), st_matrix("r(F)"), st_matrix("r(df_r)")))
+        }
+    }
+}
 "#,
     );
 }
@@ -182,6 +196,20 @@ program define zero_equations, eclass
 end
 zero_equations
 keep_r ereturn display, eform(OR)
+// `first` counts more than `neq()`, in any order.
+foreach names in "x z w" "one:x one:z two:x" "one:x two:x three:x" "one:x two:x /:s" {
+    post_them ".3, 1, -.2" ".04, .25, .01" "`names'"
+    foreach order in "" "first @" "@ first" "nofirst @" {
+        mata: shown = J(1, 0, .)
+        foreach number in 0 1 2 3 9 {
+            local options = cond("`order'" == "", "@", "`order'")
+            local options = subinstr("`options'", "@", "neq(`number')", 1)
+            ereturn display, `options' eform(OR)
+            mata: shown = shown, st_numscalar("r(k_eform)"), st_matrix("r(table)")[1, .]
+        }
+        mata: keep("`names' `order'", shown)
+    }
+}
 "#,
     );
 }
@@ -245,6 +273,33 @@ foreach option in eform eform() "eform( )" "eform(a) eform(b)" EFORM(a) efo(a) b
 }}
 keep_r ereturn display x
 keep_r ereturn display eform(a)
+// Each option alone, then twice: as it is, with `no`, and with `nono`.
+foreach name in first plus omitted emptycells baselevels allbaselevels fvlabel lstretch abbrev cnsreport vsquish markdown coeflegend selegend compare fullcnsr fullcnsreport ci pvalues {{
+    mata: codes = J(1, 0, .)
+    foreach one in "" no nono {{
+        foreach two in "" "`name'" "no`name'" "nono`name'" {{
+            capture ereturn display, `one'`name' `two'
+            mata: codes = codes, `=_rc'
+        }}
+    }}
+    mata: keep("`name'", codes)
+}}
+foreach options in "allbaselevels nobaselevels" "noallbaselevels baselevels" "nobaselevels compare noci" "noci nonoci nopvalues" "nonoci nopvalues" "coeflegend nocoeflegend selegend" "nocoeflegend selegend" "nofullcns" "nopv nonopv" "compar" "neq()" "nolevel(80)" "noeform(a)" {{
+    capture ereturn display, `options'
+    mata: keep("`options'", `=_rc')
+}}
+// Standardized coefficients belong to one command.
+generate t = _n
+tsset t
+foreach fit in "regress y x" "newey y x, lag(1)" "areg y x, absorb(g)" "poisson count x" {{
+    quietly `fit'
+    mata: codes = J(1, 0, .)
+    foreach options in b beta nobeta "beta nobeta" "beta noci" "beta nonoci" "nobeta nopvalues" "beta abbrev" "nobeta abbrev" "beta noabbrev" "beta eform(a) level(80)" {{
+        capture ereturn display, `options'
+        mata: codes = codes, `=_rc'
+    }}
+    mata: keep("`fit', beta", codes)
+}}
 "#
         ),
     );

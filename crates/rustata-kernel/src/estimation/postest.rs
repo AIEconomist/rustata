@@ -9805,6 +9805,25 @@ fn eval_number(session: &StataSession, text: &str) -> Result<f64, SessionError> 
     }
 }
 
+/// How often an option may stand in one command: as it is, with `no`, and with `nono`, and how many
+/// times as it is and with `no` together.
+#[derive(Clone, Copy, PartialEq)]
+struct Uses([usize; 3], usize);
+
+impl Uses {
+    const TEXT: Self = Self([1, 0, 0], 1);
+    const ONCE: Self = Self([1, 1, 0], 1);
+    const SWITCH: Self = Self([1, 2, 2], 2);
+    const MIXED: Self = Self([1, 2, 0], 2);
+
+    fn allow(self, used: [usize; 3]) -> bool {
+        let [on, off, _] = used;
+        used.iter().zip(self.0).all(|(used, most)| *used <= most)
+            && on + off <= self.1
+            && (self == Self::MIXED || on == 0 || off == 0)
+    }
+}
+
 /// The options of `ereturn display` that decide about numbers.
 struct PostedDisplay {
     level: f64,
@@ -9818,86 +9837,84 @@ struct PostedDisplay {
 }
 
 impl PostedDisplay {
-    /// The full names, the letters that are enough, and whether an argument belongs to it.
-    const OPTIONS: [(&str, usize, bool); 24] = [
-        ("level", 1, true),
-        ("eform", 5, true),
-        ("neq", 3, true),
-        ("cformat", 7, true),
-        ("pformat", 7, true),
-        ("sformat", 7, true),
-        ("fvwrap", 6, true),
-        ("fvwrapon", 8, true),
-        ("citype", 6, true),
-        ("mcompare", 5, true),
-        ("first", 1, false),
-        ("plus", 2, false),
-        ("omitted", 4, false),
-        ("emptycells", 5, false),
-        ("baselevels", 4, false),
-        ("allbaselevels", 7, false),
-        ("fvlabel", 5, false),
-        ("lstretch", 8, false),
-        ("cnsreport", 4, false),
-        ("vsquish", 7, false),
-        ("markdown", 8, false),
-        ("coeflegend", 5, false),
-        ("selegend", 8, false),
-        ("abbrev", 6, false),
-    ];
-    /// These have no form without `no`.
-    const OFF: [(&str, usize, bool); 3] = [
-        ("noci", 4, false),
-        ("nopvalues", 4, false),
-        ("nofullcnsreport", 15, false),
+    /// The full names, the letters that are enough, and how often each may stand there.
+    const OPTIONS: [(&str, usize, Uses); 29] = [
+        ("level", 1, Uses::TEXT),
+        ("eform", 5, Uses::TEXT),
+        ("neq", 3, Uses::TEXT),
+        ("cformat", 7, Uses::TEXT),
+        ("pformat", 7, Uses::TEXT),
+        ("sformat", 7, Uses::TEXT),
+        ("fvwrap", 6, Uses::TEXT),
+        ("fvwrapon", 8, Uses::TEXT),
+        ("citype", 6, Uses::TEXT),
+        ("mcompare", 5, Uses::TEXT),
+        ("first", 1, Uses::ONCE),
+        ("plus", 2, Uses::ONCE),
+        ("beta", 1, Uses::ONCE),
+        ("omitted", 4, Uses::SWITCH),
+        ("emptycells", 5, Uses::SWITCH),
+        ("baselevels", 4, Uses::SWITCH),
+        ("allbaselevels", 7, Uses::SWITCH),
+        ("fvlabel", 5, Uses::SWITCH),
+        ("lstretch", 8, Uses::SWITCH),
+        ("abbrev", 6, Uses::SWITCH),
+        ("vsquish", 7, Uses::MIXED),
+        ("markdown", 8, Uses::MIXED),
+        ("coeflegend", 5, Uses::MIXED),
+        ("selegend", 8, Uses::MIXED),
+        ("compare", 7, Uses::MIXED),
+        ("cnsreport", 4, Uses([2, 1, 0], 2)),
+        // These have no form without `no`.
+        ("fullcnsreport", 8, Uses([0, 2, 0], 2)),
+        ("ci", 2, Uses([0, 1, 2], 3)),
+        ("pvalues", 2, Uses([0, 1, 2], 3)),
     ];
 
-    /// Black-box Stata 19.5: names are lower case, and `no` in front switches an option off. An
-    /// option for the look of the table is accepted, but the table does not follow it. Without a
-    /// text, `eform()` is no option at all.
+    /// Black-box Stata 19.5: names are lower case, `no` in front switches an option off, and `nono`
+    /// takes that back. An option for the look of the table is accepted, but the table does not
+    /// follow it. Without a text, `eform()` is no option at all.
     fn read(session: &StataSession, text: &str) -> Result<Self, SessionError> {
-        let find = |list: &[(&'static str, usize, bool)], typed: &str, has_arg: bool| {
-            let fits = |(full, least, takes_arg): &&(&str, usize, bool)| {
-                typed.len() >= *least && full.starts_with(typed) && *takes_arg == has_arg
-            };
-            list.iter().find(fits).map(|(full, ..)| *full)
-        };
         let mut read = Self {
             level: parse_level(session, "")?,
             heading: None,
             is_ratio: false,
             equations: None,
         };
-        let (mut seen, mut off): (Vec<&str>, Vec<&str>) = Default::default();
+        // How often each option stands there as it is, with `no`, and with `nono`.
+        let mut used = [[0_usize; 3]; Self::OPTIONS.len()];
         for option in crate::runtime::ado_loader::scan_syntax_options(text)? {
             let refused = || SessionError::option_not_allowed(&option.raw);
             let (typed, arg) = (option.name.as_str(), option.arg.as_deref());
-            let found = find(&Self::OPTIONS, typed, arg.is_some())
-                .or_else(|| find(&Self::OFF, typed, arg.is_some()));
-            let Some(name) = found else {
-                let typed = typed.strip_prefix("no").filter(|_| arg.is_none());
-                let name = typed.and_then(|typed| {
-                    find(&Self::OPTIONS, typed, false).or_else(|| find(&Self::OFF, typed, false))
-                });
-                off.push(name.ok_or_else(refused)?);
-                continue;
+            let fits = |typed: &str, form: usize| {
+                Self::OPTIONS.iter().position(|(full, least, uses)| {
+                    let has_form = uses.0[form] > 0 && (*uses == Uses::TEXT) == arg.is_some();
+                    typed.len() >= *least && full.starts_with(typed) && has_form
+                })
             };
-            if name != "cnsreport" && seen.contains(&name) {
+            let found = ["", "no", "nono"]
+                .iter()
+                .enumerate()
+                .find_map(|(form, no)| {
+                    let option = fits(typed.strip_prefix(no)?, form)?;
+                    Some((option, form))
+                });
+            let (found, form) = found.ok_or_else(refused)?;
+            let (name, _, uses) = Self::OPTIONS[found];
+            used[found][form] += 1;
+            if !uses.allow(used[found]) {
                 return Err(refused());
             }
-            seen.push(name);
             let arg = arg.unwrap_or_default();
             let arg = arg.replace("`\"", "").replace("\"'", "").replace('"', "");
             match (name, arg.trim()) {
-                ("first", _) => read.equations = Some(1),
+                ("neq", number) => {
+                    let number: i64 = number.parse().map_err(|_| refused())?;
+                    read.equations = usize::try_from(number).ok().filter(|n| *n > 0);
+                }
                 (_, "") => {}
                 ("level", _) => read.level = parse_level(session, &option.raw)?,
                 ("eform", heading) => read.heading = Some(heading.to_string()),
-                ("neq", number) => {
-                    let number: i64 = number.parse().map_err(|_| refused())?;
-                    let wanted = usize::try_from(number).ok().filter(|n| *n > 0);
-                    read.equations = wanted.or(read.equations);
-                }
                 // The others, such as `citype(logit)` and `mcompare(sidak)`, have other limits.
                 ("citype", "norm" | "norma" | "normal" | "wald") => {}
                 ("mcompare", kind) if kind.len() >= 5 && "noadjust".starts_with(kind) => {}
@@ -9911,13 +9928,27 @@ impl PostedDisplay {
                 _ => {}
             }
         }
-        let has = |name: &str| seen.contains(&name);
-        let free = ["vsquish", "markdown", "coeflegend", "selegend"];
-        if has("noci") && has("nopvalues")
+        let count = |name: &str, form: usize| {
+            let options = Self::OPTIONS.iter().zip(&used);
+            options
+                .filter(|((full, ..), _)| *full == name)
+                .any(|(_, used)| used[form] > 0)
+        };
+        let (has, has_no) = (|name| count(name, 0), |name| count(name, 1));
+        let is_regress = session.e_returns().get_macro("cmd") == Some("regress");
+        if (has("beta") || has_no("beta")) && !is_regress {
+            return Err(SessionError::option_not_allowed("beta"));
+        }
+        if has_no("ci") && has_no("pvalues")
             || has("coeflegend") && has("selegend")
-            || off.iter().any(|name| has(name) && !free.contains(name))
+            || has("allbaselevels") && has_no("baselevels")
+            || has("beta") && (has_no("ci") || has_no("pvalues"))
         {
             return Err(SessionError::syntax("options may not be combined"));
+        }
+        // `first` counts more than `neq()`, in any order.
+        if has("first") {
+            read.equations = Some(1);
         }
         let has_none = session.e_returns().get_scalar("k_eform") == Some(&StataScalar::Float(0.0));
         let has_legend = has("coeflegend") || has("selegend");

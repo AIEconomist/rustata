@@ -2505,8 +2505,9 @@ struct OlsDiagData {
     has_cons: bool,
     yhat: Vec<f64>,
     resid: Vec<f64>,
-    /// Whether the outcome is the same number in every row, and was so for the fit.
-    constant_outcome: bool,
+    /// The residual of every row, if the outcome and the fitted values are the same number in all
+    /// rows, apart from rounding.
+    only_residual: Option<f64>,
     /// Residual variance `e(rss) / N` of the fit, which stays when the data change.
     s2: f64,
     /// Whether today's data still give every value of the design, and valid factor levels.
@@ -2806,10 +2807,16 @@ fn extract_ols_diag_inner(
     }
     let resid: Vec<f64> = y.iter().zip(&yhat).map(|(yi, yh)| yi - yh).collect();
     let rss = e_scalar(session, "rss").unwrap_or_else(|| wss(&resid, &weights));
-    // The fit of a constant leaves nothing, or a rounding error.
-    let fits_exactly = rss <= 1e-20 * wss(&y, &weights);
+    let only_residual = || {
+        let largest = |values: &[f64]| values.iter().fold(0.0_f64, |most, v| most.max(v.abs()));
+        let rounding = 1e-15 * (largest(&yhat) + largest(&y));
+        let first = *resid.first()?;
+        let is_same = resid.iter().all(|r| (r - first).abs() <= rounding);
+        is_same.then_some(if first.abs() <= rounding { 0.0 } else { first })
+    };
+    let is_constant = y.windows(2).all(|pair| pair[0] == pair[1]);
     Ok(OlsDiagData {
-        constant_outcome: fits_exactly && y.windows(2).all(|pair| pair[0] == pair[1]),
+        only_residual: is_constant.then(only_residual).flatten(),
         s2: rss / e_scalar(session, "N").unwrap_or(n_eff),
         values: sample.and(values),
         levels: check_design_levels(ds, &model.design, &sample_rows),
@@ -5530,10 +5537,11 @@ fn estat_bgodfrey(session: &mut StataSession, args: &str) -> Result<(), SessionE
         ));
     }
     diag.check(true)?;
-    // The constant of the model explains a constant outcome exactly. What the sums leave is only
-    // rounding, and Stata has no test then.
-    if diag.constant_outcome && diag.has_cons {
-        diag.resid.fill(0.0);
+    // The constant of the auxiliary regression explains equal residuals exactly. What the sums leave
+    // is only rounding, and Stata has no test then.
+    let only_residual = diag.only_residual.filter(|_| diag.has_cons);
+    if let Some(residual) = only_residual {
+        diag.resid.fill(residual);
     }
     // Reject multi-panel data (`xtset id t`) with `r(459)`, matching Stata `estat bgodfrey`.
     let (period, obs_times) = sample_keys(session.dataset(), &diag.sample_rows)?;
@@ -5598,7 +5606,7 @@ fn estat_bgodfrey(session: &mut StataSession, args: &str) -> Result<(), SessionE
         } else {
             y_aux.iter().map(|&y| y * y).sum()
         };
-        let r2 = if tss > 0.0 {
+        let r2 = if tss > 0.0 && only_residual.is_none() {
             (1.0 - rss / tss).clamp(0.0, 1.0)
         } else {
             f64::NAN
