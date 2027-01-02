@@ -444,6 +444,7 @@ pub(super) fn exec_graph_matrix(
             sizes = marker_sizes(&weights, &sample, &rows, scale)?;
         }
     }
+    let (slot, style) = markers.look(&mut spec, 0);
     for row_i in 0..vars.len() {
         for col_j in 0..vars.len() {
             if row_i == col_j || (half && row_i < col_j) {
@@ -465,7 +466,6 @@ pub(super) fn exec_graph_matrix(
                 let sizes: Vec<_> = drawn.iter().map(|&r| sizes[r]).collect();
                 set_of_layer(&mut spec, MARKER_SIZES, layer, json!(sizes));
             }
-            markers.mark(session, &mut spec, layer, drawn.into_iter())?;
             let panel_id = format!("m-{}-{}", row_i + 1, col_j + 1);
             let panel_title = format!("{} vs {}", vars[row_i], vars[col_j]);
             spec.panels.push(PlotPanel {
@@ -477,11 +477,10 @@ pub(super) fn exec_graph_matrix(
                 label: Some(panel_title),
                 points: pts,
                 panel: Some(panel_id),
-                style: LayerStyle::default(),
-                palette_slot: Some(0),
+                style: style.clone(),
+                palette_slot: Some(slot),
             });
-            let symbol = list_word(&markers.symbol, 0);
-            (markers.colors).paint(0, &mut spec.layers[layer], &symbol, false, 1.0);
+            markers.mark(session, &mut spec, layer, drawn.into_iter())?;
         }
     }
     let given = (gopts.labels.keys())
