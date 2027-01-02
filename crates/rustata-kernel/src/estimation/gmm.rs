@@ -1476,7 +1476,7 @@ fn prepare(
         for kind in kinds {
             if let VceSpec::Cluster(name) = kind {
                 let name = cluster_name(session, name)?;
-                panel::check_nested(session, (&panel, &name), rows.kept_rows())?;
+                panel::check_clusters(session, (&panel, &name), rows.kept_rows())?;
                 spec.required_any_type_vars.push(name);
             }
         }
@@ -1582,8 +1582,12 @@ fn prepare(
         w = complete.iter().map(|&i| w[i]).collect();
         kept = complete.iter().map(|&i| kept[i]).collect();
     };
-    let k = model.free.len();
-    if kept.len() < k {
+    // Black-box: beside panel instruments the omitted parameters count, too.
+    let k = match &model.panels {
+        Some(_) => model.layout.design.columns.len(),
+        None => model.free.len(),
+    };
+    if kept.len() < k + usize::from(options.by_panel()) {
         return Err(error(2001, "insufficient observations"));
     }
     if model.used().count() < k {

@@ -139,7 +139,8 @@ fn gmm_with_panel_instruments() {
         .unwrap_or_else(|err| panic!("Stata and Rustata must give the same: {err}"));
 }
 
-/// Stata mixes up the moments of the periods where panels start late: an error here, but only there.
+/// Stata mixes up the moments of the periods where panels start late, and clusters that are not in the
+/// order of the panels: an error here, but only there.
 #[test]
 fn gmm_refuses_late_panels() {
     let lists = "xtinstruments(l, l(0/1)) winitial(xt L) onestep";
@@ -149,7 +150,8 @@ fn gmm_refuses_late_panels() {
                xtinstruments(1: l, l(0/1)) onestep";
     let (all, later) = (level(""), level("if t > 1"));
     let script = format!(
-        "{DATA}\ndrop if id == 1 & t == 1\ncapture {all}\nassert _rc == 199\n\
+        "{DATA}\n{all} vce(cluster grp)\ngen int back = -grp\n\
+         capture {all} vce(cluster back)\nassert _rc == 199\ndrop if id == 1 & t == 1\ncapture {all}\nassert _rc == 199\n\
          capture {later}\nassert _rc == 199\ngmm (D.y - {{l}}*D.l), {lists}\n\
          matrix W = I(12)\ncapture {two} winitial(W)\nassert _rc == 199\n\
          replace id = 99 if id == 1\nxtset id t\n{all}\ncapture {later}\nassert _rc == 199\n"
