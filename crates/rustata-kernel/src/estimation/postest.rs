@@ -19,7 +19,7 @@ use statrs::distribution::{ChiSquared, ContinuousCDF, Normal, StudentsT};
 
 use crate::commands::inspect::first_columns;
 use crate::commands::nonparam::{not_a_number, number_argument, sample_arguments};
-use crate::commands::result_tables::{TTestForm, t_test};
+use crate::commands::result_tables::{TTestForm, effect_sizes, t_test};
 use crate::commands::stats::UsedRows;
 use crate::commands::vars_egen::lookup_value_label;
 use crate::commands::{RowSelection, eval_row_selection};
@@ -13744,7 +13744,9 @@ pub fn exec_esizei(session: &mut StataSession, rest: &str) -> Result<(), Session
             "all" => all = true,
             "cohensd" | "cohen" => cohensd = true,
             "hedgesg" | "hedges" => hedgesg = true,
-            "glassd" | "glass" => glassd = true,
+            name if name.len() >= 3 && "glassdelta".starts_with(name) && opt.arg.is_none() => {
+                glassd = true
+            }
             "pbcorr" => pbcorr = true,
             "l" | "le" | "lev" | "leve" | "level" => {}
             other => {
@@ -13779,6 +13781,10 @@ pub fn exec_esizei(session: &mut StataSession, rest: &str) -> Result<(), Session
         *n1, *m1, *sd1, *n2, *m2, *sd2, unequal, welch, all, cohensd, hedgesg, glassd, pbcorr,
         level,
     );
+    if session.output_enabled() {
+        let groups = ["Group 1".into(), "Group 2".into()];
+        session.write_output_line(&effect_sizes(&store, Some(groups)));
+    }
     *session.r_returns_mut() = store;
     Ok(())
 }
@@ -13817,7 +13823,9 @@ pub fn exec_esize(session: &mut StataSession, rest: &str) -> Result<(), SessionE
             "all" => all = true,
             "cohensd" | "cohen" => cohensd = true,
             "hedgesg" | "hedges" => hedgesg = true,
-            "glassd" | "glass" => glassd = true,
+            name if name.len() >= 3 && "glassdelta".starts_with(name) && opt.arg.is_none() => {
+                glassd = true
+            }
             "pbcorr" => pbcorr = true,
             "l" | "le" | "lev" | "leve" | "level" => {}
             other => {
@@ -13828,7 +13836,7 @@ pub fn exec_esize(session: &mut StataSession, rest: &str) -> Result<(), SessionE
     let level = parse_level(session, opts)?;
     let (body, if_expr, in_range) = crate::commands::extract_if_in(main)?;
     let mask = crate::commands::eval_row_mask(session, if_expr.as_deref(), in_range.as_ref())?;
-    let (a, b) = if sub_l.starts_with("unp") {
+    let (a, b, names) = if sub_l.starts_with("unp") {
         let Some((lhs, rhs)) = body
             .trim()
             .split_once("==")
@@ -13850,7 +13858,7 @@ pub fn exec_esize(session: &mut StataSession, rest: &str) -> Result<(), SessionE
             .zip(&mask)
             .filter_map(|(v, &m)| if m { *v } else { None })
             .collect();
-        (a, b)
+        (a, b, None)
     } else {
         let Some(by_raw) = by else {
             return Err(SessionError::runtime(198, "esize twosample: by() required"));
@@ -13901,7 +13909,13 @@ pub fn exec_esize(session: &mut StataSession, rest: &str) -> Result<(), SessionE
         } else {
             (&groups[0], &groups[1])
         };
-        (pick(first), pick(second))
+        let names = [first, second].map(|group| match group {
+            GroupKey::Num(v) => lookup_value_label(session.dataset(), g_col, StataNum::Finite(*v))
+                .map(str::to_owned)
+                .unwrap_or_else(|| format_macro_number(*v)),
+            GroupKey::Str(text) => crate::byte_text::display_text(text).to_string(),
+        });
+        (pick(first), pick(second), Some(names))
     };
     if a.len() < 2 || b.len() < 2 {
         return Err(SessionError::runtime(2000, "insufficient observations"));
@@ -13911,6 +13925,9 @@ pub fn exec_esize(session: &mut StataSession, rest: &str) -> Result<(), SessionE
         ma.n, ma.mean, ma.sd, mb.n, mb.mean, mb.sd, unequal, welch, all, cohensd, hedgesg, glassd,
         pbcorr, level,
     );
+    if session.output_enabled() {
+        session.write_output_line(&effect_sizes(&store, names));
+    }
     *session.r_returns_mut() = store;
     Ok(())
 }
@@ -15457,6 +15474,64 @@ mod tests {
         assert_eq!(toks[0], LTok::Coef(None, "2.g".into(), false));
         assert!(!is_mantissa_with_exponent_marker("1.ge"));
         assert!(is_mantissa_with_exponent_marker("3.25e"));
+    }
+
+    #[test]
+    fn esize_mean_immediate_prints_default_estimates_and_limits() {
+        // [R] esize, example 5, including both ends of the intervals.
+        let mut s = StataSession::new(std::env::temp_dir());
+        exec_esizei(&mut s, "30 13 2.74 30 11 2.24").unwrap();
+        let out = s.output().split_whitespace().collect::<Vec<_>>().join(" ");
+        for part in [
+            "Effect size based on mean comparison",
+            "Group 1 = 30 Group 2 = 30",
+            "Estimate [95% conf. interval]",
+            "Cohen's d | .7991948 .2695509 1.322465",
+            "Hedges's g | .7888081 .2660477 1.305277",
+        ] {
+            assert!(out.contains(part), "{out}");
+        }
+        assert!(!out.contains("Glass") && !out.contains("Point-biserial"));
+    }
+
+    #[test]
+    fn esize_mean_group_labels_selected_rows_and_quiet() {
+        let mut s = session_with(
+            "set obs 7\ngen byte g = _n > 3\nlabel define names 0 East 1 West\nlabel values g names\ngen y = _n\n",
+        );
+        s.set_output_enabled(true);
+        exec_esize(
+            &mut s,
+            "twosample y, by(g) reverse glassdelta pbcorr level(90)",
+        )
+        .unwrap();
+        let out = s
+            .take_output()
+            .split_whitespace()
+            .collect::<Vec<_>>()
+            .join(" ");
+        assert!(out.contains("West = 4 East = 3"), "{out}");
+        assert!(out.contains("[90% conf. interval]"));
+        assert!(out.contains("Glass's Delta 1") && out.contains("Glass's Delta 2"));
+        assert!(out.contains("Point-biserial r"));
+        assert!(!out.contains("Cohen") && !out.contains("Hedges"));
+
+        exec_esize(&mut s, "unpaired y == g in 1/5, cohensd").unwrap();
+        let out = s
+            .take_output()
+            .split_whitespace()
+            .collect::<Vec<_>>()
+            .join(" ");
+        assert!(
+            out.contains("Number of obs = 10") && out.contains("Cohen's d"),
+            "{out}"
+        );
+        assert!(!out.contains("Hedges"));
+
+        let quiet = "quietly esize twosample y, by(g) gla\nquietly esizei 6 5 2 8 2 3, gla\n";
+        crate::runtime::execute_source(&mut s, "quiet", quiet, None).unwrap();
+        assert!(s.output().is_empty(), "{}", s.output());
+        assert_eq!(num(s.r_returns().get_scalar("delta1")), 1.5);
     }
 
     #[test]

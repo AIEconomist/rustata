@@ -289,6 +289,40 @@ pub(crate) fn t_test(r: &ReturnStore, form: &TTestForm) -> String {
     out
 }
 
+/// Mean comparisons in [R] esize, examples 1, 4 and 5. The unpaired
+/// form reports one total. Both other forms identify each sample.
+pub(crate) fn effect_sizes(r: &ReturnStore, groups: Option<[String; 2]>) -> String {
+    let get = |key: &str| scalar_of(r, key);
+    let mut out = String::from("\nEffect size based on mean comparison\n\n");
+    let [n1, n2] = [get("N_1"), get("N_2")];
+    if let Some([first, second]) = groups {
+        out += &format!(
+            "Obs per group:\n{:>16} = {n1}\n{:>16} = {n2}\n",
+            first, second
+        );
+    } else {
+        out += &format!("Number of obs = {}\n", n1 + n2);
+    }
+
+    let line = format!("{}+{}", rule(17), rule(35));
+    let ci = interval_title(get("level"), 22);
+    out += &format!("\n{line}\n{:>16} |   Estimate  {ci}\n{line}", "Effect size");
+    for (key, label) in [
+        ("d", "Cohen's d"),
+        ("g", "Hedges's g"),
+        ("delta1", "Glass's Delta 1"),
+        ("delta2", "Glass's Delta 2"),
+        ("r_pb", "Point-biserial r"),
+    ] {
+        if r.get_scalar(key).is_some() {
+            let [estimate, lb, ub] =
+                ["", "lb_", "ub_"].map(|prefix| show(get(&format!("{prefix}{key}")), "%9.0g"));
+            out += &format!("\n{label:>16} |  {estimate}    {lb}  {ub}");
+        }
+    }
+    out + "\n" + &line
+}
+
 // =============================================================================================
 // pwcorr
 // =============================================================================================
