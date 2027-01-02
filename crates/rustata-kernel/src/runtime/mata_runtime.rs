@@ -2873,7 +2873,8 @@ fn defines_function(text: &str, name: &str) -> bool {
     let types = "void real complex numeric string transmorphic pointer struct class function \
                  scalar vector rowvector colvector matrix static";
     // Cheap, for files with many calls: a type or `function` stands before the name.
-    let is_named = |line: &str| {
+    // Nor is a call in `real scalar y = f(x)` a definition.
+    let is_named = |line: &str, is_bare: bool| {
         line.match_indices(name).any(|(at, _)| {
             let before = line[..at].trim_start();
             let before = before.strip_prefix("mata").unwrap_or(before);
@@ -2881,12 +2882,12 @@ fn defines_function(text: &str, name: &str) -> bool {
                 .trim_start_matches([' ', '\t', ':'])
                 .split(|c| !in_name(c))
                 .next();
-            !before.ends_with(in_name)
+            !(before.ends_with(in_name) || is_bare && before.contains('='))
                 && types.split_whitespace().any(|known| Some(known) == first)
                 && line[at + name.len()..].trim_start().starts_with('(')
         })
     };
-    if !text.lines().any(is_named) {
+    if !text.lines().any(|line| is_named(line, false)) {
         return false;
     }
     let mut in_comment = false;
@@ -2895,7 +2896,7 @@ fn defines_function(text: &str, name: &str) -> bool {
         .map(|line| strip_stata_outer_comments(line, &mut in_comment))
         .collect();
     lines.iter().enumerate().any(|(at, line)| {
-        if !is_named(line) {
+        if !is_named(line, true) {
             return false;
         }
         // From here to the end of the block, as Mata reads it.
@@ -9101,6 +9102,7 @@ mod tests {
             "function f (x) return(x)",
             "  pointer(real scalar) scalar f()\n{\n  return(&1)\n}",
             "void f(x) { // a note\n}",
+            "real /* y = 1 */ scalar f(x) return(x)",
             "program p\n  mata: f(1)\nend\nmata:\nreal f(x) return(x)\nend",
         ] {
             assert!(defines_function(text, "f"), "{text}");
@@ -9114,6 +9116,7 @@ mod tests {
             "void g(f) f(1)",
             "if (f(x)) {\n}",
             "real scalar b; f(b)",
+            "real scalar y = f(x)",
             "/*\nreal scalar f(x) return(x)\n*/",
         ] {
             assert!(!defines_function(text, "f"), "{text}");

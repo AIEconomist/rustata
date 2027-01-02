@@ -23,7 +23,7 @@ use crate::commands::result_tables::{TTestForm, t_test};
 use crate::commands::stats::UsedRows;
 use crate::commands::vars_egen::lookup_value_label;
 use crate::commands::{RowSelection, eval_row_selection};
-use crate::dataset::types::stata_f64_sort_key;
+use crate::dataset::types::{MAX_STATA_DOUBLE, stata_f64_sort_key};
 use crate::dataset::{
     ColumnData, FxBuildHasher, StataDataset, StataNum, StataValue, StataVariable,
 };
@@ -38,6 +38,7 @@ use crate::estimation::result::{
     AregSampleSignature, EstimationResult, FITTED_DF_R, FeGroupKey, FeKeyAtom, NameNotes,
     POSTED_VARIANCE, UNSCALED_INVERSE, normal_critical_value, tail_at_level,
 };
+use crate::estimation::testnl::{Mtest, MtestRow, mtest_row};
 use crate::runtime::ado_support::{
     build_notes, find_notes, fit_notes, settle_result_notes, with_fit_notes,
 };
@@ -119,7 +120,7 @@ fn invnormal_tail(p: f64) -> f64 {
     }
 }
 
-fn ftail(df1: f64, df2: f64, f: f64) -> f64 {
+pub(super) fn ftail(df1: f64, df2: f64, f: f64) -> f64 {
     if !(f.is_finite() && valid_df(df1) && valid_df(df2)) {
         return f64::NAN;
     }
@@ -129,7 +130,7 @@ fn ftail(df1: f64, df2: f64, f: f64) -> f64 {
     }
 }
 
-fn chi2tail(df: f64, x: f64) -> f64 {
+pub(super) fn chi2tail(df: f64, x: f64) -> f64 {
     if !(x.is_finite() && valid_df(df)) {
         return f64::NAN;
     }
@@ -206,7 +207,7 @@ fn to_cell(v: f64) -> MatrixCell {
     }
 }
 
-fn mat_from(
+pub(super) fn mat_from(
     rows: usize,
     cols: usize,
     row_stripes: Vec<(String, String)>,
@@ -2229,6 +2230,7 @@ fn rewrite_statement(
             | "testparm"
             | "lincom"
             | "nlcom"
+            | "testnl"
             | "predictnl"
             | "bs"
             | "bstrap"
@@ -6853,7 +6855,8 @@ pub fn exec_matrix(session: &mut StataSession, rest: &str) -> Result<(), Session
         "sco" | "scor" | "score" if !is_assign => matrix_score(session, tail),
         "symeigen" if !is_assign => matrix_symeigen(session, tail),
         "eigenvalues" if !is_assign => matrix_eigenvalues(session, tail),
-        "glsaccum" | "opaccum" | "svd" | "dissimilarity" if !is_assign => {
+        "opaccum" if !is_assign => matrix_opaccum(session, tail),
+        "glsaccum" | "svd" | "dissimilarity" if !is_assign => {
             Err(SessionError::not_implemented(format!("matrix {sub}")))
         }
         _ => matrix_assign(session, rest),
@@ -6861,13 +6864,14 @@ pub fn exec_matrix(session: &mut StataSession, rest: &str) -> Result<(), Session
 }
 
 fn matrix_assign(session: &mut StataSession, text: &str) -> Result<(), SessionError> {
-    let Some(eq) = find_top_level_eq(text) else {
-        return Err(SessionError::syntax(format!(
-            "matrix: invalid syntax `{text}`"
-        )));
+    // `matrix A[1,1] == 5` is an assignment as well (black-box Stata 19.5).
+    let (lhs, rhs) = match find_top_level_eq(text) {
+        Some(eq) => (&text[..eq], &text[eq + 1..]),
+        None => text
+            .split_once("==")
+            .ok_or_else(|| SessionError::syntax(format!("matrix: invalid syntax `{text}`")))?,
     };
-    let lhs = text[..eq].trim();
-    let rhs = text[eq + 1..].trim();
+    let (lhs, rhs) = (lhs.trim(), rhs.trim());
     if let Some(open) = lhs.find('[') {
         // Element / submatrix assignment `matrix A[i,j] = matrix_exp`.
         // Exact Stata 19.5 evaluation order: (1) target matrix name (`r(198)`), (2) split `[r, c]`
@@ -7319,7 +7323,7 @@ fn matrix_names(session: &mut StataSession, sub: &str, text: &str) -> Result<(),
     Ok(())
 }
 
-fn fmt_cell(v: f64) -> String {
+pub(super) fn fmt_cell(v: f64) -> String {
     if v.is_finite() {
         StataScalar::from_f64(v).to_macro_string()
     } else {
@@ -7595,6 +7599,73 @@ fn matrix_accum(session: &mut StataSession, text: &str) -> Result<(), SessionErr
         );
         session.set_matrix(&mname, mm.with_notes(&NameNotes::Unknown, &design.notes));
     }
+    let r = session.r_returns_mut();
+    r.clear();
+    r.set_scalar("N", scalar(design.n_report));
+    Ok(())
+}
+
+/// `matrix opaccum A = varlist [if] [in], group(groupvar) opvar(opvar) [noconstant]`: the sum over
+/// the groups of `X'y y'X`, with the `y` of `opvar()`.
+fn matrix_opaccum(session: &mut StataSession, text: &str) -> Result<(), SessionError> {
+    let (main, opts_raw) = crate::commands::split_options(text);
+    let (name, rest) = split_matrix_target(main, "opaccum")?;
+    let (mut group, mut opvar, mut noconstant) = (None, None, false);
+    for opt in crate::commands::parse_options(opts_raw)? {
+        let one = |list: &str| crate::commands::resolve_varlist(session.dataset(), list, false);
+        match (opt.raw_name.as_str(), opt.arg.as_deref()) {
+            ("group", Some(list)) => group = Some(one(list)?),
+            ("opvar", Some(list)) => opvar = Some(one(list)?),
+            (word, None) if word.len() >= 3 && "noconstant".starts_with(word) => noconstant = true,
+            _ => return Err(SessionError::option_not_allowed(&opt.raw_name)),
+        }
+    }
+    let required = |given: Option<Vec<String>>, name: &str| match given.as_deref() {
+        Some([one]) => Ok(one.clone()),
+        _ => Err(SessionError::runtime(
+            100,
+            format!("option {name}() required"),
+        )),
+    };
+    let (group, opvar) = (required(group, "group")?, required(opvar, "opvar")?);
+    let mut body = parse_accum_body(rest)?;
+    if body.weight.is_some() {
+        return Err(SessionError::runtime(101, "weights not allowed"));
+    }
+    if body.varlist.contains(['.', '#']) {
+        let text = "factor variables and time-series operators not allowed";
+        return Err(SessionError::runtime(101, text));
+    }
+    if session.dataset().sort_keys().first() != Some(&group) {
+        return Err(SessionError::runtime(5, "not sorted"));
+    }
+    // The group is a column in front, so that the sample is that of `matrix accum`.
+    body.varlist = format!("{group} {}", body.varlist);
+    let mut design = accum_design(session, &body, Some(&opvar), !noconstant)?;
+    // Unlike `matrix accum`, in every version.
+    if design.weights.len() == 1 {
+        return Err(SessionError::runtime(2001, "insufficient observations"));
+    }
+    let groups = design.columns.remove(0);
+    design.stripes.remove(0);
+    let (k, y) = (design.columns.len(), design.lead.unwrap_or_default());
+    let mut vals = vec![0.0; k * k];
+    let mut from = 0;
+    for rows in groups.chunk_by(|a, b| a == b) {
+        let rows = from..from + rows.len();
+        from = rows.end;
+        let score = |x: &Vec<f64>| -> f64 {
+            (x[rows.clone()].iter().zip(&y[rows.clone()]))
+                .map(|(x, y)| x * y)
+                .sum()
+        };
+        let scores: Vec<f64> = design.columns.iter().map(score).collect();
+        for (at, cell) in vals.iter_mut().enumerate() {
+            *cell += scores[at / k] * scores[at % k];
+        }
+    }
+    let m = mat_from(k, k, design.stripes.clone(), design.stripes, &vals);
+    session.set_matrix(name, m);
     let r = session.r_returns_mut();
     r.clear();
     r.set_scalar("N", scalar(design.n_report));
@@ -9798,18 +9869,233 @@ fn eval_number(session: &StataSession, text: &str) -> Result<f64, SessionError> 
     }
 }
 
+/// How often an option may stand in one command: as it is, with `no`, and with `nono`, and how many
+/// times as it is and with `no` together.
+#[derive(Clone, Copy, PartialEq)]
+struct Uses([usize; 3], usize);
+
+impl Uses {
+    const TEXT: Self = Self([1, 0, 0], 1);
+    const ONCE: Self = Self([1, 1, 0], 1);
+    const SWITCH: Self = Self([1, 2, 2], 2);
+    const MIXED: Self = Self([1, 2, 0], 2);
+
+    fn allow(self, used: [usize; 3]) -> bool {
+        let [on, off, _] = used;
+        used.iter().zip(self.0).all(|(used, most)| *used <= most)
+            && on + off <= self.1
+            && (self == Self::MIXED || on == 0 || off == 0)
+    }
+}
+
+/// The options of `ereturn display` that decide about numbers.
+struct PostedDisplay {
+    level: f64,
+    /// The text of `eform()`.
+    heading: Option<String>,
+    /// Whether `eform()` counts. It doesn't beside a legend, which shows the names of coefficients,
+    /// and where `e(k_eform)` is 0: after `proportion`, or a model that has only cut points.
+    is_ratio: bool,
+    /// The number of equations that `first` or `neq()` ask for.
+    equations: Option<usize>,
+}
+
+impl PostedDisplay {
+    /// The full names, the letters that are enough, and how often each may stand there.
+    const OPTIONS: [(&str, usize, Uses); 29] = [
+        ("level", 1, Uses::TEXT),
+        ("eform", 5, Uses::TEXT),
+        ("neq", 3, Uses::TEXT),
+        ("cformat", 7, Uses::TEXT),
+        ("pformat", 7, Uses::TEXT),
+        ("sformat", 7, Uses::TEXT),
+        ("fvwrap", 6, Uses::TEXT),
+        ("fvwrapon", 8, Uses::TEXT),
+        ("citype", 6, Uses::TEXT),
+        ("mcompare", 5, Uses::TEXT),
+        ("first", 1, Uses::ONCE),
+        ("plus", 2, Uses::ONCE),
+        ("beta", 1, Uses::ONCE),
+        ("omitted", 4, Uses::SWITCH),
+        ("emptycells", 5, Uses::SWITCH),
+        ("baselevels", 4, Uses::SWITCH),
+        ("allbaselevels", 7, Uses::SWITCH),
+        ("fvlabel", 5, Uses::SWITCH),
+        ("lstretch", 8, Uses::SWITCH),
+        ("abbrev", 6, Uses::SWITCH),
+        ("vsquish", 7, Uses::MIXED),
+        ("markdown", 8, Uses::MIXED),
+        ("coeflegend", 5, Uses::MIXED),
+        ("selegend", 8, Uses::MIXED),
+        ("compare", 7, Uses::MIXED),
+        ("cnsreport", 4, Uses([2, 1, 0], 2)),
+        // These have no form without `no`.
+        ("fullcnsreport", 8, Uses([0, 2, 0], 2)),
+        ("ci", 2, Uses([0, 1, 2], 3)),
+        ("pvalues", 2, Uses([0, 1, 2], 3)),
+    ];
+
+    /// Black-box Stata 19.5: names are lower case, `no` in front switches an option off, and `nono`
+    /// takes that back. An option for the look of the table is accepted, but the table does not
+    /// follow it. Without a text, `eform()` is no option at all.
+    fn read(session: &StataSession, text: &str) -> Result<Self, SessionError> {
+        let mut read = Self {
+            level: parse_level(session, "")?,
+            heading: None,
+            is_ratio: false,
+            equations: None,
+        };
+        // How often each option stands there as it is, with `no`, and with `nono`.
+        let mut used = [[0_usize; 3]; Self::OPTIONS.len()];
+        for option in crate::runtime::ado_loader::scan_syntax_options(text)? {
+            let refused = || SessionError::option_not_allowed(&option.raw);
+            let (typed, arg) = (option.name.as_str(), option.arg.as_deref());
+            let fits = |typed: &str, form: usize| {
+                Self::OPTIONS.iter().position(|(full, least, uses)| {
+                    let has_form = uses.0[form] > 0 && (*uses == Uses::TEXT) == arg.is_some();
+                    typed.len() >= *least && full.starts_with(typed) && has_form
+                })
+            };
+            let found = ["", "no", "nono"]
+                .iter()
+                .enumerate()
+                .find_map(|(form, no)| {
+                    let option = fits(typed.strip_prefix(no)?, form)?;
+                    Some((option, form))
+                });
+            let (found, form) = found.ok_or_else(refused)?;
+            let (name, _, uses) = Self::OPTIONS[found];
+            used[found][form] += 1;
+            if !uses.allow(used[found]) {
+                return Err(refused());
+            }
+            let arg = arg.unwrap_or_default();
+            let arg = arg.replace("`\"", "").replace("\"'", "").replace('"', "");
+            match (name, arg.trim()) {
+                ("neq", number) => {
+                    let number: i64 = number.parse().map_err(|_| refused())?;
+                    read.equations = usize::try_from(number).ok().filter(|n| *n > 0);
+                }
+                (_, "") => {}
+                ("level", _) => read.level = parse_level(session, &option.raw)?,
+                ("eform", heading) => read.heading = Some(heading.to_string()),
+                // The others, such as `citype(logit)` and `mcompare(sidak)`, have other limits.
+                ("citype", "norm" | "norma" | "normal" | "wald") => {}
+                ("mcompare", kind) if kind.len() >= 5 && "noadjust".starts_with(kind) => {}
+                ("citype" | "mcompare", kind) => {
+                    let text = format!("ereturn display: {name}({kind}) is not supported");
+                    return Err(SessionError::runtime(198, text));
+                }
+                ("cformat" | "pformat" | "sformat", format) if !is_number_format(format) => {
+                    return Err(SessionError::runtime(7, format!("invalid format {format}")));
+                }
+                _ => {}
+            }
+        }
+        let count = |name: &str, form: usize| {
+            let options = Self::OPTIONS.iter().zip(&used);
+            options
+                .filter(|((full, ..), _)| *full == name)
+                .any(|(_, used)| used[form] > 0)
+        };
+        let (has, has_no) = (|name| count(name, 0), |name| count(name, 1));
+        let is_regress = session.e_returns().get_macro("cmd") == Some("regress");
+        if (has("beta") || has_no("beta")) && !is_regress {
+            return Err(SessionError::option_not_allowed("beta"));
+        }
+        if has_no("ci") && has_no("pvalues")
+            || has("coeflegend") && has("selegend")
+            || has("allbaselevels") && has_no("baselevels")
+            || has("beta") && (has_no("ci") || has_no("pvalues"))
+        {
+            return Err(SessionError::syntax("options may not be combined"));
+        }
+        // `first` counts more than `neq()`, in any order.
+        if has("first") {
+            read.equations = Some(1);
+        }
+        let has_none = session.e_returns().get_scalar("k_eform") == Some(&StataScalar::Float(0.0));
+        let has_legend = has("coeflegend") || has("selegend");
+        read.is_ratio = read.heading.is_some() && !has_legend && !has_none;
+        Ok(read)
+    }
+}
+
+/// Whether numbers can have this format: also with a comma, in hexadecimal digits, or as a date.
+fn is_number_format(format: &str) -> bool {
+    let kind = format.strip_prefix('%').unwrap_or_default();
+    let kind = kind.strip_prefix('-').unwrap_or(kind);
+    kind.starts_with(['t', 'd'])
+        || matches!(kind, "21x" | "16H" | "16L" | "8H" | "8L")
+        || crate::runtime::ado_spine::is_numeric_display_format(&format.replace(',', "."))
+}
+
+/// `exp(b)` with its standard error and limits in the columns of `table` that `is_ratio` names. As in
+/// Stata, it is missing above `exp(709)` and zero below `exp(-709)`.
+fn exponentiate_columns(table: &mut StataMatrix, is_ratio: impl Fn(usize) -> bool) {
+    let k = table.cols;
+    let values = mat_vals(table);
+    let exp = |x: f64| match x {
+        x if x > 709.0 => f64::NAN,
+        x if x < -709.0 => 0.0,
+        x => x.exp(),
+    };
+    for column in (0..k).filter(|column| is_ratio(*column)) {
+        let ratio = exp(values[column]);
+        let at = |row: usize| values[row * k + column];
+        let transformed = [
+            (0, ratio),
+            (1, ratio * at(1)),
+            (4, exp(at(4))),
+            (5, exp(at(5))),
+            (8, 1.0),
+        ];
+        for (row, value) in transformed {
+            table.values[row * k + column] = match value <= MAX_STATA_DOUBLE {
+                true => MatrixCell::Finite(value),
+                false => MatrixCell::Missing(StataMissing::Dot),
+            };
+        }
+    }
+}
+
 /// `ereturn display`: coefficient table from `e(b)`/`e(V)`.
 pub fn exec_ereturn_display(session: &mut StataSession, text: &str) -> Result<(), SessionError> {
-    let level = parse_level(session, crate::commands::split_options(text).1)?;
+    // Nothing stays in `r()`, also after an error.
+    session.r_returns_mut().clear();
     let stripes = posted_coefs(session)?.b.col_stripes.clone();
+    let (main, options) = crate::commands::split_options(text);
+    if !main.trim().is_empty() {
+        return Err(SessionError::runtime(101, "varlist not allowed"));
+    }
+    let options = PostedDisplay::read(session, options)?;
+    let level = options.level;
     crate::runtime::ado_spine::check_error_codes(session)?;
-    let table = crate::runtime::ado_spine::generic_coef_table(session, level);
-    let values = table.map(|table| (table.row_stripes[2].1.clone(), mat_vals(&table)));
+    // Columns of one equation stand next to each other. Further ones of the same name are another.
+    let mut equation = 0;
+    let equations: Vec<usize> = (0..stripes.len())
+        .map(|column| {
+            equation += usize::from(column > 0 && stripes[column].0 != stripes[column - 1].0);
+            equation
+        })
+        .collect();
+    let n_equations = equation + 1;
+    let n_shown = options.equations.unwrap_or(n_equations).min(n_equations);
+    let mut table = crate::runtime::ado_spine::generic_coef_table(session, level);
+    if let Some(table) = table.as_mut().filter(|_| options.is_ratio) {
+        exponentiate_columns(table, |column| equations[column] < n_shown);
+    }
+    let values = table
+        .as_ref()
+        .map(|table| (table.row_stripes[2].1.clone(), mat_vals(table)));
     let (stat, values) = values.unwrap_or_default();
     let mut lines = vec![format!(
         "{:>12} | {:>11} {:>10} {stat:>8} {:>6}  [{level}% conf. interval]",
         "",
-        "Coefficient",
+        match &options.heading {
+            Some(heading) if options.is_ratio => heading,
+            _ => "Coefficient",
+        },
         "Std. err.",
         format!("P>|{stat}|")
     )];
@@ -9839,7 +10125,7 @@ pub fn exec_ereturn_display(session: &mut StataSession, text: &str) -> Result<()
     // Like Stata 19.5, `ereturn display` is r-class: `r(table)` (b, se, t|z, pvalue, ll, ul, df,
     // crit, eform rows), `r(level)`, `r(k_eform)`, and (when displayed) `r(PT)` (`k x 6` display
     // matrix) plus `r(PT_has_cnotes)`, `r(PT_has_legend)`, `r(PT_k_ctitles)`.
-    if let Some(table) = crate::runtime::ado_spine::generic_coef_table(session, level) {
+    if let Some(table) = table {
         let banner = session
             .e_returns()
             .get_macro("vcetype")
@@ -9870,10 +10156,15 @@ pub fn exec_ereturn_display(session: &mut StataSession, text: &str) -> Result<()
         } else {
             None
         };
+        // Without these options it is 1 here, also for several equations.
+        let k_eform = match options.heading.is_some() || options.equations.is_some() {
+            true => n_shown as f64,
+            false => 1.0,
+        };
         let r = session.r_returns_mut();
         r.clear();
         r.set_scalar("level", StataScalar::from_f64(level));
-        r.set_scalar("k_eform", StataScalar::from_f64(1.0));
+        r.set_scalar("k_eform", StataScalar::from_f64(k_eform));
         r.set_matrix("table", table);
         if let Some(pt_mat) = pt {
             r.set_scalar("PT_has_cnotes", StataScalar::from_f64(0.0));
@@ -9884,6 +10175,9 @@ pub fn exec_ereturn_display(session: &mut StataSession, text: &str) -> Result<()
             );
             r.set_matrix("PT", pt_mat);
         }
+        // `etable` has ratios in all equations or in none.
+        let is_ratio = options.is_ratio && n_shown == n_equations;
+        session.note_posted_display(level, is_ratio);
     }
     Ok(())
 }
@@ -11785,7 +12079,9 @@ fn parse_testparm_component(
 /// `(c1) (c2) ...`, return the inner slices. If `main` starts with `(` but has top-level
 /// operators after the closing `)` (such as `(a + b) = (c + d)` or `(a + b) - (c + d) = 0`),
 /// return `Ok(None)` so the caller parses it as a single algebraic constraint.
-fn split_parenthesized_constraints(main: &str) -> Result<Option<Vec<&str>>, SessionError> {
+pub(super) fn split_parenthesized_constraints(
+    main: &str,
+) -> Result<Option<Vec<&str>>, SessionError> {
     if !main.starts_with('(') {
         return Ok(None);
     }
@@ -11828,6 +12124,7 @@ pub fn exec_test(session: &mut StataSession, rest: &str) -> Result<(), SessionEr
     let mut matvlc: Option<String> = None;
     let mut df_override: Option<f64> = None;
     let mut has_df = false;
+    let mut mtest: Option<Option<Mtest>> = None;
     for opt in crate::runtime::ado_loader::split_option_tokens(opts) {
         match opt.name.to_ascii_lowercase().as_str() {
             "a" | "ac" | "acc" | "accu" | "accum" | "accumu" | "accumul" | "accumula"
@@ -11839,6 +12136,9 @@ pub fn exec_test(session: &mut StataSession, rest: &str) -> Result<(), SessionEr
             // Black-box Stata 19.5: the statistic, its degrees of freedom and what is dropped are
             // the same with it, also under a singular `e(V)`.
             name if name.len() >= 3 && "minimum".starts_with(name) && opt.arg.is_none() => {}
+            "mt" | "mte" | "mtes" | "mtest" if opt.name.starts_with("mt") && mtest.is_none() => {
+                mtest = Some(Mtest::parse(opt.arg.as_deref())?);
+            }
             "matvlc" => {
                 let name = opt.arg.as_deref().unwrap_or_default().trim();
                 if !name.is_empty() && !crate::commands::is_valid_stata_name_syntax(name) {
@@ -11858,6 +12158,12 @@ pub fn exec_test(session: &mut StataSession, rest: &str) -> Result<(), SessionEr
             }
         }
     }
+    let mtest = mtest.flatten();
+    let both = [(accumulate, "accumulate"), (notest, "notest")];
+    if let (true, Some((_, other))) = (mtest.is_some(), both.iter().find(|(given, _)| *given)) {
+        let text = format!("options mtest and {other} may not be combined");
+        return Err(SessionError::syntax(text));
+    }
     let view = coef_view(session)?;
     // `test "g"` is no term of `anova` (black-box Stata 19.5).
     let is_quoted = main.contains('"');
@@ -11871,6 +12177,7 @@ pub fn exec_test(session: &mut StataSession, rest: &str) -> Result<(), SessionEr
         && !has_df
         && matvlc.is_none()
         && !show_coef
+        && mtest.is_none()
         && crate::estimation::anova::try_exec_anova_test(session, main)?.is_some()
     {
         return Ok(());
@@ -12058,6 +12365,30 @@ pub fn exec_test(session: &mut StataSession, rest: &str) -> Result<(), SessionEr
             }
         }
     }
+    if let Some(mtest) = mtest {
+        let get = |name| match store.get_scalar(name) {
+            Some(StataScalar::Float(value)) => Some(*value),
+            _ => None,
+        };
+        let wald = |i: usize| match normalized_wald(&m, q, &[i], &rb) {
+            _ if is_exact || kept.is_empty() => f64::NAN,
+            wald => wald,
+        };
+        let design_df = df_override.or(view.df_r);
+        let tests: Vec<MtestRow> = (0..q).map(|i| mtest_row(wald(i), 1.0, design_df)).collect();
+        let all = MtestRow {
+            statistic: get("F").or(get("chi2")).unwrap_or(f64::NAN),
+            df: df as f64,
+            p: get("p").unwrap_or(f64::NAN),
+        };
+        let (matrix, table) = mtest.table(&tests, &all, get("df_r"), false)?;
+        store.set_matrix("mtest", matrix);
+        store.set_macro("mtmethod", mtest.name());
+        if emit_output {
+            lines.truncate(lines.len() - 2);
+            lines.extend(table);
+        }
+    }
     if show_coef && emit_output {
         let level = parse_level(session, "")?;
         let constraints = (&finite_constraints[..], &m[..], &kept[..], &rb[..]);
@@ -12145,7 +12476,11 @@ fn constrained_coefficients(
 
 /// `R V R'` for restriction rows `R`, skipping zero-weight terms on both sides (so a
 /// non-finite `V` cell that no restriction loads on cannot contaminate the result).
-fn restriction_covariance(constraints: &[(Vec<f64>, f64)], v: &[f64], k: usize) -> Vec<f64> {
+pub(super) fn restriction_covariance(
+    constraints: &[(Vec<f64>, f64)],
+    v: &[f64],
+    k: usize,
+) -> Vec<f64> {
     // Most restrictions load on one or two of the coefficients.
     let mut terms = Vec::with_capacity(constraints.len());
     let mut ends = vec![0];
@@ -12225,7 +12560,7 @@ const WALD_ZERO_VARIANCE: f64 = 1e-19;
 /// metric).
 ///
 /// Returns `(kept, dropped)` 0-based indices, each ascending.
-fn select_wald_restrictions(m: &[f64], q: usize) -> (Vec<usize>, Vec<usize>) {
+pub(super) fn select_wald_restrictions(m: &[f64], q: usize) -> (Vec<usize>, Vec<usize>) {
     Arch::new().dispatch(WaldSelection { m, q })
 }
 
@@ -12317,7 +12652,7 @@ impl WithSimd for WaldSelection<'_> {
 
 /// Wald statistic `d' M^-1 d` over the kept restrictions, computed on the unit-diagonal
 /// rescaling `D M D` / `D d` (`D = diag(M_ii)^(-1/2)`) so it is invariant to restriction scale.
-fn normalized_wald(m: &[f64], q: usize, kept: &[usize], rb: &[f64]) -> f64 {
+pub(super) fn normalized_wald(m: &[f64], q: usize, kept: &[usize], rb: &[f64]) -> f64 {
     let df = kept.len();
     let scale: Vec<f64> = kept.iter().map(|&a| m[a * q + a].sqrt().recip()).collect();
     let sub: Vec<f64> = (0..df)
@@ -13923,6 +14258,10 @@ pub fn exec_esize(session: &mut StataSession, rest: &str) -> Result<(), SessionE
 /// Execute `hausman name_consistent [name_efficient] [, constant alleqs skipeqs(...) equations(...)
 /// force df(#) sigmamore sigmaless tconsistent(...) tefficient(...)]`.
 pub fn exec_hausman(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
+    crate::commands::without_r_after_failure(session, |session| exec_hausman_inner(session, rest))
+}
+
+fn exec_hausman_inner(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
     let (main_raw, opts_raw) = crate::commands::split_options(rest);
     let mut names_tok: Vec<&str> = main_raw.split_whitespace().collect();
     if names_tok.is_empty() || names_tok.len() > 2 {
@@ -14001,6 +14340,21 @@ pub fn exec_hausman(session: &mut StataSession, rest: &str) -> Result<(), Sessio
         return Err(SessionError::runtime(
             198,
             "options sigmamore and sigmaless may not be combined",
+        ));
+    }
+
+    // Black-box Stata 19.5: the active results count as those that they were stored as.
+    let active = session.e_returns().get_macro("_estimates_name");
+    let stored_as = |name| {
+        if name == "." {
+            active.unwrap_or(".")
+        } else {
+            name
+        }
+    };
+    if stored_as(name_c.as_str()) == stored_as(name_e.as_str()) {
+        return Err(SessionError::syntax(
+            "hausman needs two different estimation results",
         ));
     }
 
@@ -14136,7 +14490,8 @@ pub fn exec_hausman(session: &mut StataSession, rest: &str) -> Result<(), Sessio
             })?;
             match_eq_pair(eq_c, eq_e, &mut matched);
         }
-    } else if alleqs {
+    } else if alleqs || !skipeqs.is_empty() {
+        // Black-box Stata 19.5: `skipeqs()` stands for `alleqs`, too.
         for eq_c in &eqs_c {
             if skipeqs.iter().any(|s| s == eq_c) {
                 continue;
@@ -14145,8 +14500,23 @@ pub fn exec_hausman(session: &mut StataSession, rest: &str) -> Result<(), Sessio
                 match_eq_pair(eq_c, eq_c, &mut matched);
             }
         }
-    } else if let (Some(eq_c), Some(eq_e)) = (eqs_c.first(), eqs_e.first()) {
-        match_eq_pair(eq_c, eq_e, &mut matched);
+    } else {
+        // Black-box Stata 19.5: the first equations with a coefficient to test, which leaves out the
+        // base outcome of `mlogit`. With different names, such as those of two outcomes, they have
+        // nothing in common.
+        let first_eq = |mat: &StataMatrix, v_mat: &StataMatrix| {
+            let mut columns = mat.col_stripes.iter().enumerate();
+            columns
+                .find(|(at, (eq, name))| {
+                    !eq.starts_with('/') && !is_omitted_or_base(v_mat, *at, name)
+                })
+                .map(|(_, (eq, _))| eq.clone())
+        };
+        if let Some(eq_c) = first_eq(bc_mat, vc_mat)
+            && first_eq(be_mat, ve_mat).as_ref() == Some(&eq_c)
+        {
+            match_eq_pair(&eq_c, &eq_c, &mut matched);
+        }
     }
 
     if matched.is_empty() {

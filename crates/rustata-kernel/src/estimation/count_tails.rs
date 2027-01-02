@@ -231,7 +231,7 @@ impl Shape {
     /// second ones by `z`, by both and by `l`.
     pub(crate) fn above(self, limit: usize) -> [f64; 6] {
         if limit == 0 {
-            return self.above_zero();
+            return self.above_zero(false);
         }
         let Self {
             r,
@@ -272,8 +272,8 @@ impl Shape {
         [ln_s, by_z, by_l, by_zz, by_z * (at - by_l), by_ll]
     }
 
-    /// [`Self::above`] for the limit 0.
-    fn above_zero(self) -> [f64; 6] {
+    /// [`Self::above`] for the limit 0, or with `1 - P(Y = 0)` in the derivatives as a difference.
+    fn above_zero(self, as_difference: bool) -> [f64; 6] {
         let Self {
             r,
             x,
@@ -290,7 +290,10 @@ impl Shape {
         } else {
             (-ln_zero.exp_m1()).ln()
         };
-        let odds = 1.0 / (-ln_zero).exp_m1();
+        let odds = match as_difference {
+            true => ln_zero.exp() / (1.0 - ln_zero.exp()),
+            false => 1.0 / (-ln_zero).exp_m1(),
+        };
         let (by_z, by_l) = (-r * x, ln_zero);
         // `odds` goes to each factor, so that no product of two tiny ones becomes 0.
         let second =
@@ -321,7 +324,30 @@ pub(crate) fn above_limit(limit: usize, eta: f64, theta: f64, disp: NbDispersion
         let [ln_s, first, second] = poisson_above_limit(limit, eta);
         return [ln_s, first, 0.0, second, 0.0, 0.0];
     }
-    let [ln_s, z, l, zz, zl, ll] = Shape::new(eta.exp(), par, disp).above(limit);
+    by_parameters(Shape::new(eta.exp(), par, disp).above(limit), disp)
+}
+
+/// Below this logarithm of the dispersion, `tnbreg` has the likelihood of Poisson counts in Stata
+/// (black-box 19.5).
+pub(crate) const AS_POISSON: f64 = -20.0;
+
+/// [`above_limit`] for the limit 0, with `1 - P(Y = 0)` in the derivatives as a difference.
+///
+/// That is how Stata computes them (black-box 19.5, `e(gradient)`). Where a count above 0 is nearly
+/// impossible, the difference has few digits, and they decide where the path of `ml` goes on.
+pub(crate) fn above_zero_as_difference(eta: f64, theta: f64, disp: NbDispersion) -> [f64; 6] {
+    if theta < AS_POISSON {
+        let mu = eta.exp();
+        let first = mu * ((-mu).exp() / (1.0 - (-mu).exp()));
+        let [ln_s, ..] = poisson_above_limit(0, eta);
+        return [ln_s, first, 0.0, first * (1.0 - mu - first), 0.0, 0.0];
+    }
+    let shape = Shape::new(eta.exp(), theta.exp(), disp);
+    by_parameters(shape.above_zero(true), disp)
+}
+
+/// The derivatives of [`Shape::above`] by the index and the logarithm of the dispersion.
+fn by_parameters([ln_s, z, l, zz, zl, ll]: [f64; 6], disp: NbDispersion) -> [f64; 6] {
     let (by_theta, by_theta_twice) = (z - l, zz - 2.0 * zl + ll);
     match disp {
         // `z = eta + theta` and `l = -theta`

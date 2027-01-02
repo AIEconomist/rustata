@@ -59,6 +59,7 @@ mod sysuse_and_help;
 mod tabulate_exact;
 mod tabulate_sort;
 mod tabulate_summarize;
+mod temporary_labels;
 mod unzip_and_quoted_rows;
 mod vars_egen_ts;
 mod wave2_mid_data_gfx_regressions;
