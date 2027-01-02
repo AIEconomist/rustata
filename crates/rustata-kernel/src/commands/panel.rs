@@ -129,9 +129,8 @@ fn tsset(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
         [tvar] => (None, (*tvar).to_string()),
         [pvar, tvar] => (Some((*pvar).to_string()), (*tvar).to_string()),
         _ => {
-            return Err(SessionError::syntax(
-                "tsset expects `[panelvar] timevar` or `tsset clear`",
-            ));
+            let message = "tsset expects `[panelvar] timevar` or `tsset clear`";
+            return Err(SessionError::runtime(103, message));
         }
     };
 
@@ -431,7 +430,13 @@ fn time_unit(format: &str) -> Option<&'static str> {
     if format == "%d" {
         return Some("generic");
     }
-    Some(match time_letter(format)? {
+    // Whatever the details of a `%d` format are, Stata takes its third character.
+    let letter = match format.strip_prefix("%d").or(format.strip_prefix("%-d")) {
+        Some("") => Some('d'),
+        Some(_) => format.chars().nth(2),
+        None => time_letter(format),
+    };
+    Some(match letter? {
         'y' => "yearly",
         'q' => "quarterly",
         'm' => "monthly",
@@ -443,6 +448,18 @@ fn time_unit(format: &str) -> Option<&'static str> {
         _ => return None,
     })
 }
+
+/// The options for units of time, which may be cut to one letter, and their formats.
+const TIME_UNITS: [(&str, &str); 8] = [
+    ("yearly", "%ty"),
+    ("quarterly", "%tq"),
+    ("monthly", "%tm"),
+    ("weekly", "%tw"),
+    ("daily", "%td"),
+    ("halfyearly", "%th"),
+    ("generic", "%tg"),
+    ("clocktime", "%tc"),
+];
 
 /// Parse `clear`, `delta(#)`, frequency keywords (`yearly`/`quarterly`/`monthly`/`weekly`/`daily`/
 /// `halfyearly`/`generic`/`clocktime`), `format(%fmt)`, and `noquery`.
@@ -461,7 +478,7 @@ fn parse_panel_options(opts_raw: &str, command: &str) -> Result<PanelOptions, Se
         return Err(SessionError::syntax("only one format() allowed"));
     }
     for opt in opts {
-        let lower = opt.name.to_ascii_lowercase();
+        let lower = opt.raw_name;
         if lower == "clear" && opt.arg.is_none() {
             clear_flag = true;
         } else if lower.len() >= 3
@@ -471,7 +488,7 @@ fn parse_panel_options(opts_raw: &str, command: &str) -> Result<PanelOptions, Se
             if delta.replace(raw.to_string()).is_some() {
                 return Err(SessionError::syntax("only one delta() allowed"));
             }
-        } else if "format".starts_with(&opt.raw_name)
+        } else if "format".starts_with(&lower)
             && let Some(fmt) = opt.arg.as_deref().map(str::trim)
         {
             if fmt.is_empty() {
@@ -491,21 +508,13 @@ fn parse_panel_options(opts_raw: &str, command: &str) -> Result<PanelOptions, Se
             }
         } else if lower == "noquery" && opt.arg.is_none() {
             noquery = true;
+        } else if matches!(&*lower, "noq" | "noqu") && opt.arg.is_none() {
+            // Black-box Stata 19.5: accepted, and without an effect.
         } else if opt.arg.is_none()
-            && let Some(fmt) = match lower.as_str() {
-                s if s == "y" || (s.len() >= 4 && "yearly".starts_with(s)) => Some("%ty"),
-                s if s == "q" || (s.len() >= 4 && "quarterly".starts_with(s)) => Some("%tq"),
-                s if s == "m" || (s.len() >= 4 && "monthly".starts_with(s)) => Some("%tm"),
-                s if s == "w" || (s.len() >= 4 && "weekly".starts_with(s)) => Some("%tw"),
-                s if s == "d" || (s.len() >= 4 && "daily".starts_with(s)) => Some("%td"),
-                s if s == "h" || (s.len() >= 4 && "halfyearly".starts_with(s)) => Some("%th"),
-                s if s == "g" || (s.len() >= 4 && "generic".starts_with(s)) => Some("%tg"),
-                s if s == "c" || (s.len() >= 5 && "clocktime".starts_with(s)) => Some("%tc"),
-                _ => None,
-            }
+            && let Some((_, fmt)) = TIME_UNITS.iter().find(|(unit, _)| unit.starts_with(&lower))
         {
-            clocktime |= fmt == "%tc";
-            generic |= fmt == "%tg";
+            clocktime |= *fmt == "%tc";
+            generic |= *fmt == "%tg";
             if time_format.replace(fmt.to_string()).is_some() {
                 return Err(SessionError::syntax(
                     "only one format or unit of time allowed",
@@ -517,6 +526,9 @@ fn parse_panel_options(opts_raw: &str, command: &str) -> Result<PanelOptions, Se
                 opt.name
             )));
         }
+    }
+    if clear_flag && (delta.is_some() || time_format.is_some()) {
+        return Err(SessionError::syntax("clear goes with no other option"));
     }
     Ok(PanelOptions {
         clear: clear_flag,
@@ -565,7 +577,7 @@ impl PanelCells {
 #[derive(Debug, Clone, Copy)]
 struct PanelDescription {
     imin_max: Option<(f64, f64)>,
-    tmin_max: Option<(f64, f64)>,
+    tmin_max: Option<(StataNum, StataNum)>,
     balanced: Option<&'static str>,
     gaps: bool,
 }
@@ -873,10 +885,25 @@ fn apply_panel_time_declaration(
         None => 1.0,
     };
     validate_and_sort_panel_time(session, panel_var, time_var, delta)?;
-
     // Black-box Stata 19.5: `xtset`/`tsset` declarations (including `delta()`, `yearly`/frequency,
     // and `format(%fmt)`) preserve `c(changed)` so a clean dataset stays clean (`c(changed) == 0`).
     let was_dirty = session.dataset().is_dirty();
+    if session.dataset().n_obs() == 0
+        && panel_var.is_some()
+        && let Some(time_var) = time_var
+    {
+        // Black-box Stata 19.5: without rows, panels are not declared; only a format is set.
+        if let Some(format) = new_format {
+            let _ = session.dataset_mut().set_variable_format(time_var, format);
+        }
+        if !was_dirty {
+            session.dataset_mut().mark_clean();
+        }
+        session.write_output_line("no observations");
+        session.r_returns_mut().clear();
+        return Ok(());
+    }
+
     session
         .dataset_mut()
         .set_ts_panel(panel_var.map(str::to_string));
@@ -909,6 +936,10 @@ fn populate_panel_time_returns(
                 format!("variable {name} not found"),
             ));
         }
+    }
+    if panel_var.is_some() && time_var.is_some() && session.dataset().n_obs() == 0 {
+        session.r_returns_mut().clear();
+        return Ok(());
     }
     let description = (!opts.noquery).then(|| describe_panels(session, panel_var, time_var, delta));
 
@@ -950,27 +981,29 @@ fn populate_panel_time_returns(
             returns.set_macro("unit", unit);
         }
         // Whatever the format is, Stata takes its third character.
-        let unit1 = format.chars().nth(2).map_or_else(String::new, String::from);
-        returns.set_macro("unit1", unit1);
+        if let Some(unit1) = format.chars().nth(2) {
+            returns.set_macro("unit1", unit1);
+        }
         returns.set_macro("tsfmt", format.as_str());
         returns.set_scalar("tdelta", StataScalar::from_f64(delta));
         if let Some(found) = &description {
-            let (tmin, tmax) = found.tmin_max.unwrap_or((f64::NAN, f64::NAN));
+            let dot = StataNum::Missing(StataMissing::Dot);
+            let (tmin, tmax) = found.tmin_max.unwrap_or((dot, dot));
             let shown = if opts.clocktime {
                 "%tcDDmonCCYY_HH:MM:SS.sss"
             } else {
                 format.as_str()
             };
-            let text = |time: f64| {
-                let time = match StataScalar::from_f64(time) {
-                    StataScalar::Float(time) => StataNum::Finite(time),
-                    _ => StataNum::Missing(StataMissing::Dot),
-                };
+            let scalar = |time: StataNum| match time {
+                StataNum::Finite(time) => StataScalar::from_f64(time),
+                StataNum::Missing(code) => StataScalar::Missing(code),
+            };
+            let text = |time: StataNum| {
                 let text = format_display(time, shown).unwrap_or_default();
                 text.trim().to_string()
             };
-            returns.set_scalar("tmin", StataScalar::from_f64(tmin));
-            returns.set_scalar("tmax", StataScalar::from_f64(tmax));
+            returns.set_scalar("tmin", scalar(tmin));
+            returns.set_scalar("tmax", scalar(tmax));
             returns.set_macro("tmins", text(tmin));
             returns.set_macro("tmaxs", text(tmax));
             let words = delta_in_words(delta, &format);
@@ -1027,9 +1060,18 @@ fn describe_panels(
     let description = PanelDescription {
         imin_max: panel.and_then(finite_min_max),
         // Black-box Stata 19.5: `r(tmin)`/`r(tmax)` skip rows whose panel value is `.` (while
-        // keeping finite panels and extended missing `.a`..`.z`).
-        tmin_max: variable(time_var)
-            .and_then(|time| finite_min_max_excluding_dot_panel(time, panel)),
+        // keeping finite panels and extended missing `.a`..`.z`). Without panels, they are
+        // those of the first row and of as many rows as have a time other than `.`.
+        tmin_max: variable(time_var).and_then(|time| match panel {
+            Some(_) => finite_min_max_excluding_dot_panel(time, panel)
+                .map(|(min, max)| (StataNum::Finite(min), StataNum::Finite(max))),
+            None => {
+                let at = |row: usize| time.data().get_num(row);
+                let dot = Some(StataNum::Missing(StataMissing::Dot));
+                let count = (0..time.len()).filter(|&row| at(row) != dot).count();
+                Some((at(0)?, at(count.max(1) - 1)?))
+            }
+        }),
         balanced,
         gaps,
     };
@@ -1095,6 +1137,10 @@ fn panel_balance(
             starts.push(row);
         } else if let (Some(a), Some(b)) = (previous, t) {
             gaps |= b - a > delta;
+        } else if row > 0 && p_var.is_none() && t.is_none() {
+            // Without panels, `.a`..`.z` always make a gap.
+            let dot = Some(StataNum::Missing(StataMissing::Dot));
+            gaps |= t_var.data().get_num(row) != dot;
         }
         any_finite_t |= t.is_some();
         any_missing_t |= t.is_none();

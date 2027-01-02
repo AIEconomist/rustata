@@ -26,7 +26,7 @@ use crate::byte_text::truncate_label_bytes;
 use crate::commands::io::{Offsets, push_delimited_number};
 use crate::commands::{
     eval_row_mask, extract_if_in, is_reserved_stata_name, is_valid_stata_name_syntax,
-    is_valid_stata_varname, parse_options, resolve_varlist, split_options, split_quoted_tokens,
+    is_valid_stata_varname, parse_options, split_options, split_quoted_tokens,
     unquote_stata_string,
 };
 use crate::dataset::{
@@ -988,46 +988,6 @@ fn format_width(fmt: &str) -> usize {
     digits.parse().unwrap_or(9)
 }
 
-/// Resolve `outfile`'s varlist while preserving repeated variables in exact user order
-/// (`outfile s1 s2 s1 using ...` emits `s1`, `s2`, `s1` on every row, matching Stata).
-fn resolve_outfile_varlist(
-    dataset: &crate::dataset::StataDataset,
-    raw: &str,
-) -> Result<Vec<String>, SessionError> {
-    let cleaned = raw.replace(['(', ')'], " ");
-    let raw_toks: Vec<&str> = cleaned.split_whitespace().collect();
-    if raw_toks.is_empty() {
-        return Ok(dataset.variables().iter().map(|v| v.name.clone()).collect());
-    }
-    // Re-join spaced range syntax (`v1 - v2`, `v1- v2`, `v1 -v2`) identically to `resolve_varlist`.
-    let mut items: Vec<String> = Vec::with_capacity(raw_toks.len());
-    let mut i = 0usize;
-    while i < raw_toks.len() {
-        let tok = raw_toks[i];
-        if tok == "-" && !items.is_empty() && i + 1 < raw_toks.len() {
-            let prev = items.last_mut().expect("non-empty items");
-            prev.push('-');
-            prev.push_str(raw_toks[i + 1]);
-            i += 2;
-        } else if tok.ends_with('-') && tok.len() > 1 && i + 1 < raw_toks.len() {
-            items.push(format!("{tok}{}", raw_toks[i + 1]));
-            i += 2;
-        } else if tok.starts_with('-') && tok.len() > 1 && !items.is_empty() {
-            let prev = items.last_mut().expect("non-empty items");
-            prev.push_str(tok);
-            i += 1;
-        } else {
-            items.push(tok.to_string());
-            i += 1;
-        }
-    }
-    let mut out = Vec::with_capacity(items.len());
-    for item in items {
-        out.extend(resolve_varlist(dataset, &item, false)?);
-    }
-    Ok(out)
-}
-
 /// `outfile [varlist] using filename [if] [in] [, comma noquote nolabel replace runtogether wide]`.
 fn exec_outfile(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
     let (main, opts_raw) = split_options(rest);
@@ -1038,7 +998,7 @@ fn exec_outfile(session: &mut StataSession, rest: &str) -> Result<(), SessionErr
     }
     // Black-box StataNow/SE 19.5 precedence: varlist (`r(111)`) -> empty `using ""` (`r(198)`)
     // -> `if`/`in` (`r(111)`) -> options (`r(198)`).
-    let names = resolve_outfile_varlist(session.dataset(), &varlist)?;
+    let names = crate::commands::resolve_exported_vars(session.dataset(), &varlist)?;
     if file.trim().is_empty() {
         return Err(SessionError::syntax("invalid file specification"));
     }
