@@ -11,6 +11,7 @@
 //! That keeps `scalar ... = r(...)` out of the log window. Scanners skip command-echo lines
 //! that start with `. `.
 
+use rustata_kernel::StataSession;
 use rustata_stata_test::{DiffCase, GoldenStore, ScalarValue, run_case_from_env};
 
 /// Capture printed output of one `power` call, then record layout flags.
@@ -439,7 +440,7 @@ scalar title_tp_onesided = has_tp_onesided
 scan_has tp_onesided "Performing iteration ..."
 scalar iter_tp_onesided = has_tp_onesided
 
-* test(fisher) with n() prints Fisher's exact test, power, and actual alpha
+* test(fisher) with n() prints Fisher's exact test and power (no actual alpha)
 quietly log using printed_tp_fisher.txt, text replace
 power twoproportions 0.2 0.4, test(fisher) n(60)
 local tp_fisher_power = r(power)
@@ -451,11 +452,13 @@ scan_has tp_fisher "Estimated power for a two-sample proportions test"
 scalar title_tp_fisher = has_tp_fisher
 scan_has tp_fisher "Performing iteration ..."
 scalar iter_tp_fisher = has_tp_fisher
-scan_has tp_fisher "Estimated power and alpha:"
+scan_has tp_fisher "Estimated power:"
 scalar est_tp_fisher = has_tp_fisher
+scan_has tp_fisher "Estimated power and alpha:"
+scalar est_aa_tp_fisher = has_tp_fisher
 scan_has tp_fisher "        power =    0.2978"
 scalar pline_tp_fisher = has_tp_fisher
-scan_has tp_fisher " actual alpha =    0.0222"
+scan_has tp_fisher "actual alpha"
 scalar aa_tp_fisher = has_tp_fisher
 scan_has tp_fisher "delta =    0.2000  (difference)"
 scalar delta_tp_fisher = has_tp_fisher
@@ -588,6 +591,7 @@ scalar n_tp_quiet = has_tp_quiet
             "scalar(title_tp_fisher)",
             "scalar(iter_tp_fisher)",
             "scalar(est_tp_fisher)",
+            "scalar(est_aa_tp_fisher)",
             "scalar(pline_tp_fisher)",
             "scalar(aa_tp_fisher)",
             "scalar(delta_tp_fisher)",
@@ -657,8 +661,9 @@ scalar n_tp_quiet = has_tp_quiet
     flag(&seen, "title_tp_fisher", 1.0);
     flag(&seen, "iter_tp_fisher", 0.0);
     flag(&seen, "est_tp_fisher", 1.0);
+    flag(&seen, "est_aa_tp_fisher", 0.0);
     flag(&seen, "pline_tp_fisher", 1.0);
-    flag(&seen, "aa_tp_fisher", 1.0);
+    flag(&seen, "aa_tp_fisher", 0.0);
     flag(&seen, "delta_tp_fisher", 1.0);
     flag(&seen, "n1_tp_actual", 1.0);
     flag(&seen, "req_tp_actual", 1.0);
@@ -684,4 +689,271 @@ scalar n_tp_quiet = has_tp_quiet
     flag(&seen, "nr_tp_frac", 1.0);
     flag(&seen, "printed_tp_quiet", 0.0);
     flag(&seen, "n_tp_quiet", 0.0);
+}
+
+#[test]
+fn power_twoproportions_sample_size_and_fisher_output() {
+    fn run(cmd: &str) -> String {
+        let mut s = StataSession::new(std::env::temp_dir());
+        s.set_output_enabled(true);
+        s.clear_output();
+        s.run_script(&format!("{cmd}\n"))
+            .unwrap_or_else(|e| panic!("{cmd} failed: {e:?}"));
+        s.take_output()
+    }
+
+    fn section<'a>(out: &'a str, header: &str) -> Vec<&'a str> {
+        let lines: Vec<&str> = out.lines().collect();
+        let start = lines
+            .iter()
+            .position(|&l| l == header)
+            .unwrap_or_else(|| panic!("missing header {header:?} in:\n{out}"));
+        let mut body = Vec::new();
+        for &line in &lines[start + 1..] {
+            if line.is_empty() {
+                if !body.is_empty() {
+                    break;
+                }
+                continue;
+            }
+            body.push(line);
+        }
+        body
+    }
+
+    fn label(line: &str) -> &str {
+        line.split('=').next().unwrap_or("").trim()
+    }
+
+    // P1-1 (1): no duplicate or conflicting N2/N1 rows when rounding equalizes groups
+    for (cmd, req_n, req_nr, act_n, act_n1, act_n2) in [
+        (
+            "power twoproportions 0.3 0.5, n(101) nratio(1.01)",
+            "            N =       101",
+            "        N2/N1 =    1.0100",
+            "            N =       100",
+            "           N1 =        50",
+            "           N2 =        50",
+        ),
+        (
+            "power twoproportions 0.3 0.5, n(9) nratio(1.1)",
+            "            N =         9",
+            "        N2/N1 =    1.1000",
+            "            N =         8",
+            "           N1 =         4",
+            "           N2 =         4",
+        ),
+    ] {
+        let out = run(cmd);
+        let study = section(&out, "Study parameters:");
+        assert!(study.contains(&req_n), "{cmd}:\n{out}");
+        assert!(study.contains(&req_nr), "{cmd}:\n{out}");
+        assert_eq!(
+            study
+                .iter()
+                .copied()
+                .filter(|&l| label(l) == "N2/N1")
+                .count(),
+            1,
+            "{cmd}:\n{out}"
+        );
+        assert!(
+            !study
+                .iter()
+                .copied()
+                .any(|l| matches!(label(l), "N1" | "N2" | "N per group")),
+            "{cmd}:\n{out}"
+        );
+        assert_eq!(
+            section(&out, "Actual sample sizes:"),
+            [act_n, act_n1, act_n2, "        N2/N1 =    1.0000"],
+            "{cmd}:\n{out}"
+        );
+    }
+
+    // P1-1 (2): requested N and N2/N1 stay consistent in Study parameters
+    let out = run("power twoproportions 0.3 0.5, n(100) nratio(1.4)");
+    let study = section(&out, "Study parameters:");
+    assert!(study.contains(&"            N =       100"), "{out}");
+    assert!(study.contains(&"        N2/N1 =    1.4000"), "{out}");
+    assert!(
+        !study
+            .iter()
+            .copied()
+            .any(|l| matches!(label(l), "N1" | "N2")),
+        "{out}"
+    );
+    assert_eq!(
+        section(&out, "Actual sample sizes:"),
+        [
+            "            N =        99",
+            "           N1 =        41",
+            "           N2 =        58",
+            "        N2/N1 =    1.4146",
+        ],
+        "{out}"
+    );
+
+    let out = run("power twoproportions 0.3 0.5, n(91)");
+    let study = section(&out, "Study parameters:");
+    assert!(study.contains(&"            N =        91"), "{out}");
+    assert!(
+        !study
+            .iter()
+            .copied()
+            .any(|l| matches!(label(l), "N1" | "N2" | "N per group" | "N2/N1")),
+        "{out}"
+    );
+    assert_eq!(
+        section(&out, "Actual sample sizes:"),
+        ["            N =        90", "  N per group =        45"],
+        "{out}"
+    );
+
+    // P1-1 (3): n()+n1()/n2(), exact n1()+nratio(), nfractional, and bare n1() show all sizes
+    for cmd in [
+        "power twoproportions 0.3 0.5, n(50) n1(20)",
+        "power twoproportions 0.3 0.5, n(50) n2(30)",
+        "power twoproportions 0.3 0.5, n1(20) nratio(1.5)",
+    ] {
+        let out = run(cmd);
+        assert!(!out.contains("Actual sample sizes:"), "{cmd}:\n{out}");
+        let study = section(&out, "Study parameters:");
+        assert!(
+            study.contains(&"            N =        50"),
+            "{cmd}:\n{out}"
+        );
+        assert!(
+            study.contains(&"           N1 =        20"),
+            "{cmd}:\n{out}"
+        );
+        assert!(
+            study.contains(&"           N2 =        30"),
+            "{cmd}:\n{out}"
+        );
+        assert!(
+            study.contains(&"        N2/N1 =    1.5000"),
+            "{cmd}:\n{out}"
+        );
+    }
+
+    let out = run("power twoproportions 0.3 0.5, n1(19) nratio(1.4) nfractional");
+    assert!(!out.contains("Actual sample sizes:"), "{out}");
+    let study = section(&out, "Study parameters:");
+    assert!(study.contains(&"            N =   45.6000"), "{out}");
+    assert!(study.contains(&"           N1 =   19.0000"), "{out}");
+    assert!(study.contains(&"           N2 =   26.6000"), "{out}");
+    assert!(study.contains(&"        N2/N1 =    1.4000"), "{out}");
+
+    let out = run("power twoproportions 0.3 0.5, n1(20)");
+    assert!(!out.contains("Actual sample sizes:"), "{out}");
+    let study = section(&out, "Study parameters:");
+    assert!(study.contains(&"            N =        40"), "{out}");
+    assert!(study.contains(&"  N per group =        20"), "{out}");
+    assert!(!study.iter().copied().any(|l| label(l) == "N2/N1"), "{out}");
+
+    let out = run("power twoproportions 0.3 0.5, n2(20) nratio(1.4)");
+    let study = section(&out, "Study parameters:");
+    assert!(study.contains(&"           N2 =        20"), "{out}");
+    assert!(study.contains(&"        N2/N1 =    1.4000"), "{out}");
+    assert!(
+        !study
+            .iter()
+            .copied()
+            .any(|l| matches!(label(l), "N" | "N1" | "N per group")),
+        "{out}"
+    );
+    assert_eq!(
+        section(&out, "Actual sample sizes:"),
+        [
+            "            N =        34",
+            "           N1 =        14",
+            "           N2 =        20",
+            "        N2/N1 =    1.4286",
+        ],
+        "{out}"
+    );
+
+    // P1-1 (4): effect-size calculations follow the same sample-size and Actual sample sizes rules
+    let out = run("power twoproportions 0.15, n1(19) nratio(1.4) power(0.8)");
+    let study = section(&out, "Study parameters:");
+    assert!(study.contains(&"           N1 =        19"), "{out}");
+    assert!(study.contains(&"        N2/N1 =    1.4000"), "{out}");
+    assert!(
+        !study
+            .iter()
+            .copied()
+            .any(|l| matches!(label(l), "N" | "N2" | "N per group")),
+        "{out}"
+    );
+    assert_eq!(
+        section(&out, "Actual sample sizes:"),
+        [
+            "            N =        45",
+            "           N1 =        19",
+            "           N2 =        26",
+            "        N2/N1 =    1.3684",
+        ],
+        "{out}"
+    );
+
+    let out = run("power twoproportions 0.15, n(91) power(0.8)");
+    let study = section(&out, "Study parameters:");
+    assert!(study.contains(&"            N =        91"), "{out}");
+    assert!(
+        !study
+            .iter()
+            .copied()
+            .any(|l| matches!(label(l), "N1" | "N2" | "N per group" | "N2/N1")),
+        "{out}"
+    );
+    assert_eq!(
+        section(&out, "Actual sample sizes:"),
+        ["            N =        90", "  N per group =        45"],
+        "{out}"
+    );
+
+    let out = run("power twoproportions 0.15, n(100) nratio(1.4) power(0.8)");
+    let study = section(&out, "Study parameters:");
+    assert!(study.contains(&"            N =       100"), "{out}");
+    assert!(study.contains(&"        N2/N1 =    1.4000"), "{out}");
+    assert!(
+        !study
+            .iter()
+            .copied()
+            .any(|l| matches!(label(l), "N1" | "N2")),
+        "{out}"
+    );
+    assert_eq!(
+        section(&out, "Actual sample sizes:"),
+        [
+            "            N =        99",
+            "           N1 =        41",
+            "           N2 =        58",
+            "        N2/N1 =    1.4146",
+        ],
+        "{out}"
+    );
+
+    let out = run("power twoproportions 0.15, n1(20) n2(30) power(0.8)");
+    assert!(!out.contains("Actual sample sizes:"), "{out}");
+    let study = section(&out, "Study parameters:");
+    assert!(study.contains(&"            N =        50"), "{out}");
+    assert!(study.contains(&"           N1 =        20"), "{out}");
+    assert!(study.contains(&"           N2 =        30"), "{out}");
+    assert!(study.contains(&"        N2/N1 =    1.5000"), "{out}");
+
+    // P1-2: Fisher's exact test reports Estimated power: only (no fabricated actual alpha)
+    let out_ab = run("power twoproportions 0.2 0.4, test(fisher) n(60)");
+    let out_ba = run("power twoproportions 0.4 0.2, test(fisher) n(60)");
+    for out in [&out_ab, &out_ba] {
+        assert!(out.contains("Estimated power:"), "{out}");
+        assert!(!out.contains("Estimated power and alpha:"), "{out}");
+        assert!(!out.contains("actual alpha"), "{out}");
+    }
+    assert_eq!(
+        section(&out_ab, "Estimated power:"),
+        section(&out_ba, "Estimated power:"),
+        "balanced two-sided Fisher power must be symmetric:\n{out_ab}\n---\n{out_ba}"
+    );
 }
