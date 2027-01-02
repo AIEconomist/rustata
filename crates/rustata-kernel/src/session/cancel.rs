@@ -144,6 +144,9 @@ pub enum EstimationEvent {
     /// A non-fitting command (such as `estimates store`, `eststo`, `estadd`, or `estimates replay`)
     /// advanced `estimation_generation` from `previous` while keeping the same active fit.
     Retagged { previous: u64 },
+    /// A non-fitting command (such as `estimates restore`, `estimates use`, `_estimates unhold`,
+    /// or a program-exit restore) changed `estimation_generation` without fitting a new model.
+    Suppressed,
 }
 
 type EstimationObserver = Arc<dyn Fn(&super::StataSession, EstimationEvent) + Send + Sync>;

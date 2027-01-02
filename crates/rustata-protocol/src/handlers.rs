@@ -256,6 +256,8 @@ struct CapturedCards {
     cards: Vec<CapturedCard>,
     bytes: usize,
     capped: bool,
+    active_captured_gen: Option<u64>,
+    suppressed_gen: Option<u64>,
 }
 
 impl CapturedCards {
@@ -265,6 +267,8 @@ impl CapturedCards {
             // Reserve 2 bytes for the JSON array brackets `[]`.
             bytes: 2,
             capped: false,
+            active_captured_gen: None,
+            suppressed_gen: None,
         }
     }
 }
@@ -286,26 +290,36 @@ fn observe_estimation(
     cards: &Mutex<CapturedCards>,
 ) {
     match event {
-        EstimationEvent::Retagged { previous } => {
+        EstimationEvent::Suppressed => {
             let mut state = cards.lock().unwrap_or_else(PoisonError::into_inner);
-            if let Some(last) = state.cards.last_mut()
-                && last.card.estimation_generation == previous
-            {
-                last.card.estimation_generation = session.estimation_generation();
+            state.active_captured_gen = None;
+            state.suppressed_gen = Some(session.estimation_generation());
+        }
+        EstimationEvent::Retagged { previous } => {
+            let current = session.estimation_generation();
+            let mut state = cards.lock().unwrap_or_else(PoisonError::into_inner);
+            if state.suppressed_gen == Some(previous) {
+                state.suppressed_gen = Some(current);
+            }
+            if state.active_captured_gen == Some(previous) {
+                state.active_captured_gen = Some(current);
+                if let Some(last) = state.cards.last_mut()
+                    && last.card.estimation_generation == previous
+                {
+                    last.card.estimation_generation = current;
+                }
             }
         }
         EstimationEvent::Fit => {
             let generation = session.estimation_generation();
             let remaining = {
                 let mut state = cards.lock().unwrap_or_else(PoisonError::into_inner);
-                if state.capped {
+                state.suppressed_gen = None;
+                if state.active_captured_gen == Some(generation) {
                     return;
                 }
-                if state
-                    .cards
-                    .last()
-                    .is_some_and(|c| c.card.estimation_generation == generation)
-                {
+                state.active_captured_gen = None;
+                if state.capped {
                     return;
                 }
                 if state.cards.len() >= MAX_EARLIER_ESTIMATION_CARDS {
@@ -329,12 +343,7 @@ fn observe_estimation(
             // Reserve comma plus headroom for `u64` generation digit growth on retag.
             let added_bytes = encoded.len().saturating_add(20);
             let mut state = cards.lock().unwrap_or_else(PoisonError::into_inner);
-            if state.capped
-                || state
-                    .cards
-                    .last()
-                    .is_some_and(|c| c.card.estimation_generation == generation)
-            {
+            if state.capped || state.active_captured_gen == Some(generation) {
                 return;
             }
             if state.cards.len() >= MAX_EARLIER_ESTIMATION_CARDS
@@ -345,6 +354,7 @@ fn observe_estimation(
             }
             state.bytes = state.bytes.saturating_add(added_bytes);
             state.cards.push(captured);
+            state.active_captured_gen = Some(generation);
         }
     }
 }
@@ -375,9 +385,13 @@ fn execute(
         };
         run(guard.session)
     };
-    let mut earlier = {
+    let (mut earlier, active_captured_gen, suppressed_gen) = {
         let mut state = cards.lock().unwrap_or_else(PoisonError::into_inner);
-        std::mem::take(&mut state.cards)
+        (
+            std::mem::take(&mut state.cards),
+            state.active_captured_gen,
+            state.suppressed_gen,
+        )
     };
     let duration_ms = u64::try_from(started.elapsed().as_millis()).unwrap_or(u64::MAX);
     let (output, output_truncated) =
@@ -421,8 +435,10 @@ fn execute(
                 .unwrap_or_else(|| json!({ "rc": rc, "message": "", "command": command })),
         );
     }
-    let estimation_changed = session.estimation_generation() != generation_before;
-    let estimation_card = if estimation_changed {
+    let current_generation = session.estimation_generation();
+    let estimation_changed = current_generation != generation_before;
+    let final_suppressed = suppressed_gen == Some(current_generation) && !earlier.is_empty();
+    let estimation_card = if estimation_changed && !final_suppressed {
         CapturedCard::from_session(session)
             .and_then(|card| serde_json::to_value(card).ok())
             .unwrap_or(Value::Null)
@@ -431,9 +447,10 @@ fn execute(
     };
     // Keep the existing final card, including any subsequent changes to e().
     if !estimation_card.is_null()
+        && active_captured_gen == Some(current_generation)
         && earlier
             .last()
-            .is_some_and(|c| c.card.estimation_generation == session.estimation_generation())
+            .is_some_and(|c| c.card.estimation_generation == current_generation)
     {
         earlier.pop();
     }

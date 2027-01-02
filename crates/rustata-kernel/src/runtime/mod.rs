@@ -1934,29 +1934,35 @@ fn emit_estimation(session: &StataSession) {
     }
 }
 
-fn suppress_estimation(session: &StataSession, previous_generation: u64) {
-    let current = session.estimation_generation();
-    if current == previous_generation {
-        return;
-    }
+fn mark_handled_estimation(current: u64) -> bool {
     ESTIMATION_DISPATCH.with(|cell| {
         let mut state = cell.get();
-        if state.depth > 0 && state.defer_nested == 0 {
+        if state.defer_nested > 0 {
+            return false;
+        }
+        if state.depth > 0 {
             state.handled_gen = Some(current);
             cell.set(state);
         }
-    });
+        true
+    })
+}
+
+fn suppress_estimation(session: &StataSession, previous_generation: u64) {
+    let current = session.estimation_generation();
+    if current == previous_generation || !mark_handled_estimation(current) {
+        return;
+    }
+    if !session.is_watched() {
+        session.emit_estimation_event(crate::session::cancel::EstimationEvent::Suppressed);
+    }
 }
 
 fn retag_estimation(session: &StataSession, previous_generation: u64) {
     let current = session.estimation_generation();
-    if current == previous_generation {
+    if current == previous_generation || !mark_handled_estimation(current) {
         return;
     }
-    if ESTIMATION_DISPATCH.with(Cell::get).defer_nested > 0 {
-        return;
-    }
-    suppress_estimation(session, previous_generation);
     if session.observes_estimation_unnoted() && session.has_estimation_card_unnoted() {
         session.emit_estimation_event(crate::session::cancel::EstimationEvent::Retagged {
             previous: previous_generation,
@@ -2189,6 +2195,7 @@ fn run_command(
         && let Some(call) =
             crate::estimation::bootstrap::vce_bootstrap(session, cmd_lower, rest, program_args)?
     {
+        let _defer = DeferNestedEstimationGuard::enter();
         let run = |session: &mut StataSession, cmd: &str| {
             session.in_vce_bootstrap = true;
             let result = execute_expanded(session, ctx, line_number, cmd);
@@ -2601,7 +2608,10 @@ fn run_own_command(
         "stphtest" => crate::estimation::estat::exec_stphtest(session, rest)?,
         "vce" => crate::estimation::estat::exec_estat(session, &format!("vce {rest}"))?,
         "lroc" => crate::estimation::postest_diag::exec_lroc(session, rest)?,
-        "linktest" => crate::estimation::postest_diag::exec_linktest(session, rest, ctx.depth)?,
+        "linktest" => {
+            let _defer = DeferNestedEstimationGuard::enter();
+            crate::estimation::postest_diag::exec_linktest(session, rest, ctx.depth)?;
+        }
         "sts" => crate::estimation::survival::exec_sts(session, rest)?,
         "stsum" if !has_upper => crate::estimation::stsum::exec_stsum(session, rest)?,
         "stcurve" => crate::estimation::survival::exec_stcurve(session, rest)?,
@@ -2949,36 +2959,43 @@ fn run_own_command(
             crate::estimation::bootstrap::exec_bsample(session, rest)?
         }
         "bs" | "bootstrap" | "bstrap" if session.program("bootstrap").is_none() => {
+            let _defer = DeferNestedEstimationGuard::enter();
             crate::estimation::bootstrap::exec_bootstrap(session, rest, &|session, cmd| {
                 execute_expanded(session, ctx, line_number, cmd).map(|_| ())
             })?
         }
         "jackknife" | "jknife" if !has_upper && session.program("jackknife").is_none() => {
+            let _defer = DeferNestedEstimationGuard::enter();
             crate::estimation::jackknife::exec_jackknife(session, rest, &|session, cmd| {
                 execute_expanded(session, ctx, line_number, cmd).map(|_| ())
             })?
         }
         "rolling" if session.program("rolling").is_none() => {
+            let _defer = DeferNestedEstimationGuard::enter();
             crate::estimation::rolling::exec_rolling(session, rest, &mut |session, cmd| {
                 execute_expanded(session, ctx, line_number, cmd).map(|_| ())
             })?
         }
         "statsby" if session.program("statsby").is_none() => {
+            let _defer = DeferNestedEstimationGuard::enter();
             crate::estimation::statsby::exec_statsby(session, rest, &mut |session, cmd| {
                 execute_expanded(session, ctx, line_number, cmd).map(|_| ())
             })?
         }
         "simulate" | "simul" if session.program("simulate").is_none() => {
+            let _defer = DeferNestedEstimationGuard::enter();
             crate::estimation::simulate::exec_simulate(session, rest, &|session, cmd| {
                 execute_expanded(session, ctx, line_number, cmd).map(|_| ())
             })?
         }
         "permute" if session.program("permute").is_none() => {
+            let _defer = DeferNestedEstimationGuard::enter();
             crate::estimation::permute::exec_permute(session, rest, &|session, cmd| {
                 execute_expanded(session, ctx, line_number, cmd).map(|_| ())
             })?
         }
         "mi" if session.program("mi").is_none() => {
+            let _defer = DeferNestedEstimationGuard::enter();
             crate::estimation::mi::exec_mi(session, rest, &|session, cmd| {
                 execute_expanded(session, ctx, line_number, cmd).map(|_| ())
             })?
