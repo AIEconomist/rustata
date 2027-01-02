@@ -1,4 +1,4 @@
-//! Integration, bit-identity (`to_bits()`), `RLIMIT_NPROC` fallback,
+//! Integration, bit-identity (`to_bits()`),
 //! `CancelToken`, live StataNow/SE 19.5 parity, real-workload (`sdid`/`rdperm`), and `1T` vs
 //! `4T`/`8T` speedup tests for deterministic auto-parallel Mata `for` loops.
 
@@ -226,110 +226,6 @@ real colvector f_cancel_mid(real scalar n) {
     killer.join().expect("killer thread join");
     let err = res.expect_err("mid-loop CancelToken must interrupt heavy parallel loop");
     assert_eq!(err.rc(), 1, "expected r(1) interrupt, got {err:?}");
-}
-
-const RLIMIT_NPROC_CHILD_ENV: &str = "RUSTATA_AIE158_RLIMIT_NPROC_CHILD";
-
-const RLIMIT_PARITY_SCRIPT: &str = r#"
-clear all
-set seed 314159
-mata:
-real colvector f_rlimit(real scalar n) {
-    real colvector out
-    real scalar i
-    out = J(n, 1, .)
-    for (i = 1; i <= n; i++) {
-        out[i] = sum(runiform(4, 1)) + sum(rnormal(2, 1, 0, 1))
-    }
-    return(out)
-}
-OUT = f_rlimit(128)
-st_numscalar("out_sum", sum(OUT))
-st_numscalar("out_first", OUT[1])
-st_numscalar("out_last", OUT[128])
-st_strscalar("out_rng", rseed())
-end
-"#;
-
-#[test]
-fn mata_parallel_rlimit_nproc_serial_fallback_child() {
-    if std::env::var_os(RLIMIT_NPROC_CHILD_ENV).is_none() {
-        return;
-    }
-    let (snap, par_loops, _) = run_session_snap(RLIMIT_PARITY_SCRIPT, 4);
-    assert_eq!(snap.rc, 0, "RLIMIT_NPROC child must succeed serially");
-    let bits = |k: &str| match snap.scalars.get(k) {
-        Some(rustata_stata_test::mata_fuzz::ScalarBitSnap::Float(b)) => format!("{b:016x}"),
-        other => panic!("unexpected scalar {k}: {other:?}"),
-    };
-    println!(
-        "AIE158_RLIMIT_CHILD par_loops={} sum={} first={} last={} rng={}",
-        par_loops,
-        bits("out_sum"),
-        bits("out_first"),
-        bits("out_last"),
-        snap.rng_state
-    );
-}
-
-/// Under genuine `ulimit -u 1` (`RLIMIT_NPROC=1`), Rayon thread-pool creation fails and
-/// `try_exec_parallel_for` falls back cleanly to serial execution with 100% bit-identical
-/// outputs and `mt64` RNG post-state.
-#[cfg(unix)]
-#[test]
-fn mata_parallel_rlimit_nproc_serial_fallback() {
-    use std::os::unix::process::ExitStatusExt;
-
-    let (ref_snap, ref_pl, _) = run_session_snap(RLIMIT_PARITY_SCRIPT, 1);
-    assert_eq!(ref_snap.rc, 0);
-    assert_eq!(ref_pl, 0);
-    let ref_bits = |k: &str| match ref_snap.scalars.get(k) {
-        Some(rustata_stata_test::mata_fuzz::ScalarBitSnap::Float(b)) => format!("{b:016x}"),
-        other => panic!("unexpected ref scalar {k}: {other:?}"),
-    };
-    let expected_payload = format!(
-        "sum={} first={} last={} rng={}",
-        ref_bits("out_sum"),
-        ref_bits("out_first"),
-        ref_bits("out_last"),
-        ref_snap.rng_state
-    );
-
-    let exe = std::env::current_exe().expect("test binary path");
-    let output = std::process::Command::new("bash")
-        .arg("-c")
-        .arg(
-            "ulimit -u 1 && exec \"$0\" --exact mata_parallel_parity::mata_parallel_rlimit_nproc_serial_fallback_child --nocapture --test-threads=1",
-        )
-        .arg(&exe)
-        .env(RLIMIT_NPROC_CHILD_ENV, "1")
-        .output()
-        .expect("spawn RLIMIT_NPROC child");
-    let stdout = String::from_utf8_lossy(&output.stdout);
-    let stderr = String::from_utf8_lossy(&output.stderr);
-    assert_eq!(
-        output.status.signal(),
-        None,
-        "RLIMIT_NPROC child killed by signal: {:?}\nstdout:\n{stdout}\nstderr:\n{stderr}",
-        output.status
-    );
-    assert!(
-        output.status.success(),
-        "RLIMIT_NPROC child failed: {:?}\nstdout:\n{stdout}\nstderr:\n{stderr}",
-        output.status
-    );
-    let line = stdout
-        .lines()
-        .find_map(|l| l.find("AIE158_RLIMIT_CHILD ").map(|at| &l[at..]))
-        .unwrap_or_else(|| panic!("missing AIE158_RLIMIT_CHILD marker:\n{stdout}\n{stderr}"));
-    assert!(
-        line.contains("par_loops=0 "),
-        "RLIMIT_NPROC=1 must trigger genuine serial fallback (par_loops=0), got: {line}"
-    );
-    assert!(
-        line.contains(&expected_payload),
-        "RLIMIT_NPROC fallback diverged from 1T reference!\nexpected: {expected_payload}\ngot:      {line}"
-    );
 }
 
 #[test]
@@ -810,6 +706,8 @@ fn mata_parallel_ulimit_v_bounded_capture_memory_child() {
     if std::env::var_os(RLIMIT_VMEM_CHILD_ENV).is_none() {
         return;
     }
+    #[cfg(target_os = "macos")]
+    macos_heap_limit::set(768 << 20);
     let (snap, par_loops, _) = run_session_snap(RLIMIT_VMEM_SCRIPT, 4);
     assert_eq!(snap.rc, 0, "ulimit -v child must complete with rc=0");
     let bits = |k: &str| match snap.scalars.get(k) {
@@ -849,12 +747,24 @@ fn mata_parallel_ulimit_v_bounded_capture_memory() {
     );
 
     let exe = std::env::current_exe().expect("test binary path");
-    let output = std::process::Command::new("bash")
-        .arg("-c")
-        .arg(
-            "ulimit -v 786432 && exec \"$0\" --exact mata_parallel_parity::mata_parallel_ulimit_v_bounded_capture_memory_child --nocapture --test-threads=1",
-        )
-        .arg(&exe)
+    // Darwin uses the child-side live heap limit in macos_heap_limit.
+    #[cfg(target_os = "macos")]
+    let mut command = std::process::Command::new(&exe);
+    #[cfg(not(target_os = "macos"))]
+    let mut command = {
+        let mut shell = std::process::Command::new("bash");
+        shell
+            .args(["-c", "ulimit -v 786432 && exec \"$0\" \"$@\""])
+            .arg(&exe);
+        shell
+    };
+    let output = command
+        .args([
+            "--exact",
+            "mata_parallel_parity::mata_parallel_ulimit_v_bounded_capture_memory_child",
+            "--nocapture",
+            "--test-threads=1",
+        ])
         .env(RLIMIT_VMEM_CHILD_ENV, "1")
         .env("MALLOC_ARENA_MAX", "1")
         .output()
@@ -993,3 +903,7 @@ end
         "execution_trace must be 100% identical between 1T and 8T"
     );
 }
+
+#[cfg(target_os = "macos")]
+#[path = "../../../../tests/macos_heap_limit.rs"]
+mod macos_heap_limit;

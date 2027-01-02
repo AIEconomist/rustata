@@ -503,6 +503,18 @@ fn w2_cli_provisioning_builds_clean_target_and_rebuilds_stale_binary() {
 
 /// PIDs whose command line mentions `needle`.
 fn processes_mentioning(needle: &str) -> Vec<String> {
+    if cfg!(target_os = "macos") {
+        let output = Command::new("/bin/ps")
+            .args(["-axww", "-o", "command="])
+            .output()
+            .unwrap();
+        assert!(output.status.success());
+        return String::from_utf8_lossy(&output.stdout)
+            .lines()
+            .filter(|line| line.contains(needle))
+            .map(str::to_owned)
+            .collect();
+    }
     let mut found = Vec::new();
     let Ok(entries) = fs::read_dir("/proc") else {
         return found;
@@ -1843,6 +1855,21 @@ fn w2_confined_runs_get_their_own_network_and_pid_namespaces() {
     );
 }
 
+// Darwin hides the environment of protected system executables such as
+// /bin/sleep. Use this test binary as the tagged daemon, and signal readiness
+// only after setsid succeeds. No external setsid executable is needed.
+#[cfg(target_os = "macos")]
+#[test]
+fn detached_child() {
+    if std::env::var_os("RUSTATA_TEST_DETACH").is_none() {
+        return;
+    }
+    // SAFETY: setsid takes no arguments and acts on this isolated child.
+    assert!(unsafe { libc::setsid() } > 0);
+    fs::write("detached", std::process::id().to_string()).unwrap();
+    std::thread::sleep(Duration::from_secs(60));
+}
+
 #[test]
 fn w2_detached_setsid_descendant_fails_the_run_and_is_killed() {
     let wait_gone = |needle: &str| {
@@ -1855,8 +1882,14 @@ fn w2_detached_setsid_descendant_fails_the_run_and_is_killed() {
     // The shell exits only after the daemon has left its process group. Without that wait, a busy
     // host let the shell exit first; the group kill then ended the daemon and nothing survived.
     let script = |daemon: &str| {
+        #[cfg(target_os = "macos")]
+        let start = format!(
+            r#"(export RUSTATA_TEST_DETACH=1; exec -a {daemon} "$RUSTATA_TEST_BIN" --exact w2_harness_self_tests::detached_child)"#
+        );
+        #[cfg(not(target_os = "macos"))]
+        let start = format!("setsid bash -c ': >detached; exec -a {daemon} sleep 60'");
         format!(
-            "setsid bash -c ': >detached; exec -a {daemon} sleep 60' </dev/null >/dev/null 2>&1 &
+            "{start} </dev/null >/dev/null 2>&1 &
              until [ -e detached ]; do sleep 0.01; done"
         )
     };
@@ -1868,6 +1901,12 @@ fn w2_detached_setsid_descendant_fails_the_run_and_is_killed() {
     let command = ConfinedCommand {
         program: PathBuf::from("/bin/bash"),
         args: vec!["-c".into(), script(&daemon).into()],
+        #[cfg(target_os = "macos")]
+        envs: vec![(
+            "RUSTATA_TEST_BIN".into(),
+            std::env::current_exe().unwrap().into_os_string(),
+        )],
+        #[cfg(not(target_os = "macos"))]
         envs: Vec::new(),
         stdout: None,
         stderr: stage.path().join("sid.err"),

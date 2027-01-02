@@ -1583,5 +1583,41 @@ scalar sd1 = (u1[1] == u2[1]) & (u1[5] == u2[5])
 scalar sd2 = strlen(`"`s'"') > 0
 * @OBSERVE
 "#;
-    run(&scalar_case("ado_spine_c_values", script));
+    let case = scalar_case("ado_spine_c_values", script);
+    // The offline recording comes from Linux x86-64. Check the exact native
+    // values on macOS, including their expansion inside the combined macro.
+    #[cfg(target_os = "macos")]
+    {
+        use rustata_stata_test::{
+            DifferentialEngine, ExecutionMode, RustataEngine, ScalarValue, assert_parity,
+        };
+        if ExecutionMode::from_env().unwrap() == ExecutionMode::GoldenOnly {
+            let mut expected = store().load(&case.case_id).unwrap().observation;
+            let machine = if cfg!(target_arch = "aarch64") {
+                "Mac (Apple Silicon)"
+            } else {
+                "Mac (Intel 64-bit)"
+            };
+            for (name, recorded, native) in [
+                ("c7", "Unix", "MacOSX".to_owned()),
+                ("c9", "PC (64-bit x86-64)", machine.to_owned()),
+                (
+                    "c13",
+                    "19.5|95|IC|Unix|64|1|PC (64-bit x86-64)",
+                    format!("19.5|95|IC|MacOSX|64|1|{machine}"),
+                ),
+            ] {
+                let value = expected
+                    .scalars
+                    .get_mut(&format!("scalar({name})"))
+                    .unwrap();
+                assert_eq!(*value, ScalarValue::String(recorded.to_owned()));
+                *value = ScalarValue::String(native);
+            }
+            let actual = RustataEngine::new().execute(&case).unwrap();
+            assert_parity(&case, &expected, &actual).unwrap();
+            return;
+        }
+    }
+    run(&case);
 }

@@ -407,7 +407,23 @@ pub mod safe_open {
             std::fs::read_link(format!("/proc/self/fd/{fd}")).map(Some)
         }
 
-        #[cfg(not(target_os = "linux"))]
+        #[cfg(target_os = "macos")]
+        pub fn fd_real_path(fd: c_int) -> io::Result<Option<PathBuf>> {
+            use std::os::unix::ffi::OsStringExt;
+            let mut bytes = vec![0_u8; libc::PATH_MAX as usize];
+            // SAFETY: F_GETPATH takes a writable MAXPATHLEN-byte buffer.
+            if unsafe { libc::fcntl(fd, libc::F_GETPATH, bytes.as_mut_ptr()) } == -1 {
+                return Err(io::Error::last_os_error());
+            }
+            let end = bytes
+                .iter()
+                .position(|&b| b == 0)
+                .ok_or_else(|| io::Error::from(io::ErrorKind::InvalidData))?;
+            bytes.truncate(end);
+            Ok(Some(std::ffi::OsString::from_vec(bytes).into()))
+        }
+
+        #[cfg(not(any(target_os = "linux", target_os = "macos")))]
         pub fn fd_real_path(_fd: c_int) -> io::Result<Option<PathBuf>> {
             Ok(None)
         }
@@ -642,7 +658,7 @@ pub mod safe_open {
             &self.display
         }
 
-        /// Real path of the directory descriptor (Linux `/proc/self/fd`; `None` elsewhere or for
+        /// Real path of the directory descriptor (Linux `/proc/self/fd` or macOS `F_GETPATH`; `None` elsewhere or for
         /// virtual built-in directories).
         pub fn real_path(&self) -> io::Result<Option<PathBuf>> {
             match &self.kind {
@@ -1572,7 +1588,9 @@ fn locate_named_sources_scoped(
             }
             continue;
         }
-        if let Ok((file, real_path)) = dir.open_file(file_name, &clean_room_source_check) {
+        if let Ok((file, real_path)) = dir.open_file(file_name, &clean_room_source_check)
+            && real_path.file_name() == Some(std::ffi::OsStr::new(file_name))
+        {
             found.push(LocatedAdo {
                 search_dir: dir.display().to_path_buf(),
                 rel: PathBuf::from(file_name),
@@ -1588,7 +1606,9 @@ fn locate_named_sources_scoped(
         let Ok(letter_dir) = dir.walk(Path::new(&letter), &clean_room_dir_check) else {
             continue;
         };
-        if let Ok((file, real_path)) = letter_dir.open_file(file_name, &clean_room_source_check) {
+        if let Ok((file, real_path)) = letter_dir.open_file(file_name, &clean_room_source_check)
+            && real_path.file_name() == Some(std::ffi::OsStr::new(file_name))
+        {
             found.push(LocatedAdo {
                 search_dir: dir.display().to_path_buf(),
                 rel: Path::new(&letter).join(file_name),

@@ -240,7 +240,18 @@ impl ConfinedDir {
     /// Open the advisory lock file `name` (created when missing) without following a symbolic
     /// link.
     pub fn open_lock(&self, name: &OsStr) -> io::Result<File> {
-        let file = self.dir.open_leaf(check_name(name)?, fd::Leaf::Lock)?;
+        let leaf = check_name(name)?;
+        let file = self.dir.open_leaf(leaf, fd::Leaf::Lock);
+        // Concurrent O_CREAT opens of the same new lock can report ENOENT on
+        // APFS. Repeat the same no-follow open against the pinned directory.
+        #[cfg(target_os = "macos")]
+        let file = match file {
+            Err(err) if err.kind() == io::ErrorKind::NotFound => {
+                self.dir.open_leaf(leaf, fd::Leaf::Lock)
+            }
+            result => result,
+        };
+        let file = file?;
         ensure_regular(&file, name)?;
         Ok(file)
     }

@@ -3393,6 +3393,17 @@ fn local_now() -> (i64, u32, u32, usize, i64, i64, i64) {
 
 /// Machine host name (`c(hostname)`).
 fn host_name() -> String {
+    #[cfg(target_os = "macos")]
+    {
+        let mut buf = [0_u8; 256];
+        // SAFETY: the buffer is writable for the supplied length.
+        if unsafe { libc::gethostname(buf.as_mut_ptr().cast(), buf.len()) } == 0
+            && let Ok(name) = std::ffi::CStr::from_bytes_until_nul(&buf)
+            && !name.is_empty()
+        {
+            return name.to_string_lossy().into_owned();
+        }
+    }
     ["/proc/sys/kernel/hostname", "/etc/hostname"]
         .iter()
         .find_map(|path| {

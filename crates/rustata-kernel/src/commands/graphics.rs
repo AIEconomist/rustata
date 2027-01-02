@@ -1229,6 +1229,7 @@ fn exec_graph_export(session: &mut StataSession, rest: &str) -> Result<(), Sessi
         && dest_path
             .parent()
             .is_none_or(|p| p.as_os_str().is_empty() || session.fs_is_dir(p));
+    let mut case_alias = false;
     if !replace {
         // Black-box StataNow/SE 19.5: without `replace`, `graph export` checks destination
         // availability (`confirm new file` semantics: `"."` -> `r(603)`, existing file/dir ->
@@ -1245,7 +1246,18 @@ fn exec_graph_export(session: &mut StataSession, rest: &str) -> Result<(), Sessi
         } else {
             std::fs::symlink_metadata(&dest_path).is_ok()
         };
-        if exists {
+        // On a case-folding volume an invalid extension like .PDF can alias
+        // an existing .pdf. Validate the requested format first in that case,
+        // but still refuse to write through the alias without replace.
+        if exists
+            && cfg!(target_os = "macos")
+            && !session.is_virtual_fs()
+            && let Ok(actual) = dest_path.canonicalize()
+            && let (Some(a), Some(b)) = (actual.file_name(), lexical.file_name())
+        {
+            case_alias = a != b && a.eq_ignore_ascii_case(b);
+        }
+        if exists && !case_alias {
             return Err(SessionError::runtime(
                 602,
                 format!("file {} already exists", dest_path.display()),
@@ -1712,6 +1724,12 @@ fn exec_graph_export(session: &mut StataSession, rest: &str) -> Result<(), Sessi
             format!("graph export: {fmt_word} is not a supported export format"),
         ));
     };
+    if case_alias {
+        return Err(SessionError::runtime(
+            602,
+            format!("file {} already exists", dest_path.display()),
+        ));
+    }
     if quality.is_some() && fmt != export::ExportFormat::Jpg {
         return Err(SessionError::runtime(
             198,

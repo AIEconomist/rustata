@@ -271,6 +271,25 @@ mod threads {
     }
 
     /// What the process takes now.
+    #[cfg(target_os = "macos")]
+    fn own_memory() -> Option<usize> {
+        let mut info = std::mem::MaybeUninit::<libc::proc_taskinfo>::uninit();
+        let size = std::mem::size_of_val(&info) as libc::c_int;
+        // SAFETY: PROC_PIDTASKINFO writes one proc_taskinfo into the supplied buffer.
+        let written = unsafe {
+            libc::proc_pidinfo(
+                libc::getpid(),
+                libc::PROC_PIDTASKINFO,
+                0,
+                info.as_mut_ptr().cast(),
+                size,
+            )
+        };
+        // SAFETY: Read the structure only after the full record was returned.
+        (written == size).then(|| unsafe { info.assume_init().pti_resident_size as usize })
+    }
+
+    #[cfg(not(target_os = "macos"))]
     fn own_memory() -> Option<usize> {
         kilobytes("/proc/self/status", "VmRSS:")
     }
