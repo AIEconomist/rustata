@@ -518,6 +518,8 @@ impl AdoProvenance {
 struct FrameResources {
     /// What it preserved, by the name of the data frame that was the current one.
     preserved: BTreeMap<String, Preserved>,
+    /// What was preserved before the selection that runs now.
+    outer: OuterPreserved,
     /// The snapshot of the current data frame is the working dataset again: its
     /// [`Preserved::tempvars`] (see [`StataSession::restore_at_program_end`]).
     came_back: Option<Vec<String>>,
@@ -530,10 +532,20 @@ struct FrameResources {
     began: u64,
 }
 
+/// What was preserved before a selection of several commands began, while that runs
+/// ([`StataSession::eval_selection`]).
+#[derive(Debug, Clone, Default)]
+struct OuterPreserved {
+    open: BTreeMap<String, Preserved>,
+    /// The data frames among them of which the selection has preserved data itself. From then on its
+    /// `restore` does not find the data in `open`.
+    hidden: BTreeSet<String>,
+}
+
 impl FrameResources {
     /// The snapshots of `preserve`.
     fn preserved_data(&self) -> impl Iterator<Item = &StataDataset> {
-        let preserved = self.preserved.values();
+        let preserved = self.preserved.values().chain(self.outer.open.values());
         preserved.filter_map(|preserved| preserved.data.as_deref())
     }
 }
@@ -2009,6 +2021,31 @@ impl StataSession {
         crate::runtime::execute_source(self, "<eval>", line, Some(TranscriptOrigin::Cli))
     }
 
+    /// [`Self::eval`] for the lines that a user selected in an editor.
+    ///
+    /// Several commands run as Stata's Do-file Editor runs them, as a do-file of their own, as far
+    /// as `preserve` goes: what they preserve and do not restore comes back at their end, also after
+    /// an error or a stop, and data preserved before stay so. Local macros and temporary names live
+    /// on, and a single command ([`crate::runtime::holds_several_commands`]) runs as with
+    /// [`Self::eval`].
+    ///
+    /// On purpose not as in Stata 19.5, where a `restore` in a do-file never finds what was preserved
+    /// before it (r(622)): here it does until the selection preserves data of the same data frame
+    /// itself, so that whoever ran `preserve` alone may select the lines up to `restore`.
+    pub fn eval_selection(&mut self, code: &str) -> Result<ExecutionOutcome, SessionError> {
+        if !crate::runtime::holds_several_commands(self, code) {
+            return self.eval(code);
+        }
+        let resources = self.current_frame_resources();
+        resources.outer.open = std::mem::take(&mut resources.preserved);
+        let result = self.eval(code);
+        let resources = self.current_frame_resources();
+        let outer = std::mem::take(&mut resources.outer);
+        let own = std::mem::replace(&mut resources.preserved, outer.open);
+        self.bring_back(own, &[], |_, _| Vec::new());
+        result
+    }
+
     /// Execute a multi-line `.do` script string through the unified re-entrant executor.
     pub fn run_script(&mut self, source: &str) -> Result<ExecutionOutcome, SessionError> {
         crate::runtime::execute_source(self, "<script>", source, Some(TranscriptOrigin::DoFile))
@@ -3389,32 +3426,15 @@ impl StataSession {
                 let _ = self.dataset.remove_variable(&slot.effective_sample_var());
             }
         }
-        // Black-box Stata 19.5: every snapshot comes back in the data frame of its name, whatever
-        // the current one is, and also if that is gone by now. A temporary one stays away.
-        let mut came_back = resources.came_back;
-        for (frame, preserved) in resources.preserved {
-            let Some(snapshot) = preserved.data else {
-                // `preserve, changed` has no data: a frame that is gone by now comes back empty.
-                let is_gone = frame != self.current_frame
-                    && !self.other_frames.contains_key(&frame)
-                    && !allocated.contains(&&frame);
-                if is_gone {
-                    self.restore_other_frame(frame, StataDataset::new(), &[]);
-                }
-                continue;
-            };
-            if frame == self.current_frame {
-                self.restore_preserved_snapshot(*snapshot);
-                came_back = Some(preserved.tempvars);
-            } else if !allocated.contains(&&frame) {
-                let owned: Vec<&String> = preserved.tempvars.iter().collect();
-                let temporary = match made_some {
-                    true => temporary_variables(&snapshot, &owned, prefixed_vars),
+        let came_back = self
+            .bring_back(resources.preserved, &allocated, |data, owned| {
+                let owned: Vec<&String> = owned.iter().collect();
+                match made_some {
+                    true => temporary_variables(data, &owned, prefixed_vars),
                     false => Vec::new(),
-                };
-                self.restore_other_frame(frame, *snapshot, &temporary);
-            }
-        }
+                }
+            })
+            .or(resources.came_back);
         if let Some(owned) = came_back.filter(|_| made_some) {
             let owned: Vec<&String> = owned.iter().collect();
             self.drop_temporary_variables(&owned, prefixed_vars);
@@ -3433,6 +3453,41 @@ impl StataSession {
         }
         self.temp_counter = resources.temp_counter_base;
         self.tempfile_counter = resources.tempfile_counter_base;
+    }
+
+    /// Put back what was `preserved`, except for the data frames `gone`, which were temporary.
+    /// `temporary` finds the variables that a data frame which is not the current one loses: it gets
+    /// the data and their [`Preserved::tempvars`]. Returns those of the current data frame if its
+    /// data came back.
+    fn bring_back(
+        &mut self,
+        preserved: BTreeMap<String, Preserved>,
+        gone: &[&String],
+        temporary: impl Fn(&StataDataset, &[String]) -> Vec<String>,
+    ) -> Option<Vec<String>> {
+        // Black-box Stata 19.5: every snapshot comes back in the data frame of its name, whatever
+        // the current one is, and also if that is gone by now. A temporary one stays away.
+        let mut came_back = None;
+        for (frame, preserved) in preserved {
+            let Some(snapshot) = preserved.data else {
+                // `preserve, changed` has no data: a frame that is gone by now comes back empty.
+                let is_gone = frame != self.current_frame
+                    && !self.other_frames.contains_key(&frame)
+                    && !gone.contains(&&frame);
+                if is_gone {
+                    self.restore_other_frame(frame, StataDataset::new(), &[]);
+                }
+                continue;
+            };
+            if frame == self.current_frame {
+                self.restore_preserved_snapshot(*snapshot);
+                came_back = Some(preserved.tempvars);
+            } else if !gone.contains(&&frame) {
+                let temporary = temporary(&snapshot, &preserved.tempvars);
+                self.restore_other_frame(frame, *snapshot, &temporary);
+            }
+        }
+        came_back
     }
 
     /// Drop the variables named by `temps` (exactly), or also every variable whose name starts
@@ -3533,6 +3588,9 @@ impl StataSession {
     fn keep_preserved(&mut self, preserved: Preserved) {
         let frame = self.current_frame.clone();
         let resources = self.current_frame_resources();
+        if resources.outer.open.contains_key(&frame) {
+            resources.outer.hidden.insert(frame.clone());
+        }
         resources.preserved.insert(frame, preserved);
     }
 
@@ -3555,8 +3613,17 @@ impl StataSession {
     /// all-zero `e(sample)` when the snapshot predates the current estimation results; see
     /// `restore_preserved_snapshot`).
     pub fn restore_dataset(&mut self, mode: RestoreMode) -> Result<(), SessionError> {
-        let resources = self.frame_resources.last_mut();
-        let preserved = resources.and_then(|top| top.preserved.remove(&self.current_frame));
+        let frame = self.current_frame.clone();
+        // The data preserved before a selection, if that has preserved none itself.
+        let (preserved, is_outer) = match self.frame_resources.last_mut() {
+            Some(top) if top.preserved.contains_key(&frame) => {
+                (top.preserved.remove(&frame), false)
+            }
+            Some(top) if !top.outer.hidden.contains(&frame) => {
+                (top.outer.open.remove(&frame), true)
+            }
+            _ => (None, false),
+        };
         let Some(mut preserved) = preserved else {
             return Err(SessionError::runtime(622, "nothing to restore"));
         };
@@ -3570,7 +3637,12 @@ impl StataSession {
                 if let Some(snapshot) = &preserved.data {
                     self.restore_preserved_snapshot((**snapshot).clone());
                 }
-                self.keep_preserved(preserved);
+                if is_outer {
+                    let resources = self.current_frame_resources();
+                    resources.outer.open.insert(frame, preserved);
+                } else {
+                    self.keep_preserved(preserved);
+                }
             }
             RestoreMode::Discard => {}
         }
