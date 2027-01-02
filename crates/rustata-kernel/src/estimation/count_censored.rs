@@ -2129,6 +2129,14 @@ impl TnbregMl<'_> {
         takes.inspect(|noted| noted.store(true, Relaxed)).is_some()
     }
 
+    /// The logarithm of the dispersion, or one that is as good as Poisson where Stata takes that.
+    fn theta(&self, b: &[f64]) -> f64 {
+        match b[self.px] {
+            theta if self.takes_stata(theta < AS_POISSON) => theta.min(-35.0),
+            theta => theta,
+        }
+    }
+
     /// Whether the likelihood is known at `theta`.
     fn is_inside(&self, theta: f64) -> bool {
         let is_small = matches!(self.disp, NbDispersion::Mean) && (-theta).exp() < Self::SIZES[0];
@@ -2183,7 +2191,7 @@ impl TnbregMl<'_> {
         rows: Range<usize>,
         terms: &mut Block<K>,
     ) -> usize {
-        let (n, theta) = (rows.len(), b[self.px]);
+        let (n, theta) = (rows.len(), self.theta(b));
         let eta = index_of(self.x, b, self.off, &rows);
         let mut base = [[0.0; ROWS]; 6];
         let base = &mut base[..if K > 1 { 6 } else { 1 }];
@@ -2211,7 +2219,7 @@ impl TnbregMl<'_> {
         let limits = &self.trunc[rows];
         let indexes = self.indexes(theta);
         let good = rows_before(n, |k| {
-            let is_known = (limits[k] > 0) | (surv[0][k] >= least);
+            let is_known = (limits[k] > 0) | (surv[0][k] > least);
             indexes.contains(&eta[k]) & is_known & terms[0][k].is_finite()
         });
         self.takes_stata(good < n);
@@ -2220,7 +2228,7 @@ impl TnbregMl<'_> {
 
     fn untruncated(&self, b: &[f64], derivs: bool) -> Option<MeanDispersion<'_>> {
         matches!(self.disp, NbDispersion::Mean)
-            .then(|| self.counts.mean_dispersion(b[self.px], derivs))
+            .then(|| self.counts.mean_dispersion(self.theta(b), derivs))
     }
 
     fn scores(&self, b: &[f64]) -> Vec<f64> {
@@ -2228,6 +2236,27 @@ impl TnbregMl<'_> {
         index_scores::<3>(self.x, self.n, self.px, |rows, terms| {
             self.rows(b, model.as_ref(), rows, terms)
         })
+    }
+
+    /// `b` with a dispersion that is as good as Poisson.
+    fn at_poisson(&self, b: &[f64]) -> Vec<f64> {
+        [&b[..self.px], &[-35.0]].concat()
+    }
+
+    /// The derivatives where Stata's path stopped. At the Poisson model they are those of that
+    /// model, which has no dispersion.
+    fn derivs_at_stop(&self, b: &[f64]) -> MlDerivs {
+        if b[self.px] >= AS_POISSON {
+            return self.derivs(b);
+        }
+        let mut derivs = self.derivs(&self.at_poisson(b));
+        let p = self.dim();
+        derivs.grad[self.px] = 0.0;
+        for a in 0..p {
+            derivs.neg_h[a * p + self.px] = 0.0;
+            derivs.neg_h[self.px * p + a] = 0.0;
+        }
+        derivs
     }
 }
 
@@ -2266,6 +2295,8 @@ struct Paths {
     /// The model without regressors, and the constant that it started from
     constant_only: Option<(MlFit, f64)>,
     full: MlFit,
+    /// Whether the likelihood was exact all along
+    is_exact: bool,
 }
 
 /// Execute `tnbreg depvar [indepvars] [if] [in] [weight] [, ll(#|varname) dispersion(...) options]`.
@@ -2518,7 +2549,8 @@ fn exec_tnbreg_inner(session: &mut StataSession, rest: &str) -> Result<(), Sessi
     };
     // From the starts of the two models to the ends of their paths. A path is Stata's or that of the
     // exact likelihood, but all that is made of its end is exact. `None` if Stata's path has no end
-    // and the other one may have.
+    // and the other one may have. From the Poisson model there is no way back on Stata's path, even
+    // if large counts have a maximum close to it. Only loose tolerances may stop there.
     let paths = |as_stata: bool| -> Result<Option<Paths>, SessionError> {
         let differs = AtomicBool::new(false);
         let path_of = |prob: &TnbregMl, b0: Vec<f64>| {
@@ -2530,14 +2562,14 @@ fn exec_tnbreg_inner(session: &mut StataSession, rest: &str) -> Result<(), Sessi
                 return Ok(None);
             }
             let fit = fit_from(&path, b0)?;
-            if differs.load(Relaxed) && !fit.converged && !explicit_iterate {
+            if !differs.load(Relaxed) {
+                return Ok(Some(fit));
+            }
+            let has_no_end = !fit.converged && !explicit_iterate;
+            if has_no_end || fit.b[prob.px] < AS_POISSON && !tolerances.is_loose() {
                 return Ok(None);
             }
-            let is_exact = !differs.load(Relaxed) || fit.b[prob.px] < AS_POISSON;
-            let derivs = match is_exact {
-                true => fit.derivs,
-                false => prob.derivs(&fit.b),
-            };
+            let derivs = prob.derivs_at_stop(&fit.b);
             Ok::<_, SessionError>(Some(MlFit { derivs, ..fit }))
         };
         let mut start = poisson.b.clone();
@@ -2580,14 +2612,20 @@ fn exec_tnbreg_inner(session: &mut StataSession, rest: &str) -> Result<(), Sessi
         Ok(full.map(|full| Paths {
             constant_only,
             full,
+            is_exact: !differs.load(Relaxed),
         }))
     };
     let Paths {
         constant_only,
         full,
+        ..
     } = match paths(true)? {
-        Some(paths) => paths,
-        None => paths(false)?.expect("the exact path has an end"),
+        Some(own) if own.full.converged || own.is_exact => own,
+        own => {
+            let exact = paths(false)?.expect("the exact path has an end");
+            // Without a maximum within `iterate()`, the steps are those of Stata.
+            own.filter(|_| !exact.full.converged).unwrap_or(exact)
+        }
     };
     let (mut ll_0, mut runaway) = (None, false);
     if let Some((constant, usual)) = constant_only {
@@ -2608,7 +2646,10 @@ fn exec_tnbreg_inner(session: &mut StataSession, rest: &str) -> Result<(), Sessi
         _ => None,
     };
     let scores = if needs_scores(&vce) {
-        prob.scores(&fit.b)
+        match fit.derivs.neg_h[(px + 1) * (px + 1) - 1] {
+            0.0 => prob.scores(&prob.at_poisson(&fit.b)),
+            _ => prob.scores(&fit.b),
+        }
     } else {
         Vec::new()
     };

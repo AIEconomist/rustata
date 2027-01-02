@@ -5264,6 +5264,13 @@ impl MlTolerances {
         scaled_gradient: 1e-5,
     };
 
+    /// Whether any is above its default.
+    pub(crate) fn is_loose(&self) -> bool {
+        self.coefficients > Self::DEFAULT.coefficients
+            || self.likelihood > Self::DEFAULT.likelihood
+            || self.scaled_gradient > Self::DEFAULT.scaled_gradient
+    }
+
     pub(crate) fn from_command(rest: &str) -> Result<Self, SessionError> {
         Self::from_options(split_options(rest).1)
     }
@@ -5475,10 +5482,7 @@ pub(crate) fn or_from_elsewhere(
     call: &MlCall,
 ) -> Result<MlFit, SessionError> {
     let default = &MlTolerances::DEFAULT;
-    let is_loose = call.tolerances.coefficients > default.coefficients
-        || call.tolerances.likelihood > default.likelihood
-        || call.tolerances.scaled_gradient > default.scaled_gradient;
-    let other = if fit.converged && is_loose && call.reach.is_some() {
+    let other = if fit.converged && call.tolerances.is_loose() && call.reach.is_some() {
         let own = call.tolerances;
         let to_the_end = MlCall {
             max_iter: match call.max_iter {
@@ -5507,8 +5511,13 @@ pub(crate) fn or_from_elsewhere(
             None => (on, false),
         };
         let gain = end.derivs.ll - fit.derivs.ll;
-        // At the limit of the Poisson model there is no information about the dispersion.
-        let left = ml_direction(&fit.derivs, fit.b.len()).slope.max(0.0);
+        // This leaves out a coefficient without information, or along which the likelihood is not
+        // concave, like the dispersion next to the Poisson model. At the stop it was within the
+        // tolerance.
+        let (inverse, _) = sym_invsym_pivoted(&fit.derivs.neg_h, fit.b.len());
+        let step = mat_vec(&inverse, &fit.derivs.grad, fit.b.len());
+        let products = step.iter().zip(&fit.derivs.grad).map(|(s, g)| s * g);
+        let left = products.sum::<f64>().clamp(0.0, own.scaled_gradient);
         let replaces = end.converged && gain > 10.0 * left + 1e-6 * fit.derivs.ll.abs()
             || is_elsewhere && is_inner(&end, simpler, call.reach);
         replaces.then_some(end)
@@ -5619,7 +5628,7 @@ fn fit_elsewhere(
             by: 1.0 / fit.derivs.ll.abs().clamp(1e-100, 1.0),
         };
         let (b, default) = (fit.b.clone(), &MlTolerances::DEFAULT);
-        let own = maximize_along_ml(&scaled, b, ML_ITERATIONS, default, false, cancel)?;
+        let own = maximize_along_ml(&scaled, b, max_iter, default, false, cancel)?;
         let derivs = problem.derivs(&own.b);
         let own = MlFit { derivs, ..own };
         let is_higher = own.derivs.ll > near.derivs.ll + 1e-9 * near.derivs.ll.abs();

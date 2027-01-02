@@ -251,6 +251,31 @@ foreach w in 1e-7 1e-8 1e-9 {
 "#);
 }
 
+/// Large counts have a maximum close to the Poisson model. Stata's path ends at the model itself,
+/// with a likelihood of -1024.658, and that of the other data has none.
+#[test]
+fn large_counts_keep_a_small_dispersion() {
+    run(r#"
+set seed 7
+quietly set obs 100
+generate double x = rnormal()
+generate double mu = exp(16 + 0.3 * x) * max(0.01, 1 + rnormal() * sqrt(2 / exp(16)))
+generate double c = round(mu + rnormal() * sqrt(mu))
+foreach options in "" "vce(opg)" "iterate(20)" "tol(.01) ltol(.01) nrtol(.01)" {
+    quietly tnbreg c x, `options'
+    assert reldif(e(ll), -990.8303) < 1e-6 & e(rank) == 3 & reldif(e(chi2_c), 67.6563) < 1e-4
+}
+clear
+set seed 777
+quietly set obs 200
+generate double x = rnormal()
+generate double mu = exp(22.3 + 0.4 * x) * (1 + rnormal() * sqrt(5e-10))
+generate double c = round(mu + rnormal() * sqrt(mu))
+quietly tnbreg c x
+assert reldif(e(ll), -2642.201227) < 1e-6 & e(rank) == 3 & reldif(_b[/lnalpha], -21.38) < 1e-2
+"#);
+}
+
 /// The number of `iterate()` holds for loose tolerances too, and a row that is nearly never above 0
 /// does not keep the path at its start.
 #[test]
