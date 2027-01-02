@@ -2234,3 +2234,216 @@ foreach version in 13 14 14.1 {
             .compare_stdout(true),
     );
 }
+
+/// A workbook whose first row has formulas in several number formats, and a number below some. What
+/// the file stores for them is `value`.
+fn formulas_xlsx(value: &str) -> Vec<u8> {
+    let mut wb = Workbook::new();
+    let ws = wb.add_worksheet();
+    let formats = [0, 2, 3, 11, 15, 20, 22, 46];
+    for (i, id) in (0..).zip(formats) {
+        let format = Format::new().set_num_format_index(id);
+        for col in [3 * i, 3 * i + 1, 3 * i + 2] {
+            ws.write_formula_with_format(0, col, "1+1", &format)
+                .unwrap();
+        }
+        ws.write_number_with_format(1, 3 * i + 1, 7.0, &format)
+            .unwrap();
+        let two = Format::new().set_num_format_index(2);
+        ws.write_number_with_format(1, 3 * i + 2, 7.0, &two)
+            .unwrap();
+    }
+    let custom = Format::new().set_num_format("yyyy-mm");
+    ws.write_formula_with_format(0, 24, "1+1", &custom).unwrap();
+    ws.write_formula(0, 25, "TRUE").unwrap();
+    let bytes = wb.save_to_buffer().unwrap();
+    let sheet = "xl/worksheets/sheet1.xml";
+    let xml = zip_part(&bytes, sheet).unwrap();
+    let boolean = ("\"><f>TRUE</f><v>0</v>", "\" t=\"b\"><f>TRUE</f>");
+    assert!(xml.contains(boolean.0) && xml.contains("</f><v>0</v>"));
+    let xml = xml.replace(boolean.0, boolean.1);
+    with_part(
+        &bytes,
+        sheet,
+        &xml.replace("</f><v>0</v>", &format!("</f>{value}")),
+    )
+}
+
+/// The workbook with another text of one part.
+fn with_part(bytes: &[u8], part: &str, text: &str) -> Vec<u8> {
+    let archive = zip::ZipArchive::new(Cursor::new(bytes)).unwrap();
+    let names: Vec<String> = archive
+        .file_names()
+        .map(|n| n.unwrap().to_string())
+        .collect();
+    let content = |name: &String| match name == part {
+        true => text.to_string(),
+        false => zip_part(bytes, name).unwrap(),
+    };
+    let parts: Vec<_> = names.iter().map(|n| (n.as_str(), content(n))).collect();
+    zip_parts(&parts)
+}
+
+/// A formula without a stored value counts as a number for the format of its column. An empty
+/// stored value, as some programs write it, is 0.
+#[test]
+fn import_excel_reads_formulas_without_stored_values() {
+    let script = r#"
+foreach file in none empty closed {
+    foreach how in "" firstrow allstring "cellrange(B1:C2)" {
+        show_sheet `file'.xlsx "`how'"
+    }
+}
+quietly putexcel set own.xlsx, replace
+quietly putexcel A1 = formula(=3*7), nformat(number_d2)
+quietly putexcel B1 = formula(="a") C1 = formula(=IF(A1 > 2, "yes", "no")) D1 = formula("=3*7")
+quietly putexcel B1, nformat(date)
+quietly putexcel A2 = 21000, nformat(number_d2)
+capture putexcel D1 = formula()
+display _rc
+quietly putexcel clear
+show_sheet own.xlsx
+"#;
+    let name = "import_excel_reads_formulas_without_stored_values";
+    run(
+        &DiffCase::new(name, format!("clear all\n{SHOW_SHEET}{script}* @OBSERVE\n"))
+            .with_input_file("none.xlsx", formulas_xlsx(""))
+            .with_input_file("empty.xlsx", formulas_xlsx("<v></v>"))
+            .with_input_file("closed.xlsx", formulas_xlsx("<v/>"))
+            .compare_dataset(true)
+            .compare_stdout(true),
+    );
+}
+
+/// Which display formats come back from a workbook, and what `keepcellfmt` leaves, in both kinds
+/// of files.
+#[test]
+fn export_excel_number_formats_and_keepcellfmt() {
+    let script = r#"
+foreach kind in xlsx xls {
+    clear
+    quietly set obs 2
+    local k 0
+    foreach format in %9.0f %8.0fc %9.1fc %9.2f %9.2fc %9.0g %9.0gc %9.2e %9.3e %9,2f %9,0fc %td %tc {
+        generate double v`++k' = 20000 + _n
+        format v`k' `format'
+    }
+    foreach how in "" keepcellfmt {
+        quietly export excel using out.`kind', replace `how'
+        show_sheet out.`kind'
+    }
+    foreach style in date number_d2 "0.000" {
+        foreach how in "" keepcellfmt {
+            quietly putexcel set new.`kind', replace
+            quietly putexcel A1:C1 = 21000, nformat("`style'")
+            quietly putexcel D2 = 21000, nformat("`style'")
+            quietly putexcel E1 = "x", nformat("`style'")
+            quietly putexcel clear
+            quietly export excel v2 v4 v6 v12 v13 using new.`kind', sheet(Sheet1, modify) `how'
+            show_sheet new.`kind'
+        }
+    }
+}
+"#;
+    let name = "export_excel_number_formats_and_keepcellfmt";
+    run(
+        &DiffCase::new(name, format!("clear all\n{SHOW_SHEET}{script}* @OBSERVE\n"))
+            .compare_dataset(true)
+            .compare_stdout(true),
+    );
+}
+
+/// The names that `firstrow` gives when header cells are empty, repeated, no texts or reserved
+/// words, or equal the letter of another column.
+#[test]
+fn import_excel_names_columns_without_a_usable_header() {
+    let script = r#"
+quietly putexcel set numbers.xlsx, replace
+quietly putexcel A1 = 5, nformat(date_d_mon_yy)
+quietly putexcel B1 = 2020
+quietly putexcel C1 = "5-Jan"
+quietly putexcel D1 = 40000.25, nformat("hh:mm")
+quietly putexcel E1 = formula(=3*7)
+quietly putexcel A2:E2 = 1
+import excel using numbers.xlsx, firstrow clear
+quietly describe, varlist
+display "`r(varlist)' | `: variable label A' | `: variable label B' | `: variable label D'"
+program headers
+    local header `0'
+    local column 0
+    clear
+    quietly set obs 2
+    foreach cell of local header {
+        quietly generate v`++column' = "`cell'"
+        quietly replace v`column' = "" if v`column' == "."
+        quietly replace v`column' = "z" in 2
+    }
+    quietly export excel using names.xlsx, replace
+    foreach how in "" lower upper {
+        local option = cond("`how'" == "", "", "case(`how')")
+        capture import excel using names.xlsx, firstrow clear `option'
+        local result = _rc
+        local names ""
+        if !`result' {
+            quietly describe, varlist
+            local names `r(varlist)'
+        }
+        display "`header' `how' | `result' `names'"
+    }
+end
+foreach header in "x x . X" "x x y" "b . c" "B . c" "C A B . b a" "c b b B C" "x1 . B" "x y x C" {
+    headers `header'
+}
+foreach header in "y D x x ." "x . . B C" "byte x if" "str5 x" "str05 _all" "x _cons" "INT x" "x . y" {
+    headers `header'
+}
+"#;
+    let name = "import_excel_names_columns_without_a_usable_header";
+    run(
+        &DiffCase::new(name, format!("clear all\n{script}* @OBSERVE\n"))
+            .compare_dataset(true)
+            .compare_stdout(true),
+    );
+}
+
+/// `datestring()` writes every date as text, whatever its unit, and leaves other variables alone.
+#[test]
+fn export_excel_writes_dates_as_texts() {
+    let script = r#"
+quietly set obs 4
+quietly generate day = 23377 + _n in 1/2
+quietly replace day = .a in 4
+format day %td
+quietly generate month = 769 + _n in 1/3
+format month %tm
+generate double clock = clock("2024-01-02 10:11:12", "YMDhms") + 1000 * _n
+format clock %tc
+generate labelled = 23377 + _n
+format labelled %tdD_m_Y
+label define days 23378 "one" 23379 "two"
+label values labelled days
+generate number = _n + 0.5
+format number %9.2f
+generate left = 23377 + _n
+format left %-td
+generate str2 text = "s" + string(_n)
+foreach option in "%tdCCYY-NN-DD" "%td" "%tcCCYY-NN-DD_HH:MM" "%tm" "%-tdDD/NN/YY" "%d" "%tdMonth_DD,_CCYY" "" "bad" "%9.2f" "%tdA" {
+    capture export excel using dates.xlsx, datestring("`option'") replace
+    display "`option' " _rc
+    if !_rc show_sheet dates.xlsx
+}
+foreach kind in xlsx xls {
+    quietly export excel using sheet.`kind', replace
+    quietly export excel using sheet.`kind', sheet(Sheet1, modify) date(%tdDD.NN.CCYY) missing("none")
+    show_sheet sheet.`kind'
+    quietly export excel day number using sheet.`kind' in 1/2, sheet(Sheet1, modify) cell(B2) datestring("%tdCY") firstrow(variables) missing(5)
+    show_sheet sheet.`kind'
+}
+"#;
+    let name = "export_excel_writes_dates_as_texts";
+    run(
+        &DiffCase::new(name, format!("clear all\n{SHOW_SHEET}{script}* @OBSERVE\n"))
+            .compare_dataset(true)
+            .compare_stdout(true),
+    );
+}

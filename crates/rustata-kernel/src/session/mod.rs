@@ -3419,6 +3419,8 @@ impl StataSession {
             let owned: Vec<&String> = owned.iter().collect();
             self.drop_temporary_variables(&owned, prefixed_vars);
         }
+        // Black-box Stata 19.5: also labels that the program only met, in the current data frame.
+        self.dataset.drop_temporary_labels(&allocated);
         let [_, of_scalars, of_matrices] = &mut self.births.of;
         forget_temporary(&mut self.scalars, of_scalars, &allocated);
         forget_temporary(&mut self.matrices, of_matrices, &allocated);

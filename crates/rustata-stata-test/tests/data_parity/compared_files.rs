@@ -304,3 +304,30 @@ foreach c in tsunab fvunab {
 "#;
     check("old_parse_and_small_helpers", script);
 }
+
+#[test]
+fn panel_options_beside_noquery_and_clear() {
+    let script = r#"
+quietly set obs 6
+generate id = ceil(_n / 3)
+generate t = _n - 3 * (id - 1)
+quietly save panel
+program panel
+    quietly use panel, clear
+    if strpos("`0'", ",") == 6 quietly xtset id t
+    capture `0'
+    display "`0' | " _rc " `: format t' `_dta[_TStvar]' `_dta[iis]'"
+end
+foreach options in "q noq" "noqu quarterly" "q noquery" "y noq" "clear noq" {
+    panel xtset id t, `options'
+    panel tsset id t, `options'
+    panel xtset id, `options'
+}
+panel xtset id t, clear clear
+foreach options in noq "q noq" "clear noq" "clear noquery" "clear clear" clear {
+    panel xtset, `options'
+    panel tsset, `options'
+}
+"#;
+    check("panel_options_beside_noquery_and_clear", script);
+}
