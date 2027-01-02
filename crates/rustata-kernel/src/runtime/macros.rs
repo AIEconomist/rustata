@@ -1320,7 +1320,7 @@ const GRAPH_CHARACTERS: &str = "\
 /// The characters a graph draws for a text: those of `{bf:text}`, one Greek letter for `{&alpha}`.
 fn drawn_characters(text: &str) -> Result<String, SessionError> {
     let fonts = "bf it rm sf sup super superscript sub subscript stSans stSerif stMono stSymbol txt \
-                 text res result err error inp input cmd com hi hilite green yellow white red";
+                 text res result err error inp input cmd com hi hilite green yellow white red reset";
     let others = "c char space hline dup title center right help helpb opt opth browse stata view \
                   search p pstd phang pmore pin psee break cmdab bind ralign lalign col manpage";
     let (mut drawn, mut rest) = (String::new(), text);
@@ -1341,17 +1341,21 @@ fn drawn_characters(text: &str) -> Result<String, SessionError> {
             None => (inner.trim(), None),
         };
         let words: Vec<&str> = GRAPH_CHARACTERS.split(' ').collect();
-        let name = inner.strip_prefix('&').map(str::trim_end);
+        let name = inner.trim().strip_prefix('&');
         if let Some(pair) = words.chunks(2).find(|pair| Some(pair[0]) == name) {
             drawn.push_str(pair[1]);
         } else if fonts.split_whitespace().any(|font| font == tag)
             || tag.starts_with("fontface ")
             || (tag == "ul" && body.is_some())
+            || ["ul on", "ul off"].contains(&tag)
         {
             drawn.push_str(&drawn_characters(body.unwrap_or_default())?);
-        } else if others
-            .split_whitespace()
-            .any(|word| tag.split(' ').next() == Some(word))
+        } else if tag.starts_with(['*', '.'])
+            || others.split_whitespace().any(|word| {
+                // `{p = 0.05}` is a text.
+                let mut words = tag.split(' ');
+                words.next() == Some(word) && !matches!(words.next(), Some("=" | "<" | ">" | "in"))
+            })
         {
             let what = format!("`{{{tag}}}` in the text of `: _length`");
             return Err(SessionError::not_implemented(what));

@@ -258,7 +258,7 @@ foreach name of varlist _all {
 keep x y
 
 program designs
-    foreach c in "svyset, srs" "svyset x, srs" "svyset [pw=y], srs" "svyset, srs srs" "svyset, SRS" "svyset, srs strata(y)" "svyset, srs clear" "svyset, srs singleunit(certainty)" "svyset, srs vce(linearized)" "svyset, srs dof(5)" "svyset, srs psu(y)" "svyset, sr" {
+    foreach c in "svyset, srs" "svyset x, srs" "svyset [pw=y], srs" "svyset, srs srs" "svyset, SRS" "svyset, srs strata(y)" "svyset, srs clear" "svyset, srs clear clear" "svyset, srs clear(x)" "svyset, srs singleunit(certainty)" "svyset, srs vce(linearized)" "svyset, srs dof(5)" "svyset, srs psu(y)" "svyset, sr" {
         quietly svyset x [pw=y]
         capture `c'
         display "`c' | " _rc _continue
@@ -280,7 +280,7 @@ program widths
     foreach text in "{&lt}5{&gt}" "{&plusmn}{&minus}{&degree}" "{&times}" "{&nope}x" "{res:a}{txt:b}" "{ul:a{&beta}}" {
         display %6.4f `: _length "`text'"'
     }
-    foreach text in "{BF:a}" "{bf:{x}}" "{sans:a}" "{stSans:a}" "{bf}a" "{&alpha }" {
+    foreach text in "{BF:a}" "{bf:{x}}" "{sans:a}" "{stSans:a}" "{bf}a" "{&alpha }" "{ &alpha}" "{ul on}ab{ul off}" "{reset}a" "{p = 0.05}" {
         display %6.4f `: _length "`text'"'
     }
     local open = char(123)

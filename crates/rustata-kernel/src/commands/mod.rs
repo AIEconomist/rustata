@@ -1480,7 +1480,11 @@ pub(crate) fn resolve_exported_vars(
     dataset: &StataDataset,
     raw: &str,
 ) -> Result<Vec<String>, SessionError> {
-    if raw.replace(['(', ')'], " ").trim().is_empty() {
+    let list = raw.trim();
+    let inner = list
+        .strip_prefix('(')
+        .and_then(|list| list.strip_suffix(')'));
+    if inner.unwrap_or(list).trim().is_empty() {
         return resolve_varlist(dataset, "", true);
     }
     let in_name = |c: char| c.is_alphanumeric() || c == '_';

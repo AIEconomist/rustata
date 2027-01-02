@@ -9688,6 +9688,13 @@ pub fn exec_parse_legacy(session: &mut StataSession, rest: &str) -> Result<(), S
         Some(prev) => session.set_local_macro("0", prev),
         None => session.remove_local_macro("0"),
     }
+    if creates {
+        // `syntax` names the types, this form does not.
+        match saved_types {
+            Some(types) => session.set_local_macro("typlist", types),
+            None => session.remove_local_macro("typlist"),
+        }
+    }
     res?;
     // This form leaves the file as it was written, behind the word.
     if let Some(file) = session
@@ -9699,13 +9706,6 @@ pub fn exec_parse_legacy(session: &mut StataSession, rest: &str) -> Result<(), S
             false => format!("using {file}"),
         };
         session.set_local_macro("using", file);
-    }
-    if creates {
-        // `syntax` names the types, this form does not.
-        match saved_types {
-            Some(types) => session.set_local_macro("typlist", types),
-            None => session.remove_local_macro("typlist"),
-        }
     }
     Ok(())
 }

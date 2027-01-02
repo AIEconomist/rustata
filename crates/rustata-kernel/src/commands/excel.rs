@@ -17,7 +17,8 @@
 //! workbook's own epoch. Packages that cannot be edited safely fail before the file is changed.
 
 use std::borrow::Cow;
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::btree_map::Entry;
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -1786,6 +1787,14 @@ impl OutCell {
         }
     }
 
+    fn num_fmt(&self) -> Option<&NumFmt> {
+        match self {
+            OutCell::Styled(_, num_fmt) => Some(num_fmt),
+            OutCell::Number { num_fmt, .. } | OutCell::Style(num_fmt) => num_fmt.as_ref(),
+            _ => None,
+        }
+    }
+
     fn from_parts(cell: Option<OutCell>, num_fmt: Option<NumFmt>) -> OutCell {
         match (cell, num_fmt) {
             (None, num_fmt) => OutCell::Style(num_fmt),
@@ -1803,7 +1812,7 @@ impl OutCell {
         let (new, given) = new.into_parts();
         let is_plain = matches!(new, Some(OutCell::Number { .. } | OutCell::Empty));
         let num_fmt = match is_plain && keep_styles == KeepStyles::No {
-            true => None,
+            true => Some(NumFmt::Builtin(0)),
             false => given.or(there),
         };
         *self = OutCell::from_parts(new.or(old), num_fmt);
@@ -3124,8 +3133,7 @@ impl Styles {
             .map_err(|_| pkg.fail("too many cell styles"))?;
         let plain = "<xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\" xfId=\"0\"/>";
         let base = match (base, &self.xml) {
-            (Some(base), Some(xml)) => nth_cell_xf(xml, base)
-                .ok_or_else(|| pkg.fail(format!("styles.xml has no cell style {base}")))?,
+            (Some(base), Some(xml)) => nth_cell_xf(xml, base).unwrap_or(plain),
             _ => plain,
         };
         let tag_end = base.find('>').map_or(base.len(), |at| at + 1);
@@ -4440,12 +4448,13 @@ fn write_workbook(sheets: &[(String, SheetCells)]) -> Result<Vec<u8>, SessionErr
             format.clone()
         };
         for (&(row, col), cell) in cells {
-            let format = match cell {
-                OutCell::Styled(_, num_fmt) | OutCell::Style(Some(num_fmt)) => format_of(num_fmt),
-                OutCell::Style(None) | OutCell::Empty => {
+            let format = match (cell.bare(), cell.num_fmt()) {
+                // An empty cell is only written with a format.
+                (OutCell::Style(_) | OutCell::Empty, None | Some(NumFmt::Builtin(0))) => {
                     format_of(&NumFmt::Custom("General".into()))
                 }
-                _ => Format::default(),
+                (_, Some(num_fmt)) => format_of(num_fmt),
+                (_, None) => Format::default(),
             };
             match cell.bare() {
                 OutCell::Number { value, num_fmt } => match num_fmt {
@@ -4907,47 +4916,37 @@ fn write_biff8_xls(
     let mut custom_fmts: Vec<(u16, String)> = Vec::new();
     let mut custom_fmt_ids: BTreeMap<String, u16> = BTreeMap::new();
     let mut xf_ifmts: Vec<u16> = Vec::new();
-    let mut xf_map: BTreeMap<u16, u16> = BTreeMap::new();
+    let mut xf_map: BTreeMap<u16, u16> = BTreeMap::from([(0, 15)]);
 
     for (_, cells) in sheets {
         for cell in cells.values() {
-            match cell.bare() {
-                OutCell::Text(s) => {
-                    sst_total_refs = sst_total_refs.saturating_add(1);
-                    if !sst_map.contains_key(s) {
-                        let idx = sst_strings.len() as u32;
-                        sst_map.insert(s.clone(), idx);
-                        sst_strings.push(s.clone());
-                    }
+            if let OutCell::Text(s) = cell.bare() {
+                sst_total_refs = sst_total_refs.saturating_add(1);
+                if !sst_map.contains_key(s) {
+                    let idx = sst_strings.len() as u32;
+                    sst_map.insert(s.clone(), idx);
+                    sst_strings.push(s.clone());
                 }
-                OutCell::Number {
-                    num_fmt: Some(nf), ..
-                } => {
-                    let ifmt = match nf {
-                        NumFmt::Builtin(id) => u16::from(*id),
-                        NumFmt::Custom(code) => {
-                            if let Some(&id) = custom_fmt_ids.get(code) {
-                                id
-                            } else {
-                                let id = 164u16.saturating_add(custom_fmts.len() as u16);
-                                custom_fmt_ids.insert(code.clone(), id);
-                                custom_fmts.push((id, code.clone()));
-                                id
-                            }
+            }
+            if let Some(nf) = cell.num_fmt() {
+                let ifmt = match nf {
+                    NumFmt::Builtin(id) => u16::from(*id),
+                    NumFmt::Custom(code) => {
+                        if let Some(&id) = custom_fmt_ids.get(code) {
+                            id
+                        } else {
+                            let id = 164u16.saturating_add(custom_fmts.len() as u16);
+                            custom_fmt_ids.insert(code.clone(), id);
+                            custom_fmts.push((id, code.clone()));
+                            id
                         }
-                    };
-                    if ifmt != 0 && !xf_map.contains_key(&ifmt) {
-                        let xf_idx = 16u16.saturating_add(xf_ifmts.len() as u16);
-                        xf_map.insert(ifmt, xf_idx);
-                        xf_ifmts.push(ifmt);
                     }
+                };
+                if let Entry::Vacant(free) = xf_map.entry(ifmt) {
+                    let xf_idx = 16u16.saturating_add(xf_ifmts.len() as u16);
+                    free.insert(xf_idx);
+                    xf_ifmts.push(ifmt);
                 }
-                OutCell::Number { num_fmt: None, .. }
-                | OutCell::Blank
-                | OutCell::Empty
-                | OutCell::Style(_)
-                | OutCell::Styled(..)
-                | OutCell::Formula(_) => {}
             }
         }
     }
@@ -5047,77 +5046,10 @@ fn write_biff8_xls(
         let off = bs_pos_offsets[sheet_idx];
         wb[off..off + 4].copy_from_slice(&sheet_start.to_le_bytes());
 
-        // Worksheet BOF (dt = 0x0010)
-        let mut sbof = bof;
-        sbof[2..4].copy_from_slice(&0x0010u16.to_le_bytes());
-        push_biff_record(&mut wb, 0x0809, &sbof);
-
-        // DIMENSIONS (`0x0200`)
-        let mut min_r = u32::MAX;
-        let mut max_r = 0u32;
-        let mut min_c = u16::MAX;
-        let mut max_c = 0u16;
-        let mut has_cells = false;
-        for (&(r, c), cell) in cells {
-            if matches!(cell, OutCell::Blank) {
-                continue;
-            }
-            has_cells = true;
-            min_r = min_r.min(r);
-            max_r = max_r.max(r);
-            min_c = min_c.min(c);
-            max_c = max_c.max(c);
-        }
-        let mut dim = [0u8; 14];
-        if has_cells {
-            dim[0..4].copy_from_slice(&min_r.to_le_bytes());
-            dim[4..8].copy_from_slice(&(max_r + 1).to_le_bytes());
-            dim[8..10].copy_from_slice(&min_c.to_le_bytes());
-            dim[10..12].copy_from_slice(&(max_c + 1).to_le_bytes());
-        }
-        push_biff_record(&mut wb, 0x0200, &dim);
-
-        for (&(row, col), cell) in cells {
-            let r16 = row as u16;
-            match cell.bare() {
-                OutCell::Number { value, num_fmt } => {
-                    let xf_idx = match num_fmt {
-                        None => 15u16,
-                        Some(NumFmt::Builtin(id)) => {
-                            xf_map.get(&u16::from(*id)).copied().unwrap_or(15)
-                        }
-                        Some(NumFmt::Custom(code)) => custom_fmt_ids
-                            .get(code)
-                            .and_then(|id| xf_map.get(id))
-                            .copied()
-                            .unwrap_or(15),
-                    };
-                    let mut rec = [0u8; 14];
-                    rec[0..2].copy_from_slice(&r16.to_le_bytes());
-                    rec[2..4].copy_from_slice(&col.to_le_bytes());
-                    rec[4..6].copy_from_slice(&xf_idx.to_le_bytes());
-                    rec[6..14].copy_from_slice(&value.to_le_bytes());
-                    push_biff_record(&mut wb, 0x0203, &rec); // NUMBER
-                }
-                OutCell::Text(s) => {
-                    let isst = sst_map[s];
-                    let mut rec = [0u8; 10];
-                    rec[0..2].copy_from_slice(&r16.to_le_bytes());
-                    rec[2..4].copy_from_slice(&col.to_le_bytes());
-                    rec[4..6].copy_from_slice(&15u16.to_le_bytes());
-                    rec[6..10].copy_from_slice(&isst.to_le_bytes());
-                    push_biff_record(&mut wb, 0x00FD, &rec); // LABELSST
-                }
-                OutCell::Empty | OutCell::Style(_) => {
-                    let place = [r16, col, 15].map(u16::to_le_bytes).concat();
-                    push_biff_record(&mut wb, 0x0201, &place); // BLANK
-                }
-                OutCell::Blank | OutCell::Formula(_) | OutCell::Styled(..) => {}
-            }
-        }
-
-        // Worksheet EOF (`0x000A`)
-        push_biff_record(&mut wb, 0x000A, &[]);
+        let ids = (&custom_fmt_ids, &xf_map);
+        wb.extend(build_fresh_biff8_worksheet(
+            cells, 15, ids.0, ids.1, &sst_map,
+        ));
     }
 
     wrap_ole2_cfb(&wb)
@@ -6108,6 +6040,19 @@ fn build_fresh_biff8_worksheet(
     out
 }
 
+/// The cell style for a number format.
+fn biff8_xf(
+    num_fmt: &NumFmt,
+    custom_fmt_ids: &BTreeMap<String, u16>,
+    xf_map: &BTreeMap<u16, u16>,
+) -> Option<u16> {
+    let ifmt = match num_fmt {
+        NumFmt::Builtin(id) => u16::from(*id),
+        NumFmt::Custom(code) => *custom_fmt_ids.get(code)?,
+    };
+    xf_map.get(&ifmt).copied()
+}
+
 #[allow(clippy::too_many_arguments)]
 fn emit_biff8_outcell(
     out: &mut Vec<u8>,
@@ -6119,19 +6064,12 @@ fn emit_biff8_outcell(
     xf_map: &BTreeMap<u16, u16>,
     sst_map: &BTreeMap<String, u32>,
 ) {
+    let own = cell
+        .num_fmt()
+        .and_then(|nf| biff8_xf(nf, custom_fmt_ids, xf_map));
+    let xf_idx = own.unwrap_or(default_xf);
     match cell.bare() {
-        OutCell::Number { value, num_fmt } => {
-            let xf_idx = match num_fmt {
-                None => default_xf,
-                Some(NumFmt::Builtin(id)) => {
-                    xf_map.get(&u16::from(*id)).copied().unwrap_or(default_xf)
-                }
-                Some(NumFmt::Custom(code)) => custom_fmt_ids
-                    .get(code)
-                    .and_then(|id| xf_map.get(id))
-                    .copied()
-                    .unwrap_or(default_xf),
-            };
+        OutCell::Number { value, .. } => {
             let mut rec = [0u8; 14];
             rec[0..2].copy_from_slice(&r16.to_le_bytes());
             rec[2..4].copy_from_slice(&col.to_le_bytes());
@@ -6144,7 +6082,7 @@ fn emit_biff8_outcell(
             let mut rec = [0u8; 10];
             rec[0..2].copy_from_slice(&r16.to_le_bytes());
             rec[2..4].copy_from_slice(&col.to_le_bytes());
-            rec[4..6].copy_from_slice(&default_xf.to_le_bytes());
+            rec[4..6].copy_from_slice(&xf_idx.to_le_bytes());
             rec[6..10].copy_from_slice(&isst.to_le_bytes());
             push_biff_record(out, 0x00FD, &rec); // LABELSST
         }
@@ -6152,7 +6090,7 @@ fn emit_biff8_outcell(
             let mut rec = [0u8; 6];
             rec[0..2].copy_from_slice(&r16.to_le_bytes());
             rec[2..4].copy_from_slice(&col.to_le_bytes());
-            rec[4..6].copy_from_slice(&default_xf.to_le_bytes());
+            rec[4..6].copy_from_slice(&xf_idx.to_le_bytes());
             push_biff_record(out, 0x0201, &rec); // BLANK
         }
         OutCell::Blank | OutCell::Formula(_) | OutCell::Styled(..) => {}
@@ -6228,6 +6166,21 @@ fn patch_biff8_worksheet_substream(
     };
 
     let mut existing_xfs: BTreeMap<(u32, u16), u16> = BTreeMap::new();
+    // A cell that only gets a format keeps its record, with another style.
+    let mut styled = BTreeSet::new();
+    let mut restyle = |place: (u32, u16), record: &mut [u8]| {
+        if let Some(OutCell::Style(num_fmt)) = new_cells.get(&place) {
+            styled.insert(place);
+            let xf = num_fmt
+                .as_ref()
+                .and_then(|nf| biff8_xf(nf, custom_fmt_ids, xf_map));
+            if let Some(xf) = xf {
+                record[4..6].copy_from_slice(&xf.to_le_bytes());
+            }
+        }
+    };
+    let is_written =
+        |place| matches!(new_cells.get(&place), Some(cell) if !matches!(cell, OutCell::Style(_)));
     // Each kept record carries its BIFF8 nesting depth (`1` = worksheet, `>= 2` = embedded chart).
     let mut kept: Vec<(usize, u16, Vec<u8>)> =
         Vec::with_capacity(sheet_recs.len() + new_cells.len());
@@ -6301,7 +6254,7 @@ fn patch_biff8_worksheet_substream(
                 let r = u32::from(u16::from_le_bytes([rec.data[0], rec.data[1]]));
                 let c = u16::from_le_bytes([rec.data[2], rec.data[3]]);
                 let ixfe = u16::from_le_bytes([rec.data[4], rec.data[5]]);
-                if new_cells.contains_key(&(r, c)) {
+                if is_written((r, c)) {
                     existing_xfs.insert((r, c), ixfe);
                     if rec.opcode == 0x0006 {
                         skip_next_string = true;
@@ -6309,7 +6262,9 @@ fn patch_biff8_worksheet_substream(
                     continue;
                 }
                 record_coord(r, c);
-                kept.push((1, rec.opcode, rec.data.clone()));
+                let mut data = rec.data.clone();
+                restyle((r, c), &mut data);
+                kept.push((1, rec.opcode, data));
             }
             0x00BD if rec.data.len() >= 12 => {
                 // MULRK: rw(2), colFirst(2), rgrkrec(6*nc), colLast(2)
@@ -6330,7 +6285,7 @@ fn patch_biff8_worksheet_substream(
                         for (k, c) in (c0..=c1).enumerate() {
                             let off = 4 + k * 6;
                             let ixfe = u16::from_le_bytes([rec.data[off], rec.data[off + 1]]);
-                            if new_cells.contains_key(&(r, c)) {
+                            if is_written((r, c)) {
                                 existing_xfs.insert((r, c), ixfe);
                             } else {
                                 record_coord(r, c);
@@ -6338,6 +6293,7 @@ fn patch_biff8_worksheet_substream(
                                 rk[0..2].copy_from_slice(&(r as u16).to_le_bytes());
                                 rk[2..4].copy_from_slice(&c.to_le_bytes());
                                 rk[4..10].copy_from_slice(&rec.data[off..off + 6]);
+                                restyle((r, c), &mut rk);
                                 kept.push((1, 0x027E, rk));
                             }
                         }
@@ -6365,7 +6321,7 @@ fn patch_biff8_worksheet_substream(
                         for (k, c) in (c0..=c1).enumerate() {
                             let off = 4 + k * 2;
                             let ixfe = u16::from_le_bytes([rec.data[off], rec.data[off + 1]]);
-                            if new_cells.contains_key(&(r, c)) {
+                            if is_written((r, c)) {
                                 existing_xfs.insert((r, c), ixfe);
                             } else {
                                 record_coord(r, c);
@@ -6373,6 +6329,7 @@ fn patch_biff8_worksheet_substream(
                                 blk[0..2].copy_from_slice(&(r as u16).to_le_bytes());
                                 blk[2..4].copy_from_slice(&c.to_le_bytes());
                                 blk[4..6].copy_from_slice(&rec.data[off..off + 2]);
+                                restyle((r, c), &mut blk);
                                 kept.push((1, 0x0201, blk));
                             }
                         }
@@ -6431,6 +6388,9 @@ fn patch_biff8_worksheet_substream(
         push_biff_record(&mut out, *op, data);
     }
     for (&(row, col), cell) in new_cells {
+        if styled.contains(&(row, col)) {
+            continue;
+        }
         let cell_default_xf =
             if keep_styles != KeepStyles::No || matches!(cell.bare(), OutCell::Text(_)) {
                 existing_xfs.get(&(row, col)).copied().unwrap_or(default_xf)
@@ -6643,7 +6603,7 @@ fn modify_existing_biff8_xls(
 
     // Append new strings needed by `new_cells` without shifting any existing SST index.
     for cell in new_cells.values() {
-        if let OutCell::Text(s) = cell {
+        if let OutCell::Text(s) = cell.bare() {
             sst_total_refs = sst_total_refs.saturating_add(1);
             if !sst_plain_map.contains_key(s) {
                 let idx = sst_entries.len() as u32;
@@ -6682,12 +6642,9 @@ fn modify_existing_biff8_xls(
     let mut new_custom_fmts: Vec<(u16, String)> = Vec::new();
     let mut custom_fmt_ids: BTreeMap<String, u16> = BTreeMap::new();
     let mut new_xf_ifmts: Vec<u16> = vec![0]; // `default_xf` itself
-    let mut xf_map: BTreeMap<u16, u16> = BTreeMap::new();
+    let mut xf_map: BTreeMap<u16, u16> = BTreeMap::from([(0, default_xf)]);
     for cell in new_cells.values() {
-        if let OutCell::Number {
-            num_fmt: Some(nf), ..
-        } = cell
-        {
+        if let Some(nf) = cell.num_fmt() {
             let ifmt = match nf {
                 NumFmt::Builtin(id) => u16::from(*id),
                 NumFmt::Custom(code) => {
@@ -6703,11 +6660,11 @@ fn modify_existing_biff8_xls(
                     }
                 }
             };
-            if ifmt != 0 && !xf_map.contains_key(&ifmt) {
+            if let Entry::Vacant(free) = xf_map.entry(ifmt) {
                 let xf_idx = existing_xf_count
                     .checked_add(new_xf_ifmts.len() as u16)
                     .ok_or_else(|| unsafe_to_modify(path, "XF table overflow"))?;
-                xf_map.insert(ifmt, xf_idx);
+                free.insert(xf_idx);
                 new_xf_ifmts.push(ifmt);
             }
         }
@@ -7200,7 +7157,7 @@ pub struct PutExcelTarget {
     pub replace_file_pending: bool,
     pub replace_sheet_pending: bool,
     pub open_mode: bool,
-    /// Under `open`, the first statement decides this for all.
+    /// Under `open`, the first statement decides this, until one resets a cell.
     open_styles: Option<KeepStyles>,
     /// `putexcel set, keepcellformat` before version 14.1.
     keepcellformat: bool,
@@ -7816,6 +7773,7 @@ pub fn exec_putexcel(session: &mut StataSession, rest: &str) -> Result<(), Sessi
         }
     }
 
+    let resets = has_fmt_opt && keep_styles == KeepStyles::No;
     let target = session.putexcel_target();
     let set_keeps = legacy_using.is_none() && target.is_some_and(|target| target.keepcellformat);
     if is_old && !keepcellformat && !set_keeps {
@@ -7857,7 +7815,12 @@ pub fn exec_putexcel(session: &mut StataSession, rest: &str) -> Result<(), Sessi
             ));
         };
 
-    let num_fmt = opt_nformat.as_deref().map(resolve_putexcel_nformat);
+    let mut num_fmt = opt_nformat.as_deref().map(resolve_putexcel_nformat);
+    // Black-box Stata 19.5: `overwritefmt` beside a formatting option resets the cell, also in the
+    // middle of an `open` session, where formats count from then on.
+    if resets {
+        num_fmt.get_or_insert(NumFmt::Builtin(0));
+    }
     let assignments = parse_putexcel_assignments(main_clean)?;
     let mut new_cells = SheetCells::new();
     if assignments.is_empty() {
@@ -7880,9 +7843,6 @@ pub fn exec_putexcel(session: &mut StataSession, rest: &str) -> Result<(), Sessi
             return Err(SessionError::syntax(format!(
                 "invalid putexcel syntax `{trimmed}`"
             )));
-        }
-        if is_xls_path(&path) {
-            return Ok(());
         }
     }
     for (cell_ref, rhs) in &assignments {
@@ -7923,6 +7883,11 @@ pub fn exec_putexcel(session: &mut StataSession, rest: &str) -> Result<(), Sessi
             };
             *cell = OutCell::from_parts(Some(content), num_fmt.clone());
         }
+        // The corner beside the names of a matrix only gets the format.
+        if has_fmt_opt && opt_rownames && opt_colnames {
+            let corner = single_cells.entry((r1, c1 as u16));
+            corner.or_insert(OutCell::Style(num_fmt.clone()));
+        }
         new_cells.extend(single_cells);
     }
 
@@ -7939,11 +7904,10 @@ pub fn exec_putexcel(session: &mut StataSession, rest: &str) -> Result<(), Sessi
             check_excel_workbook(session, &path)?;
         }
         if let Some(t) = session.putexcel_target_mut() {
-            let first = match has_fmt_opt {
-                true => KeepStyles::Unformatted,
-                false => keep_styles,
-            };
-            let keep_styles = *t.open_styles.get_or_insert(first);
+            if has_fmt_opt && (resets || t.open_styles.is_none()) {
+                t.open_styles = Some(KeepStyles::Unformatted);
+            }
+            let keep_styles = *t.open_styles.get_or_insert(keep_styles);
             for (place, cell) in new_cells {
                 let buffered = t.buffered_cells.entry(place);
                 buffered

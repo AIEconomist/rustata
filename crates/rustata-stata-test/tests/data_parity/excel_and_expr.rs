@@ -2177,22 +2177,37 @@ foreach c in "D2 = ." "E3, nformat(date)" "A1, bold" {
     show_sheet g.xlsx
 }
 program session
-    args first second third
+    args how first second third
     made
+    quietly putexcel B1 = 21000, nformat(date)
     quietly putexcel clear
-    quietly putexcel set f.xlsx, open modify
+    if "`how'" == "xls" {
+        quietly putexcel set g.xls, replace
+        quietly putexcel A1 = 21000, nformat(date)
+        quietly putexcel B1 = 21000, nformat(number_d2)
+        quietly putexcel C1 = "x"
+        quietly putexcel clear
+        quietly putexcel set g.xls, modify
+    }
+    else quietly putexcel set f.xlsx, open modify
     foreach c in "`first'" "`second'" "`third'" {
         capture putexcel `c'
-        display `"session `c' | "' _rc
+        display `"`how' `c' | "' _rc
     }
-    quietly putexcel save
+    capture putexcel save
     quietly putexcel clear
-    show_sheet f.xlsx
+    show_sheet `=cond("`how'" == "xls", "g.xls", "f.xlsx")'
 end
-session "A1 = 5, overwritefmt" "B1 = 6, nformat(date)" "D1, nformat(number_d2)"
-session "A1 = 5, nformat(number_d2)" "A1 = 6, overwritefmt" "B1 = 7"
-session "C1 = 5, nformat(date)" "C1 = 6" "B1 = ., nformat(date)"
-session "A1, nformat(number_d2)" "A1 = 6" "B1 = 7, overwritefmt"
+foreach how in xls open {
+    session `how' "A1 = 5, overwritefmt" "B1 = 6, nformat(date)" "D1, nformat(number_d2)"
+    session `how' "A1 = 5, nformat(number_d2)" "A1 = 6, overwritefmt" "B1 = 7"
+    session `how' "C1 = 5, nformat(date)" "C1 = 6" "B1 = ., nformat(date)"
+    session `how' "A1, nformat(number_d2)" "A1 = 6" "B1 = 7, overwritefmt"
+    session `how' "A1 = 5, bold overwritefmt" "B1 = 6" "E1 = 7"
+    session `how' "A1 = 5, overwritefmt" "B1 = 6, nformat(date) overwritefmt" "C1 = 7"
+    session `how' "A1, bold overwritefmt" "B1 = ., nformat(date)" "B1 = 6"
+    session `how' "A1 = matrix(M), names nformat(date)" "B1, nformat(date)" "C1 = 6, bold"
+}
 foreach c in "A1 = ., nformat(number_d2)" "E1 = ., nformat(date)" "E1 = 5, nformat(date) overwritefmt" {
     made
     tried `c'

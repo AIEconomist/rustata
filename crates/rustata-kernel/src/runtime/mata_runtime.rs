@@ -2839,7 +2839,11 @@ fn is_defined_beside(session: &StataSession, name: &str) -> bool {
             let ext = file.rsplit_once('.').map(|(_, ext)| ext);
             if matches!(ext, Some("ado" | "do" | "mata")) {
                 let is_running = folder == rel && ado.file_name().is_some_and(|ado| *ado == *file);
-                let is_alike = file.to_ascii_lowercase().starts_with(&start);
+                let file_start = file.to_ascii_lowercase();
+                let is_alike = [Some(file_start.as_str()), file_start.strip_prefix('l')]
+                    .iter()
+                    .flatten()
+                    .any(|file| file.starts_with(&start));
                 files.push((!is_running, !is_alike, file, Arc::clone(&dir)));
             }
         }
@@ -2858,9 +2862,20 @@ fn is_defined_beside(session: &StataSession, name: &str) -> bool {
 /// Whether the source `text` of a do-file, `.ado` or `.mata` file defines the Mata function `name`.
 fn defines_function(text: &str, name: &str) -> bool {
     let in_name = |c: char| c.is_alphanumeric() || c == '_';
+    let types = "void real complex numeric string transmorphic pointer struct class function \
+                 scalar vector rowvector colvector matrix static";
+    // Cheap, for files with many calls: a type or `function` stands before the name.
     let is_named = |line: &str| {
         line.match_indices(name).any(|(at, _)| {
-            !line[..at].ends_with(in_name) && line[at + name.len()..].trim_start().starts_with('(')
+            let before = line[..at].trim_start();
+            let before = before.strip_prefix("mata").unwrap_or(before);
+            let first = before
+                .trim_start_matches([' ', '\t', ':'])
+                .split(|c| !in_name(c))
+                .next();
+            !before.ends_with(in_name)
+                && types.split_whitespace().any(|known| Some(known) == first)
+                && line[at + name.len()..].trim_start().starts_with('(')
         })
     };
     if !text.lines().any(is_named) {

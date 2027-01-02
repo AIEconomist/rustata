@@ -228,11 +228,13 @@ pub fn exec_svyset(session: &mut StataSession, rest: &str) -> Result<(), Session
     let is_srs = |opt: &ParsedOption| opt.raw_name == "srs" && opt.arg.is_none();
     let has_units =
         |opt: &ParsedOption| opt_is(&opt.raw_name, "psu", 3) || opt_is(&opt.raw_name, "strata", 3);
+    let is_clear = |opt: &ParsedOption| opt_is(&opt.raw_name, "clear", 5) && opt.arg.is_none();
     let srs = options.iter().filter(|opt| is_srs(opt)).count() == 1
+        && options.iter().filter(|opt| is_clear(opt)).count() < 2
         && main_raw.trim().is_empty()
         && !options.iter().any(has_units);
     let mut options = options;
-    options.retain(|opt| !srs || !(is_srs(opt) || opt_is(&opt.raw_name, "clear", 5)));
+    options.retain(|opt| !srs || !(is_srs(opt) || is_clear(opt)));
     // Multi-stage survey designs (`||`) are not yet implemented; fail closed instead of
     // silently discarding stage 2+ sampling units and FPC corrections.
     if rest.contains("||") {
