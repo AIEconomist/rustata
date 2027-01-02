@@ -1,0 +1,148 @@
+{
+  "schema_version": 1,
+  "case_id": "old_version_backslashes_in_blocks_and_loops",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {},
+    "matrices": {},
+    "sample": null,
+    "dataset": {
+      "dataset_label": null,
+      "n_obs": 28,
+      "variables": [
+        {
+          "name": "text",
+          "storage_type": {
+            "kind": "str",
+            "width": 110
+          },
+          "label": null,
+          "display_format": "%110s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "8.2 if block: a\\\\\\\\b\\`k' rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 nested: a\\\\\\\\b\\`k' rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 else block: a\\\\\\\\b\\`k' rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 one-line if: a\\\\b`k' rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 one-line if twice: a\\bK rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 one-line if quietly: a\\\\b`k' rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 else: a\\\\\\\\b\\`k' rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 else if: a\\\\b`k' rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 prefixes: a\\\\\\\\b\\`k' rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 foreach: a\\\\\\\\b\\`k' rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 one-line if in loop: a\\\\b`k' rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 while: a\\\\\\\\b\\`k'9 rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 comments: a\\\\\\\\b\\`k' rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 continued: a\\\\\\\\b\\`k' \\x rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 loop rereads: aaa\\x rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 loop adds: \\\\\\\\ rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 loop keeps: \\\\`j' rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 foreach words: a\\\\b c\\d rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 conditions: two9 rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 gettoken: a\\\\\\\\b| c\\\\ rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 tokenize: a|\\|b rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 functions: a////b a\\\\\\\\b K rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 matrix: 4 rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 regexm: 1 rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 replace: \\\\\\\\\\\\\\\\\\\\\\\\ rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 mata: a\\\\b\\`k' rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 mata stata(): a\\\\b rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 mata _stata(): a\\\\\\\\b rc0"
+            }
+          ]
+        }
+      ],
+      "value_labels": {},
+      "characteristics": [],
+      "sort_keys": [],
+      "unordered_tie_keys": null
+    },
+    "stdout": "Number of observations (_N) was 0, now 400.\n(400 missing values generated)\n------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: void kept(string scalar form) {\n>     real scalar row\n>     row = st_numscalar(\"row\") + 1\n>     st_numscalar(\"row\", row)\n>     st_sstore(row, \"text\", form + \": \" + st_global(\"R\") + \" rc\" + strofreal(st_numscalar(\"rc\")))\n> }\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n. global R a\\\\\\\\\\\\\\\\b\\\\\\`k' // \\\\\\\n  5. /* \\\\ */\n. end\n> \\\\x\n  5. end\n(400 missing values generated)\n(372 observations deleted)\n",
+    "output_files": {},
+    "completed": true
+  }
+}

@@ -31,6 +31,8 @@ const MAX_SUBSTITUTIONS: usize = 100_000;
 /// drops the backslash and keeps the character literal (no expansion); `k >= 2` drops one
 /// backslash and the reference still expands. The first character of rescanned contents never
 /// counts toward such a run.
+///
+/// Below version 9 backslashes follow another rule, see [`Backslashes::Pairs`].
 pub fn expand_line(session: &StataSession, raw: &str) -> Result<String, SessionError> {
     expand_line_overlay(session, raw).map(|(text, _)| text)
 }
@@ -49,12 +51,13 @@ pub fn expand_line_mut(session: &mut StataSession, raw: &str) -> Result<String, 
 }
 
 /// Zero-allocation variant of [`expand_line_mut`]: returns `Cow::Borrowed(raw)` immediately when
-/// `raw` contains neither `` ` `` nor `$`.
+/// `raw` contains neither `` ` `` nor `$`, nor a pair of backslashes that an old version reads as one.
 pub fn expand_line_mut_cow<'a>(
     session: &mut StataSession,
     raw: &'a str,
 ) -> Result<Cow<'a, str>, SessionError> {
-    if !raw.as_bytes().iter().any(|&b| b == b'`' || b == b'$') {
+    if !raw.as_bytes().iter().any(|&b| b == b'`' || b == b'$') && !rereads_backslashes(session, raw)
+    {
         return Ok(Cow::Borrowed(raw));
     }
     expand_line_mut(session, raw).map(Cow::Owned)
@@ -107,14 +110,20 @@ fn expand_line_overlay(
     raw: &str,
 ) -> Result<(String, LocalOverlay), SessionError> {
     let mut overlay = LocalOverlay::new();
-    if !raw.contains('`') && !raw.contains('$') {
+    let is_old = rereads_backslashes(session, raw);
+    if !raw.contains('`') && !raw.contains('$') && !is_old {
         return Ok((raw.to_string(), overlay));
     }
     let mut budget = MAX_SUBSTITUTIONS;
+    let rule = if pairs_backslashes(session) {
+        Backslashes::Pairs
+    } else {
+        Backslashes::Runs
+    };
     // An expansion that leaves a compound quote open (`` `"  `:word 1 of "a""' `` consumes the
     // closing `'`) is not itself an error: Stata leaves the line to the command, so a guarded
     // `if 0 di ...` stays silent while `local` rejects the unbalanced text.
-    let text = expand_text(session, raw, &mut budget, &mut overlay)?.text;
+    let text = expand_text(session, raw, rule, &mut budget, &mut overlay)?.text;
     Ok((text, overlay))
 }
 
@@ -160,6 +169,42 @@ fn inline_increment(
     if post { current } else { next }
 }
 
+/// How a line is read where it has backslashes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Backslashes {
+    /// From version 9 on: they stay, and only a run before `$` or `` ` `` loses one.
+    Runs,
+    /// Below version 9. Black-box Stata 19.5, `version 8.2`: from left to right, a backslash makes
+    /// one character of itself and of a backslash, `` ` `` or `$` behind it, which then means
+    /// nothing else. Two are one, and behind three the reference is text. The contents of a macro are
+    /// read the same way, but for their first character, and those of `macval()` are not. If there
+    /// are no contents, it is the first character behind the reference.
+    Pairs,
+    /// In `` `...' `` and `${...}` below version 9: they are characters like any other.
+    Plain,
+}
+
+impl Backslashes {
+    /// Whether the `contents` of a macro are copied as they are.
+    #[inline]
+    fn copies(self, contents: &str) -> bool {
+        hold_no_reference(contents) && (self == Self::Runs || !contents.contains('\\'))
+    }
+}
+
+/// Whether two backslashes are one in the lines that run now.
+#[inline]
+pub(crate) fn pairs_backslashes(session: &StataSession) -> bool {
+    session.version_num() < 9.0
+}
+
+/// Whether the backslashes in `text` have to be read by the rule of an old version, so that it
+/// cannot be copied as it is.
+#[inline]
+pub(crate) fn rereads_backslashes(session: &StataSession, text: &str) -> bool {
+    pairs_backslashes(session) && text.contains('\\')
+}
+
 /// Output buffer that tracks the run of escape-capable backslashes at its end.
 struct ExpandOut {
     text: String,
@@ -187,6 +232,15 @@ impl ExpandOut {
         if !text.is_empty() {
             self.text.push_str(text);
             self.trailing_escapes = 0;
+        }
+    }
+
+    /// Add what `macval()` gives.
+    fn push_verbatim(&mut self, contents: &str, rule: Backslashes) {
+        if rule == Backslashes::Runs {
+            self.push_str(contents);
+        } else {
+            self.push_plain(contents);
         }
     }
 
@@ -350,6 +404,7 @@ pub(super) fn closes_compound_quote(text: &str) -> bool {
 fn expand_text(
     session: &StataSession,
     source: &str,
+    rule: Backslashes,
     budget: &mut usize,
     overlay: &mut LocalOverlay,
 ) -> Result<ExpandOut, SessionError> {
@@ -359,6 +414,8 @@ fn expand_text(
     };
     let bytes = source.as_bytes();
     let mut index = 0usize;
+    // Where the text after a macro without contents starts.
+    let mut after_empty = usize::MAX;
 
     // Fast single-pass scan over borrowed `&str` (`OPT-12`): handles plain runs, simple
     // `` `name' `` locals, simple inline refs, and simple `$name` globals without allocating an
@@ -375,6 +432,14 @@ fn expand_text(
 
         let b = bytes[index];
         if b == b'\\' {
+            if rule != Backslashes::Runs {
+                if after_empty == index {
+                    out.push_plain("\\");
+                    index += 1;
+                    continue;
+                }
+                return expand_text_rescan(session, &source[index..], out, rule, budget, overlay);
+            }
             out.text.push('\\');
             out.trailing_escapes += 1;
             index += 1;
@@ -390,7 +455,7 @@ fn expand_text(
             continue;
         }
         if out.trailing_escapes > 1 {
-            return expand_text_rescan(session, &source[index..], out, budget, overlay);
+            return expand_text_rescan(session, &source[index..], out, rule, budget, overlay);
         }
 
         if b == b'`' {
@@ -415,13 +480,13 @@ fn expand_text(
                 .iter()
                 .any(|&c| c == b'`' || c == b'$' || c == b'\\')
             {
-                return expand_text_rescan(session, &source[index..], out, budget, overlay);
+                return expand_text_rescan(session, &source[index..], out, rule, budget, overlay);
             }
             let after = index + 1 + end + 1;
             let trimmed = reference_text(raw_inner);
             if is_plain_macro_name(trimmed) {
                 let val = overlay.get_local(session, trimmed);
-                if hold_no_reference(val) {
+                if rule.copies(val) {
                     if *budget == 0 {
                         return Err(SessionError::MacroError {
                             message: "macro expansion depth exceeded".to_string(),
@@ -431,21 +496,24 @@ fn expand_text(
                     *budget -= 1;
                     out.push_contents(val);
                     index = after;
+                    if val.is_empty() {
+                        after_empty = index;
+                    }
                     continue;
                 }
-                return expand_text_rescan(session, &source[index..], out, budget, overlay);
+                return expand_text_rescan(session, &source[index..], out, rule, budget, overlay);
             }
             if let Some(name) = macval_name(trimmed) {
-                if let Some(val) = overlay.locals.get(name) {
-                    out.push_str(&val.clone());
-                } else if let Some(val) = session.local_macro(name) {
-                    out.push_str(val);
-                }
+                let val = overlay.get_local(session, name);
+                out.push_verbatim(val, rule);
                 index = after;
+                if val.is_empty() {
+                    after_empty = index;
+                }
                 continue;
             }
             let value = local_reference_value(session, trimmed, overlay)?;
-            if hold_no_reference(&value) {
+            if rule.copies(&value) {
                 if *budget == 0 {
                     return Err(SessionError::MacroError {
                         message: "macro expansion depth exceeded".to_string(),
@@ -455,6 +523,9 @@ fn expand_text(
                 *budget -= 1;
                 out.push_contents(&value);
                 index = after;
+                if value.is_empty() {
+                    after_empty = index;
+                }
                 continue;
             }
             // Value itself contains macro/escape chars: splice it into rescan buffer directly so
@@ -470,19 +541,27 @@ fn expand_text(
             }
             *budget -= 1;
             let contents_start = (!value.is_empty()).then_some(0);
-            return expand_text_rescan_owned(session, input, contents_start, out, budget, overlay);
+            return expand_text_rescan_owned(
+                session,
+                input,
+                contents_start,
+                out,
+                rule,
+                budget,
+                overlay,
+            );
         }
 
         // `b == b'$'`
         let remainder = &source[index + 1..];
         let first_after = remainder.as_bytes().first().copied();
         if first_after == Some(b'`') || first_after == Some(b'{') {
-            return expand_text_rescan(session, &source[index..], out, budget, overlay);
+            return expand_text_rescan(session, &source[index..], out, rule, budget, overlay);
         }
         let name_len = global_name_len(remainder);
         if name_len > 0 {
             let val = overlay.expand_global(session, &remainder[..name_len]);
-            if hold_no_reference(&val) {
+            if rule.copies(&val) {
                 if *budget == 0 {
                     return Err(SessionError::MacroError {
                         message: "macro expansion depth exceeded".to_string(),
@@ -492,9 +571,12 @@ fn expand_text(
                 *budget -= 1;
                 out.push_contents(&val);
                 index = index + 1 + name_len;
+                if val.is_empty() {
+                    after_empty = index;
+                }
                 continue;
             }
-            return expand_text_rescan(session, &source[index..], out, budget, overlay);
+            return expand_text_rescan(session, &source[index..], out, rule, budget, overlay);
         }
         out.text.push('$');
         out.trailing_escapes = 0;
@@ -508,10 +590,19 @@ fn expand_text_rescan(
     session: &StataSession,
     source: &str,
     out: ExpandOut,
+    rule: Backslashes,
     budget: &mut usize,
     overlay: &mut LocalOverlay,
 ) -> Result<ExpandOut, SessionError> {
-    expand_text_rescan_owned(session, source.to_string(), None, out, budget, overlay)
+    expand_text_rescan_owned(
+        session,
+        source.to_string(),
+        None,
+        out,
+        rule,
+        budget,
+        overlay,
+    )
 }
 
 fn expand_text_rescan_owned(
@@ -519,10 +610,15 @@ fn expand_text_rescan_owned(
     mut input: String,
     mut contents_start: Option<usize>,
     mut out: ExpandOut,
+    rule: Backslashes,
     budget: &mut usize,
     overlay: &mut LocalOverlay,
 ) -> Result<ExpandOut, SessionError> {
     let mut index = 0usize;
+    let inner_rule = match rule {
+        Backslashes::Runs => rule,
+        _ => Backslashes::Plain,
+    };
 
     while index < input.len() {
         let run = plain_len(&input[index..]);
@@ -531,6 +627,17 @@ fn expand_text_rescan_owned(
         let Some(ch) = input[index..].chars().next() else {
             break;
         };
+
+        if ch == '\\' && rule != Backslashes::Runs {
+            let next = input.as_bytes().get(index + 1);
+            let is_one = rule == Backslashes::Pairs
+                && contents_start != Some(index)
+                && matches!(next, Some(b'\\' | b'`' | b'$'));
+            index += usize::from(is_one);
+            out.push_plain(&input[index..=index]);
+            index += 1;
+            continue;
+        }
 
         if ch == '`' || ch == '$' {
             match out.trailing_escapes {
@@ -565,20 +672,20 @@ fn expand_text_rescan_owned(
                 index += 1;
                 continue;
             };
-            let inner = expand_text(session, &remainder[..end], budget, overlay)?.text;
+            let inner = expand_text(session, &remainder[..end], inner_rule, budget, overlay)?.text;
             let trimmed = reference_text(&inner);
             let after = index + 1 + end + 1;
             if let Some(name) = macval_name(trimmed) {
-                if let Some(val) = overlay.locals.get(name) {
-                    out.push_str(&val.clone());
-                } else if let Some(val) = session.local_macro(name) {
-                    out.push_str(val);
-                }
+                let val = overlay.get_local(session, name);
+                out.push_verbatim(val, rule);
                 index = after;
+                if val.is_empty() && rule == Backslashes::Pairs {
+                    contents_start = Some(index);
+                }
                 continue;
             }
             let value = local_reference_value(session, trimmed, overlay)?;
-            contents_start = substitute_contents(&mut input, index, after, &value, budget)?;
+            contents_start = substitute_contents(&mut input, index, after, &value, rule, budget)?;
             continue;
         }
 
@@ -598,7 +705,8 @@ fn expand_text_rescan_owned(
                         rc: 198,
                     });
                 };
-                let inner = expand_text(session, &reference[..end], budget, overlay)?.text;
+                let inner =
+                    expand_text(session, &reference[..end], inner_rule, budget, overlay)?.text;
                 let prefix = local_reference_value(session, reference_text(&inner), overlay)?;
                 let after_ref = index + 2 + end + 1;
                 let tail_len = input[after_ref..]
@@ -613,12 +721,19 @@ fn expand_text_rescan_owned(
                         index,
                         after_ref + tail_len,
                         &value,
+                        rule,
                         budget,
                     )?;
                 } else {
                     // Not a global name: a literal `$` before the local's contents.
-                    contents_start =
-                        substitute_contents(&mut input, index + 1, after_ref, &prefix, budget)?;
+                    contents_start = substitute_contents(
+                        &mut input,
+                        index + 1,
+                        after_ref,
+                        &prefix,
+                        rule,
+                        budget,
+                    )?;
                     out.push('$', true);
                     index += 1;
                 }
@@ -633,12 +748,13 @@ fn expand_text_rescan_owned(
                         rc: 198,
                     });
                 };
-                let name = expand_text(session, &braced[..end], budget, overlay)?.text;
+                let name = expand_text(session, &braced[..end], inner_rule, budget, overlay)?.text;
                 let value = overlay
                     .expand_global(session, global_name(reference_text(&name)))
                     .into_owned();
                 let after = index + 2 + end + 1;
-                contents_start = substitute_contents(&mut input, index, after, &value, budget)?;
+                contents_start =
+                    substitute_contents(&mut input, index, after, &value, rule, budget)?;
                 continue;
             }
             let name_len = global_name_len(remainder);
@@ -647,7 +763,8 @@ fn expand_text_rescan_owned(
                     .expand_global(session, &remainder[..name_len])
                     .into_owned();
                 let after = index + 1 + name_len;
-                contents_start = substitute_contents(&mut input, index, after, &value, budget)?;
+                contents_start =
+                    substitute_contents(&mut input, index, after, &value, rule, budget)?;
                 continue;
             }
         }
@@ -785,6 +902,7 @@ fn substitute_contents(
     index: usize,
     after: usize,
     value: &str,
+    rule: Backslashes,
     budget: &mut usize,
 ) -> Result<Option<usize>, SessionError> {
     if *budget == 0 {
@@ -795,7 +913,7 @@ fn substitute_contents(
     }
     *budget -= 1;
     input.replace_range(index..after, value);
-    Ok((!value.is_empty()).then_some(index))
+    Ok((!value.is_empty() || rule == Backslashes::Pairs).then_some(index))
 }
 
 fn lookup_return_macro(session: &StataSession, trimmed: &str) -> Option<String> {

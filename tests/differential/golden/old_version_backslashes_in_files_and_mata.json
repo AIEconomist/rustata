@@ -1,0 +1,72 @@
+{
+  "schema_version": 1,
+  "case_id": "old_version_backslashes_in_files_and_mata",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {},
+    "matrices": {},
+    "sample": null,
+    "dataset": {
+      "dataset_label": null,
+      "n_obs": 8,
+      "variables": [
+        {
+          "name": "text",
+          "storage_type": {
+            "kind": "str",
+            "width": 110
+          },
+          "label": "c\\\\d",
+          "display_format": "%110s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "do: a\\\\b rc0"
+            },
+            {
+              "kind": "str",
+              "value": "do old: a\\\\b rc0"
+            },
+            {
+              "kind": "str",
+              "value": "after do old: a\\\\\\\\b rc0"
+            },
+            {
+              "kind": "str",
+              "value": "include: a\\\\b rc0"
+            },
+            {
+              "kind": "str",
+              "value": "mata block: a\\\\b\\\\K3 rc0"
+            },
+            {
+              "kind": "str",
+              "value": "mata stata() later: a\\\\b rc0"
+            },
+            {
+              "kind": "str",
+              "value": "label: c\\\\d rc0"
+            },
+            {
+              "kind": "str",
+              "value": "delimit: a\\\\ b\\ rc0"
+            }
+          ]
+        }
+      ],
+      "value_labels": {
+        "old": {
+          "1": "a\\\\b"
+        }
+      },
+      "characteristics": [],
+      "sort_keys": [],
+      "unordered_tie_keys": null
+    },
+    "stdout": "Number of observations (_N) was 0, now 400.\n(400 missing values generated)\n------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: void kept(string scalar form) {\n>     real scalar row\n>     row = st_numscalar(\"row\") + 1\n>     st_numscalar(\"row\", row)\n>     st_sstore(row, \"text\", form + \": \" + st_global(\"R\") + \" rc\" + strofreal(st_numscalar(\"rc\")))\n> }\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\nend of do-file\nend of do-file\nend of do-file\n------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: void slashes() {\n> st_global(\"R\", \"a\\\\\\\\b\\\\\\\\`k'\" + strofreal(rows(1\\2\\3)))\n> }\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: void later() {\n> stata(\"global R a\\\\\\\\b\")\n> }\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\ndelimiter now ;\n. program define p;\n  1. version 8.2;\n  2. global R a\\\\\\\\\n> b\\\\;\n  3. end;\ndelimiter now cr\n. scalar rc = 0\n(392 observations deleted)\n",
+    "output_files": {},
+    "completed": true
+  }
+}

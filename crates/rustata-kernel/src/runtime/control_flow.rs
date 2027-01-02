@@ -1030,7 +1030,7 @@ fn exec_known_line(
         let mut slot = cache.try_borrow_mut().ok()?;
         return try_exec_cached(session, ctx, line_number, raw, &mut slot, Some(stream));
     }
-    if is_legacy_brace_version(session) {
+    if is_legacy_brace_version(session) || super::macros::rereads_backslashes(session, raw) {
         return None;
     }
     let header = raw.trim().strip_suffix('{')?.trim_end();
@@ -2609,7 +2609,13 @@ pub(crate) fn exec_if_line(
     let cond = rewrite_condition_refs(session, cond)?;
     if eval_condition(session, &cond)? {
         run_branch(session, |session| {
-            execute_expanded(session, ctx, line_number, command)
+            if !super::macros::pairs_backslashes(session) {
+                return execute_expanded(session, ctx, line_number, command);
+            }
+            // Black-box Stata 19.5, `version 8.2`: the command is read once more, with its macros
+            // and pairs of backslashes.
+            let command = expand_line_mut_cow(session, command)?;
+            execute_expanded(session, ctx, line_number, &command)
         })
     } else {
         session.set_else_skip(false);

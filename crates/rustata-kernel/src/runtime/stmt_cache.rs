@@ -332,6 +332,10 @@ pub(crate) fn try_exec_cached(
     if session.row_restriction().is_some() || session.by_group_context().is_some() {
         return None;
     }
+    // A plan has the text as typed, and a later pass may run under another version.
+    if super::macros::rereads_backslashes(session, raw_statement) {
+        return None;
+    }
     // Another session may have run on this thread.
     crate::commands::set_thread_varabbrev(session.varabbrev());
     crate::estimation::factor::set_thread_user_version(session.user_version_num());

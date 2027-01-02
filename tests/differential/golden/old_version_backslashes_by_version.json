@@ -1,0 +1,116 @@
+{
+  "schema_version": 1,
+  "case_id": "old_version_backslashes_by_version",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {},
+    "matrices": {},
+    "sample": null,
+    "dataset": {
+      "dataset_label": null,
+      "n_obs": 20,
+      "variables": [
+        {
+          "name": "text",
+          "storage_type": {
+            "kind": "str",
+            "width": 110
+          },
+          "label": null,
+          "display_format": "%110s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "6 line: \\server\\share 4 a\\`k' rc0"
+            },
+            {
+              "kind": "str",
+              "value": "7 line: \\server\\share 4 a\\`k' rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8 line: \\server\\share 4 a\\`k' rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 line: \\server\\share 4 a\\`k' rc0"
+            },
+            {
+              "kind": "str",
+              "value": "9 line: \\\\server\\share 4 a\\\\K rc0"
+            },
+            {
+              "kind": "str",
+              "value": "9.2 line: \\\\server\\share 4 a\\\\K rc0"
+            },
+            {
+              "kind": "str",
+              "value": "10 line: \\\\server\\share 4 a\\\\K rc0"
+            },
+            {
+              "kind": "str",
+              "value": "14 line: \\\\server\\share 4 a\\\\K rc0"
+            },
+            {
+              "kind": "str",
+              "value": "19.5 line: \\\\server\\share 4 a\\\\K rc0"
+            },
+            {
+              "kind": "str",
+              "value": "do-file: a\\\\b rc0"
+            },
+            {
+              "kind": "str",
+              "value": "prefix: a\\\\\\\\b rc0"
+            },
+            {
+              "kind": "str",
+              "value": "new prefix in old: a\\\\b rc0"
+            },
+            {
+              "kind": "str",
+              "value": "old runs program: a\\\\b rc0"
+            },
+            {
+              "kind": "str",
+              "value": "prefix runs program: a\\\\b rc0"
+            },
+            {
+              "kind": "str",
+              "value": "old runs new: a\\\\\\\\b c\\\\d c\\\\d rc0"
+            },
+            {
+              "kind": "str",
+              "value": "new runs new: a\\\\\\\\b c\\\\\\\\d c\\\\\\\\d rc0"
+            },
+            {
+              "kind": "str",
+              "value": "new runs old: a\\\\b c\\\\\\\\d c\\\\d rc0"
+            },
+            {
+              "kind": "str",
+              "value": "changes inside: \\\\a\\\\\\\\b\\\\ rc0"
+            },
+            {
+              "kind": "str",
+              "value": "call in turn: old\\\\\\\\ \\old\\\\\\\\ \\old\\\\\\\\ \\old\\\\\\\\ \\old\\\\\\\\ \\old\\\\\\\\ \\old\\\\\\\\ \\old\\\\\\\\ rc0"
+            },
+            {
+              "kind": "str",
+              "value": "line in turn: 224422442244224422442244 rc0"
+            }
+          ]
+        }
+      ],
+      "value_labels": {},
+      "characteristics": [],
+      "sort_keys": [],
+      "unordered_tie_keys": null
+    },
+    "stdout": "Number of observations (_N) was 0, now 400.\n(400 missing values generated)\n------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: void kept(string scalar form) {\n>     real scalar row\n>     row = st_numscalar(\"row\") + 1\n>     st_numscalar(\"row\", row)\n>     st_sstore(row, \"text\", form + \": \" + st_global(\"R\") + \" rc\" + strofreal(st_numscalar(\"rc\")))\n> }\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n(380 observations deleted)\n",
+    "output_files": {},
+    "completed": true
+  }
+}

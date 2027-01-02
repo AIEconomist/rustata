@@ -1,0 +1,476 @@
+{
+  "schema_version": 1,
+  "case_id": "old_version_backslashes_in_lines_and_macros",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {},
+    "matrices": {},
+    "sample": null,
+    "dataset": {
+      "dataset_label": null,
+      "n_obs": 110,
+      "variables": [
+        {
+          "name": "text",
+          "storage_type": {
+            "kind": "str",
+            "width": 110
+          },
+          "label": null,
+          "display_format": "%110s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "8.2 bare 1: a\\b rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 quoted 1: a\\b rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 compound 1: a\\ rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 before local 1: a`k'b rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 before global 1: a$g b rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 before braces 1: a${g}b rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 before plain dollar 1: a$ 1 rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 before open tick 1: a`b rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 before quote 1: a`\"x\"' rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 = text 1: a\\b rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 length 1: 1 rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 subinstr 1: a\\b rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 inside =exp 1: 2 rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 inside :function 1: K\\a rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 contents 1: p\\x\\q rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 contents and run 1: p\\x rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 run and contents 1: a`s' rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 contents and local 1: p`k' rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 macval 1: p\\`macval(s)' rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 empty 1: a\\K\\G rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 nested 1:  rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 increment 1: a`i++'`i' rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 bare 2: a\\b rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 quoted 2: a\\b rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 compound 2: a\\ rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 before local 2: a\\Kb rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 before global 2: a\\G b rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 before braces 2: a\\Gb rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 before plain dollar 2: a\\$ 1 rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 before open tick 2: a\\`b rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 before quote 2: a\\`\"x\"' rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 = text 2: a\\b rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 length 2: 1 rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 subinstr 2: a\\b rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 inside =exp 2: 3 rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 inside :function 2: K\\a rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 contents 2: p\\x\\\\q rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 contents and run 2: p\\\\x rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 run and contents 2: a\\\\\\q rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 contents and local 2: p\\K rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 macval 2: p\\\\\\\\\\q rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 empty 2: a\\`k'\\$g rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 nested 2:  rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 increment 2: a\\1\\2 rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 bare 3: a\\\\b rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 quoted 3: a\\\\b rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 compound 3: a\\\\ rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 before local 3: a\\`k'b rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 before global 3: a\\$g b rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 before braces 3: a\\${g}b rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 before plain dollar 3: a\\$ 1 rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 before open tick 3: a\\`b rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 before quote 3: a\\`\"x\"' rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 = text 3: a\\\\b rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 length 3: 2 rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 subinstr 3: a\\\\b rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 inside =exp 3: 4 rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 inside :function 3: K\\\\a rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 contents 3: p\\\\x\\\\q rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 contents and run 3: p\\\\\\x rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 run and contents 3: a\\`s' rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 contents and local 3: p\\`k' rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 macval 3: p\\\\\\\\`macval(s)' rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 empty 3: a\\\\K\\\\G rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 nested 3:  rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 increment 3: a\\`i++'\\`i' rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 bare 4: a\\\\b rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 quoted 4: a\\\\b rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 compound 4: a\\\\ rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 before local 4: a\\\\Kb rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 before global 4: a\\\\G b rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 before braces 4: a\\\\Gb rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 before plain dollar 4: a\\\\$ 1 rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 before open tick 4: a\\\\`b rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 before quote 4: a\\\\`\"x\"' rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 = text 4: a\\\\b rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 length 4: 2 rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 subinstr 4: a\\\\b rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 inside =exp 4: 5 rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 inside :function 4: K\\\\a rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 contents 4: p\\\\x\\\\\\q rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 contents and run 4: p\\\\\\\\x rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 run and contents 4: a\\\\\\\\\\q rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 contents and local 4: p\\\\K rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 macval 4: p\\\\\\\\\\\\\\\\\\\\q rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 empty 4: a\\\\`k'\\\\$g rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 nested 4:  rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 increment 4: a\\\\1\\\\2 rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 bare 5: a\\\\\\b rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 quoted 5: a\\\\\\b rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 compound 5: a\\\\\\ rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 before local 5: a\\\\`k'b rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 before global 5: a\\\\$g b rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 before braces 5: a\\\\${g}b rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 before plain dollar 5: a\\\\$ 1 rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 before open tick 5: a\\\\`b rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 before quote 5: a\\\\`\"x\"' rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 = text 5: a\\\\\\b rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 length 5: 3 rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 subinstr 5: a\\\\\\b rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 inside =exp 5: 6 rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 inside :function 5: K\\\\\\a rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 contents 5: p\\\\\\x\\\\\\q rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 contents and run 5: p\\\\\\\\\\x rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 run and contents 5: a\\\\`s' rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 contents and local 5: p\\\\`k' rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 macval 5: p\\\\\\\\\\\\\\`macval(s)' rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 empty 5: a\\\\\\K\\\\\\G rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 nested 5:  rc0"
+            },
+            {
+              "kind": "str",
+              "value": "8.2 increment 5: a\\\\`i++'\\\\`i' rc0"
+            }
+          ]
+        }
+      ],
+      "value_labels": {},
+      "characteristics": [],
+      "sort_keys": [],
+      "unordered_tie_keys": null
+    },
+    "stdout": "Number of observations (_N) was 0, now 400.\n(400 missing values generated)\n------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: void kept(string scalar form) {\n>     real scalar row\n>     row = st_numscalar(\"row\") + 1\n>     st_numscalar(\"row\", row)\n>     st_sstore(row, \"text\", form + \": \" + st_global(\"R\") + \" rc\" + strofreal(st_numscalar(\"rc\")))\n> }\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n(290 observations deleted)\n",
+    "output_files": {},
+    "completed": true
+  }
+}

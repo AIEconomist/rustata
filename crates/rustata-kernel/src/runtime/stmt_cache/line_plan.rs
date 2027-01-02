@@ -16,7 +16,7 @@ use crate::runtime::control_flow::{
 use crate::runtime::expr::{BinaryOp, Expr, UnaryOp, eval_expr, parse_expr, stata_value_to_scalar};
 use crate::runtime::macros::{
     closes_compound_quote, contains_any, escapes_behind, global_name_len, hold_no_reference,
-    is_local_macro_name, is_macro_name_byte, split_function_name,
+    is_local_macro_name, is_macro_name_byte, rereads_backslashes, split_function_name,
 };
 use crate::runtime::source::is_valid_stata_name;
 use crate::runtime::stmt_cache::CachedStmtSlot;
@@ -121,14 +121,20 @@ impl Reference {
     /// Whether its contents can be all of a string literal ([`is_literal`]).
     fn is_literal(&self, session: &StataSession, compound: bool) -> bool {
         let text = self.value(session);
-        hold_no_reference(text) && is_literal(text, compound)
+        is_copied(session, text) && is_literal(text, compound)
     }
 
     /// Whether it holds text that needs no more expansion, and nothing that looks like a weight or
     /// an element.
     fn is_plain(&self, session: &StataSession) -> bool {
-        !self.has(session, *b"`$[")
+        let text = self.value(session);
+        !contains_any(text, *b"`$[") && !rereads_backslashes(session, text)
     }
+}
+
+/// Whether the contents of a macro are copied as they are.
+fn is_copied(session: &StataSession, contents: &str) -> bool {
+    hold_no_reference(contents) && !rereads_backslashes(session, contents)
 }
 
 /// The pieces of `text`, `None` where it holds a reference by more than a name, or a backslash that
@@ -173,7 +179,7 @@ pub(super) fn fill_text(session: &StataSession, pieces: &[Piece], out: &mut Stri
                     Some(Piece::Text(text)) => text.starts_with('`'),
                     Some(Piece::Macro(_)) => true,
                 };
-                if !hold_no_reference(value) || escapes_behind(value) > 0 && may_escape() {
+                if !is_copied(session, value) || escapes_behind(value) > 0 && may_escape() {
                     return None;
                 }
                 out.push_str(value);
@@ -1340,7 +1346,7 @@ impl HeaderPlan {
         is_line: bool,
         session: &StataSession,
     ) -> Option<Result<Header, SessionError>> {
-        if self.misses >= MAX_MISSES {
+        if self.misses >= MAX_MISSES || rereads_backslashes(session, header) {
             return None;
         }
         if self.kind.is_none() && self.misses == RUNS_BEFORE {
