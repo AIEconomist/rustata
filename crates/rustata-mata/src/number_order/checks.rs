@@ -91,6 +91,21 @@ pub(crate) fn check_steps(steps: &[Do], blocks: &[BlockLoop], numbers: &[Holds],
     }
 }
 
+/// The same for a pass with the inner loops written out. Some of its jumps lead `outside`.
+pub(super) fn check_pass(pass: &[Do], numbers: &[Holds], outside: u32) {
+    let mut steps = pass.to_vec();
+    for step in &mut steps {
+        match step.target() {
+            Some(to) if *to == outside => *to = pass.len() as u32,
+            _ => {}
+        }
+    }
+    steps.push(Do::Leave { exit: 0 });
+    let exits = steps.iter().filter_map(|step| step.exit()).max();
+    let nothing = vec![Vec::new(); usize::from(exits.unwrap_or(0)) + 1];
+    check_steps(&steps, &[], numbers, &nothing);
+}
+
 /// The steps of `new` do the same as those of `old`, one after the other, and lead to the same ones.
 /// `starts` are the first steps of blocks in both.
 pub(super) fn check_joined(old: &[Do], new: &[Do], starts: impl Iterator<Item = (u32, u32)>) {
