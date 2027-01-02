@@ -3034,6 +3034,16 @@ fn register_core(map: &mut HashMap<&'static str, BuiltinEntry>, next_id: &mut u1
                 _ => f64::NAN,
             }))
         },
+        "_gauss_hermite_nodes" [M::PURE_READONLY] => |c| {
+            c.builtin_arity(1, 1)?;
+            // Black-box Stata 19.5: a fraction is cut off, and 195 is the largest number.
+            let n = c.real_scalar(0)?.value().map(f64::trunc);
+            let n = n.filter(|n| (1.0..=195.0).contains(n));
+            let n = n.ok_or_else(|| range_error(&c.what()))? as usize;
+            let (nodes, weights) = crate::quadrature::gauss_hermite(n);
+            let cells = nodes.into_iter().chain(weights).map(MataReal::new);
+            Ok(rv(Matrix::from_vec(2, n, cells.collect())?))
+        },
         "symeigensystem" [M::mutate_slot((1 << 1) | (1 << 2), E::PURE)] => |c| b_symeigensystem(c, false),
         "_symeigensystem" [M::mutate_slot((1 << 0) | (1 << 1) | (1 << 2), E::PURE)] => |c| b_symeigensystem(c, true),
         "eigensystemselecti" [M::mutate_slot((1 << 2) | (1 << 3), E::PURE)] => |c| {
