@@ -18,6 +18,7 @@ pub mod io;
 pub(crate) mod narrowing;
 pub mod nonparam;
 pub mod panel;
+pub mod panel_tables;
 pub mod pkg_mirror;
 mod rank_correlation;
 mod replace_blocks;
@@ -899,6 +900,18 @@ impl Iterator for SelectedRows<'_> {
     }
 }
 
+/// Run a command that leaves no `r()` when it fails, not even that of an earlier command.
+pub(crate) fn without_r_after_failure<T>(
+    session: &mut StataSession,
+    run: impl FnOnce(&mut StataSession) -> Result<T, SessionError>,
+) -> Result<T, SessionError> {
+    let result = run(session);
+    if result.is_err() {
+        session.r_returns_mut().clear();
+    }
+    result
+}
+
 /// Evaluate combined `if` and `in` qualifiers (plus active `by`-group row restriction) into a
 /// compact [`RowSelection`], using the prepared columns of the dataset and [`BoundNumExpr`]
 /// when safe.
@@ -1481,8 +1494,19 @@ pub(crate) fn resolve_exported_vars(
     dataset: &StataDataset,
     raw: &str,
 ) -> Result<Vec<String>, SessionError> {
-    if raw.trim().is_empty() {
-        return resolve_varlist(dataset, raw, true);
+    let list = raw.trim();
+    let inner = list
+        .strip_prefix('(')
+        .and_then(|list| list.strip_suffix(')'));
+    if inner.unwrap_or(list).trim().is_empty() {
+        return resolve_varlist(dataset, "", true);
+    }
+    let in_name = |c: char| c.is_alphanumeric() || c == '_';
+    if raw
+        .match_indices('(')
+        .any(|(at, _)| raw[..at].ends_with(in_name))
+    {
+        return Err(SessionError::runtime(101, "( not allowed"));
     }
     resolve_varlist_repeats(dataset, raw)
 }

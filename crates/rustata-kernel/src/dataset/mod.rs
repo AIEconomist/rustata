@@ -2118,6 +2118,18 @@ impl StataDataset {
         self.mark_data_changed();
     }
 
+    /// Drop the value labels whose name is one of `names` or starts with one. The data don't count
+    /// as changed.
+    pub(crate) fn drop_temporary_labels(&mut self, names: &[&String]) {
+        let is_temporary = |label: &str| names.iter().any(|name| label.starts_with(name.as_str()));
+        if self.value_labels.keys().any(|label| is_temporary(label)) {
+            self.value_labels.retain(|label, _| !is_temporary(label));
+            self.value_label_bytes
+                .retain(|label, _| !is_temporary(label));
+            self.mark_data_changed();
+        }
+    }
+
     pub fn clear_value_labels(&mut self) {
         self.value_labels = Shared::default();
         self.value_label_bytes = Shared::default();

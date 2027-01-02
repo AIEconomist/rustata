@@ -600,15 +600,17 @@ pub fn exec_statsby(
     let (main_head, opts_text) = (&head[..comma], head.get(comma + 1..).unwrap_or(""));
     let (exp_text, if_expr, in_range) = extract_if_in(main_head)?;
     let opts = parse_statsby_options(opts_text)?;
-    let exp_text = group_list(&exp_text)?;
+    let exp_text = group_list(&exp_text, 111)?;
     if old {
         let (main, _) = split_options_relocated(&command)?;
         let weight = extract_raw_weight_clause(&mask_strings(&main)).1;
         if if_expr.is_some() || in_range.is_some() || weight.is_some() {
             return Err(SessionError::runtime(101, "if, in and weights not allowed"));
         }
-        if extract_if_in(&main)?.2.is_some() && time_keys(session.dataset()).is_none() {
-            let what = "statsby \"command in ...\" for data without a time variable";
+        let (start, _, fixed) = split_prefixes(session, &command);
+        let refused = start == fixed || time_keys(session.dataset()).is_none();
+        if extract_if_in(&main)?.2.is_some() && refused {
+            let what = "statsby \"command in ...\" with eststo or without a time variable";
             return Err(SessionError::not_implemented(what));
         }
         if exp_text.trim().is_empty() || find_top_level(&exp_text, '/').is_some() {
@@ -779,6 +781,8 @@ pub fn exec_statsby(
     let older_model = older.macros.get("cmd").is_some_and(|cmd| !cmd.is_empty())
         && (older.get_matrix("b").is_some() || session.e_sample().is_some());
     let mut has_fits = false;
+    let posts_sample =
+        name.len() > 3 && "ereturn".starts_with(name) && command.contains("esample(");
     let marker = (0..).map(|i| format!("__statsby_{i}"));
     let mut marker = marker.skip_while(|name| original.variable_index(name).is_some());
     let marker = marker.next().unwrap_or_default();
@@ -828,7 +832,8 @@ pub fn exec_statsby(
         let results = session.e_returns();
         has_fits |= !results.scalars.is_empty()
             || !results.macros.is_empty()
-            || !results.matrices.is_empty();
+            || !results.matrices.is_empty()
+            || posts_sample;
         let mut sample = None;
         if reads_sample.get() {
             session.materialize_deferred_esample();
@@ -943,11 +948,24 @@ pub fn exec_statsby(
         }
         if by_time.is_some() {
             // The sorts by the group and back leave the data as they are, but not the order of ties
-            // in later sorts.
-            let in_order = (groups.iter().flatten().copied()).eq(0..kept_rows.len());
-            let left_out = usize::from((1..all.len()).contains(&kept_rows.len()));
-            let sorts = if in_order { left_out } else { 3 };
-            (0..sorts).for_each(|_| session.skip_sort(all.len()));
+            // in later sorts. Black-box Stata 19.5: the first sort numbers the groups, those
+            // without a name in front, and the second puts the rows left out at the end.
+            let by: Vec<&StataVariable> = by_indices
+                .iter()
+                .map(|&i| &original.variables()[i])
+                .collect();
+            let count_sort = |first: &dyn Fn(usize) -> bool| {
+                let behind = |&row: &usize| PackedByte::from_raw((!first(row)).into());
+                let behind = ColumnData::Byte(all.iter().map(behind).collect());
+                let behind = std::iter::once(StataVariable::new("", behind));
+                let keys = sort_keys(all.len(), behind.chain(by.iter().map(|&v| v.clone())));
+                let places: Vec<usize> = (0..=by.len()).collect();
+                (session.sort_order_of(&keys, &places, 0, all.len(), true)).is_some()
+            };
+            count_sort(&|row| by.iter().any(|v| cell_is_missing(v, row)));
+            if count_sort(&|row| kept_rows.binary_search(&row).is_ok()) {
+                session.skip_sort(all.len());
+            }
         }
         let by_columns = by_vars.iter().filter_map(|v| original.variable(v));
         let by_columns: Vec<_> = by_columns.collect();

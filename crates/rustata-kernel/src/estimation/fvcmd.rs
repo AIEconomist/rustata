@@ -115,6 +115,17 @@ struct Atom {
     omit: bool,
 }
 
+/// r(109) for a factor or time-series operator on a string variable.
+fn refuse_operator_on_text(dataset: &StataDataset, atom: &Atom) -> Result<(), SessionError> {
+    let variable = dataset.variable(&atom.var);
+    let is_text = variable.is_some_and(|variable| variable.storage_type().is_string());
+    if is_text && (atom.is_factor() || !atom.ts.is_empty()) {
+        let message = format!("{}: string variable", atom.var);
+        return Err(SessionError::runtime(109, message));
+    }
+    Ok(())
+}
+
 impl Atom {
     fn is_factor(&self) -> bool {
         !matches!(self.kind, AtomKind::Cont)
@@ -2367,6 +2378,13 @@ fn list_terms(ctx: &ParseCtx<'_>, text: &str, in_group: bool) -> Result<Vec<Stri
         }
         // Validate (resolves names, checks operators / tsset).
         let parsed = ctx.item(&item)?;
+        // Black-box Stata 19.5: `fvunab` refuses the text variable `b` in `L.b`, but not in `L.(a b)`.
+        let of_group = fv && !item.contains('#') && (item.contains(".(") || item.contains(")("));
+        for atom in parsed.iter().flatten() {
+            if atom.is_factor() || !of_group {
+                refuse_operator_on_text(ctx.session.dataset(), atom)?;
+            }
+        }
         if item.contains('#') {
             if item.contains('(') {
                 for term in &parsed {
@@ -2805,15 +2823,7 @@ fn collect_unop_list(
     let mut factor_keys: Vec<(String, String)> = Vec::new();
     for term in terms {
         for atom in term {
-            let is_str = ds
-                .variable(&atom.var)
-                .is_some_and(|v| v.storage_type().is_string());
-            if is_str && (atom.is_factor() || !atom.ts.is_empty()) {
-                return Err(SessionError::runtime(
-                    109,
-                    format!("{}: string variable", atom.var),
-                ));
-            }
+            refuse_operator_on_text(ds, atom)?;
             let ts_key = if fv { atom.ts.clone() } else { String::new() };
             let key = (ts_key, atom.var.clone());
             let bucket = if atom.is_factor() {

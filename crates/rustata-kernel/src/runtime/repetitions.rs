@@ -1183,8 +1183,11 @@ mod tests {
             let command = &command.replace(", reps(30)", ", reps(60)");
             assert!(command.contains("reps(60)"), "{command}");
             let expected = all_that_is_left("", &body, command, 1);
-            // All threads for four of them each, then two for at least eight, and the rest alone.
-            for (threads, least) in [(8, 40), (4, 24)] {
+            for threads in [8, 4] {
+                // All threads for four of them each, then two for at least eight, and the rest
+                // alone. A session has no more threads than the machine has processors.
+                let workers = threads.min(crate::parallel::host_processors_max());
+                let least = 4 * workers + if workers > 2 { 8 } else { 0 };
                 let found = all_that_is_left("", &body, command, threads);
                 assert_eq!(found, expected, "{threads} {command}");
                 let counted = COUNTED.get();

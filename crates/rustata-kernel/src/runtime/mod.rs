@@ -36,6 +36,7 @@ use crate::session::{
 use crate::stata_parser::{PrefixKind, SourceContext, parse_command_shape};
 
 use self::control_flow::StoredProgram;
+pub(crate) use self::control_flow::holds_several_commands;
 use self::expr::eval_scalar_expr;
 use self::source::{SourceCursor, SourceItem, is_valid_stata_name};
 
@@ -530,7 +531,8 @@ pub(crate) fn with_prefixes(
         // request unwinds (Stata's `capture` would only defer the Break to the next boundary).
         Err(err) if err.is_interrupted() && session.cancel_token().is_cancelled() => Err(err),
         Err(err) => {
-            if effective_output {
+            // An error without words has printed what there is to say.
+            if effective_output && err.to_string().trim_start() != format!("(r({}))", err.rc()) {
                 session.set_output_enabled(true);
                 session.write_output_line(&format!("{err}\nr({});", err.rc()));
                 session.set_output_enabled(prev_output_enabled);
@@ -906,6 +908,8 @@ fn classify_by_command(
         | "ineqdeco"
         | "prais"
         | "teffects" => ByClass::PerGroupMasked,
+        // `_n` and the row before are those of all the data.
+        "xttab" | "xttrans" => ByClass::PerGroupMasked,
         "eststo" | "logi" | "olo" | "olog" | "ologi" | "opr" | "opro" | "oprob" | "oprobi"
         | "mlog" | "mlogi"
             if cmd_word == cmd_lower =>
@@ -924,6 +928,7 @@ fn classify_by_command(
         | "scalar" | "tsset" | "xtset" | "iis" | "tis" | "by" | "bys" | "byso" | "bysor" | "bysort"
         // Black-box Stata 19.5: `by g: mean y` is r(190) (`by g: eststo: mean y` runs).
         | "mean"
+        | "ratio"
         | "total"
         | "sh"
         | "she"
@@ -1087,7 +1092,7 @@ fn dispatch_with_by_prefix(
     {
         return Err(SessionError::runtime(190, "in may not be combined with by"));
     }
-    // The panels that `xtsum, i()` declares would be lost: each group runs on a copy of its rows.
+    // The panels that `i()` declares would be lost: each group runs on a copy of its rows.
     if cmd_lower == "xtsum"
         && class == ByClass::PerGroup
         && let Ok(clauses) = relocate_clauses(rest, &cmd_lower)
@@ -1095,7 +1100,9 @@ fn dispatch_with_by_prefix(
             crate::commands::parse_options(crate::commands::split_options(&clauses).1)
         && given.iter().any(|option| option.raw_name == "i")
     {
-        return Err(SessionError::not_implemented("by ...: xtsum, i()"));
+        return Err(SessionError::not_implemented(format!(
+            "by ...: {cmd_lower}, i()"
+        )));
     }
     match class {
         ByClass::OneCall => {
@@ -1190,6 +1197,11 @@ fn run_by_per_group(
         (parsed_once && mentions_returns(inner_body, b'r')).then(|| session.r_returns().clone());
     let mut outcome = Ok(Flow::Normal);
     let mut any_group = false;
+    let overall = is("ci", 2)
+        .then(|| crate::commands::nonparam::ci_without_total(inner_body))
+        .flatten();
+    let inner_body = overall.as_deref().unwrap_or(inner_body);
+    let mut r_at_last_group = None;
     let outer_later_group = session.in_later_by_group;
     for (start, end) in bounds {
         session.in_later_by_group = start > 0;
@@ -1204,6 +1216,9 @@ fn run_by_per_group(
                 outcome = Err(err);
                 break;
             }
+        }
+        if overall.is_some() {
+            r_at_last_group = Some(session.r_returns().clone());
         }
         let last_r = first_r
             .as_ref()
@@ -1250,6 +1265,20 @@ fn run_by_per_group(
     session.in_later_by_group = outer_later_group;
     session.set_dataset(original);
     session.set_by_group_context(previous);
+    // Black-box Stata 19.5: `total` adds the interval of all rows, where `if` and weights see the
+    // whole data and the `r()` of before the last group. Its results are those that stay.
+    if outcome.is_ok()
+        && let Some(r_returns) = r_at_last_group
+    {
+        *session.r_returns_mut() = r_returns;
+        if session.output_enabled() {
+            write_by_header(session, "-> Total", true);
+        }
+        match dispatch_command(session, ctx, line_number, inner_body) {
+            Err(err) if !rc0 || err.rc() == 1 => return Err(err),
+            _ => {}
+        }
+    }
     outcome
 }
 
@@ -2272,6 +2301,8 @@ fn run_own_command(
         "iis" => crate::commands::panel::exec_iis(session, rest)?,
         "tis" => crate::commands::panel::exec_tis(session, rest)?,
         "xtsum" => crate::commands::panel::exec_xtsum(session, rest)?,
+        "xttab" => crate::commands::panel_tables::exec_xttab(session, rest)?,
+        "xttrans" => crate::commands::panel_tables::exec_xttrans(session, rest)?,
         "xtdes" | "xtdesc" | "xtdescr" | "xtdescri" | "xtdescrib" | "xtdescribe" => {
             crate::commands::panel::exec_xtdescribe(session, rest)?
         }
@@ -2338,6 +2369,7 @@ fn run_own_command(
         "estadd" => crate::estimation::eststo::exec_estadd(session, rest)?,
         "mean" => crate::estimation::mean::exec_mean(session, rest)?,
         "total" => crate::estimation::mean::exec_total(session, rest)?,
+        "ratio" => crate::estimation::mean::exec_ratio(session, rest)?,
         "prop" | "propo" | "propor" | "proport" | "proporti" | "proportio" | "proportion" => {
             crate::estimation::mean::exec_proportion(session, rest)?
         }
@@ -2791,6 +2823,9 @@ fn run_own_command(
             };
             crate::estimation::stepwise::exec_stepwise(session, &full)?;
         }
+        "testnl" if session.program("testnl").is_none() => {
+            crate::estimation::testnl::exec_testnl(session, rest)?
+        }
         "nlcom" if session.program("nlcom").is_none() => {
             crate::estimation::nlcom::exec_nlcom(session, rest)?
         }
@@ -3223,6 +3258,7 @@ fn supports_post_option_relocation(cmd_lower: &str) -> bool {
                 | "stcox"
                 | "streg"
                 | "mean"
+                | "ratio"
                 | "total"
                 | "pca"
                 | "alpha"

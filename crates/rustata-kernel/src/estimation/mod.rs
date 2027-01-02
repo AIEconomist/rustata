@@ -73,6 +73,7 @@ pub mod nlcom;
 mod normal_rows;
 pub mod ols_direct;
 mod ordered_products;
+pub mod testnl;
 pub(crate) use rustata_mata::ordered_sums;
 pub mod outreg;
 pub(crate) use rustata_mata::pair_sums;

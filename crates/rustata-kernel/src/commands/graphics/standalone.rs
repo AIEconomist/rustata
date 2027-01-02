@@ -298,6 +298,9 @@ fn finish_graph(
         quiet_legend,
         true,
     )?;
+    if !default_note.is_empty() {
+        gopts.note.get_or_insert_with(|| vec![default_note]);
+    }
     apply_graph_options(
         session,
         &mut spec,
@@ -307,9 +310,6 @@ fn finish_graph(
     )?;
     if gopts.title.is_none() {
         spec.title = Some(default_title.to_string());
-    }
-    if gopts.note.is_none() {
-        spec.note = Some(default_note);
     }
     record_plot(session, spec, gopts.target())
 }
@@ -329,6 +329,7 @@ pub fn exec_lowess(session: &mut StataSession, rest: &str) -> Result<(), Session
     let mut generate: Vec<String> = Vec::new();
     let mut nograph = false;
     let (mut gopts, mut markers) = (GraphOptions::default(), MarkerOptions::default());
+    let mut line_look = MarkerOptions::default();
     for opt in graph_options(opts_raw)? {
         let n = opt.name.as_str();
         if matches!(n, "m" | "s" | "so" | "sor") && opt.arg.is_none() {
@@ -364,7 +365,9 @@ pub fn exec_lowess(session: &mut StataSession, rest: &str) -> Result<(), Session
             }
         } else if opt_is(n, "nograph", 3) {
             nograph = true;
+        } else if markers.colors.take(&opt) {
         } else if opt_is(n, "lineopts", 5) || opt_is(n, "rlopts", 4) {
+            line_look.read_line(session, &opt)?;
         } else if n == "by" && opt.is_given() && !opt.is_blank() {
             return Err(not_yet("lowess", "by()"));
         } else {
@@ -406,11 +409,14 @@ pub fn exec_lowess(session: &mut StataSession, rest: &str) -> Result<(), Session
         .collect();
     let mut spec = PlotSpec::new("", PlotKind::Twoway);
     spec.command = Some(command);
+    let (slot, style) = markers.look(&mut spec, 0);
     spec.layers
-        .push(scatter_layer(scatter, var_label(session, &y), 0));
+        .push(scatter_layer(scatter, var_label(session, &y), slot));
+    *layer_style_mut(&mut spec.layers[0]) = style;
     markers.mark(session, &mut spec, 0, scatter_rows.into_iter())?;
     let label = format!("lowess: {}", var_label(session, &y));
     spec.layers.push(line_layer(line, label, 1));
+    line_look.paint_line(&mut spec);
     spec.metadata.insert(
         "lowess".into(),
         json!({
@@ -563,6 +569,7 @@ pub fn exec_lpoly(session: &mut StataSession, rest: &str) -> Result<(), SessionE
     let mut ci = false;
     let mut level = crate::estimation::result::DEFAULT_CONFIDENCE_LEVEL;
     let (mut gopts, mut markers) = (GraphOptions::default(), MarkerOptions::default());
+    let mut line_look = MarkerOptions::default();
     let (mut seen, mut repeated): (Vec<&str>, Option<String>) = (Vec::new(), None);
     let mut word_kernel: Option<Kernel> = None;
     for opt in graph_options(opts_raw)? {
@@ -624,7 +631,9 @@ pub fn exec_lpoly(session: &mut StataSession, rest: &str) -> Result<(), SessionE
             ci = true;
         } else if crate::estimation::result::is_level_option(n) {
             level = crate::estimation::result::parse_level_option(opt.arg.as_deref())?;
-        } else if opt_is(n, "lineopts", 5) || opt_is(n, "ciopts", 4) {
+        } else if opt_is(n, "lineopts", 5) {
+            line_look.read_line(session, &opt)?;
+        } else if opt_is(n, "ciopts", 4) || markers.colors.take(&opt) {
         } else {
             take_graph_option(&mut gopts, &opt)?;
         }
@@ -815,7 +824,10 @@ pub fn exec_lpoly(session: &mut StataSession, rest: &str) -> Result<(), SessionE
     let mut slot = 0u8;
     if !noscatter {
         let scatter: Vec<(f64, f64)> = sample.iter().map(|&(_, x, y, _)| (x, y)).collect();
-        spec.layers.push(scatter_layer(scatter, ylabel.clone(), 0));
+        let (slot_of_markers, style) = markers.look(&mut spec, 0);
+        let layer = scatter_layer(scatter, ylabel.clone(), slot_of_markers);
+        spec.layers.push(layer);
+        *layer_style_mut(&mut spec.layers[0]) = style;
         markers.mark(session, &mut spec, 0, sample.iter().map(|&(row, ..)| row))?;
         slot = 1;
     }
@@ -852,6 +864,7 @@ pub fn exec_lpoly(session: &mut StataSession, rest: &str) -> Result<(), SessionE
     gaps.insert(spec.layers.len().to_string(), json!(starts));
     spec.layers
         .push(line_layer(line, "lpoly smooth".to_string(), slot));
+    line_look.paint_line(&mut spec);
     if gaps.values().any(|starts| *starts != json!([])) {
         spec.metadata.insert("subpath_starts".into(), gaps.into());
     }
@@ -870,7 +883,7 @@ pub fn exec_lpoly(session: &mut StataSession, rest: &str) -> Result<(), SessionE
     }
     spec.metadata.insert("lpoly".into(), meta);
     let defaults = (var_label(session, &x), ylabel);
-    let bw_text = h_opt.map_or_else(|| ".".to_string(), note_number);
+    let bw_text = h_shown.map_or_else(|| ".".to_string(), note_number);
     let note = format!(
         "kernel = {}, degree = {degree}, bandwidth = {bw_text}",
         kernel.name(),
@@ -993,11 +1006,12 @@ pub fn exec_kdensity_graph(session: &mut StataSession, rest: &str) -> Result<(),
     let mut nograph = false;
     let mut normal = false;
     let mut gopts = GraphOptions::default();
+    let mut markers = MarkerOptions::default();
     let [mut own, mut of_normal] = [(); 2].map(|()| colors::ColorOptions::default());
     for opt in graph_options(opts_raw)? {
         let n = opt.name.as_str();
         // There are no markers.
-        if MarkerOptions::default().take(session, &opt, true)? {
+        if markers.take(session, &opt, true)? {
         } else if opt_is(n, "kernel", 1) {
             kernel = parse_kernel(&opt)?;
         } else if opt_is(n, "bwidth", 2) || n == "width" || n == "w" {
@@ -1210,11 +1224,13 @@ pub fn exec_kdensity_graph(session: &mut StataSession, rest: &str) -> Result<(),
     if at.is_some() {
         points.sort_by(|a, b| a.0.total_cmp(&b.0));
     }
+    let (slot, style) = markers.look(&mut spec, 0);
     spec.layers.push(line_layer(
         points.clone(),
         "Kernel density estimate".to_string(),
-        0,
+        slot,
     ));
+    *layer_style_mut(&mut spec.layers[0]) = style;
     own.paint(0, &mut spec.layers[0], "", false, 1.0);
     if normal {
         let (mean, sd) = smooth::mean_sd_weighted(&sample, is_fweight);

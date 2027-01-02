@@ -36,6 +36,16 @@ fn truncated_negative_binomial_above_other_limits() {
     );
 }
 
+/// Looser tolerances end the steps before the maximum, and the fit is the one at that point.
+#[test]
+fn truncated_negative_binomial_with_loose_tolerances() {
+    compare_counts(
+        "tnbreg_loose_tolerances",
+        1e-6,
+        r#""tnbreg c x year, tol(.1) ltol(.1) nrtol(.1)" "tnbreg c x z [pw=w], tol(.1) ltol(.1) nrtol(.1)" "tnbreg c x, tol(.1) ltol(.1) nrtol(.1)" "tnbreg c x year, dispersion(constant) tol(.1) ltol(.1) nrtol(.1)" "tnbreg c x z [pw=w], dispersion(constant) tol(.1) ltol(.1) nrtol(.1)" "tnbreg c x, dispersion(constant) tol(.1) ltol(.1) nrtol(.1)" "tnbreg c x year, tol(.01) ltol(.01) nrtol(.01)" "tnbreg c x z [pw=w], tol(.01) ltol(.01) nrtol(.01)" "tnbreg c x, tol(.01) ltol(.01) nrtol(.01)" "tnbreg c x year, dispersion(constant) tol(.01) ltol(.01) nrtol(.01)" "tnbreg c x z [pw=w], dispersion(constant) tol(.01) ltol(.01) nrtol(.01)" "tnbreg c x, dispersion(constant) tol(.01) ltol(.01) nrtol(.01)" "tnbreg c x year, ltol(.01) nrtol(.1)" "tnbreg c x z [pw=w], ltol(.01) nrtol(.1)" "tnbreg c x, ltol(.01) nrtol(.1)" "tnbreg c x year, dispersion(constant) ltol(.01) nrtol(.1)" "tnbreg c x z [pw=w], dispersion(constant) ltol(.01) nrtol(.1)" "tnbreg c x, dispersion(constant) ltol(.01) nrtol(.1)" "tnbreg c x year, ltol(.01)" "tnbreg c x z [pw=w], ltol(.01)" "tnbreg c x, ltol(.01)" "tnbreg c x year, dispersion(constant) ltol(.01)" "tnbreg c x z [pw=w], dispersion(constant) ltol(.01)" "tnbreg c x, dispersion(constant) ltol(.01)""#,
+    );
+}
+
 /// With `rhoforce`, one covariance that its two variances do not allow makes the variances of the
 /// outcome equation 0, and the test leaves out what the inverse of `e(V)` leaves out.
 #[test]
