@@ -50,6 +50,15 @@ fn large_effects_in_long_panels() {
     compare(case);
 }
 
+/// The likelihood of a panel far from the others comes from the outermost points.
+#[test]
+fn panel_at_the_outermost_points() {
+    let case = DiffCase::new("xt_binary_effects_outermost_points", OUTERMOST)
+        .require_matrices(["FITS"])
+        .tolerances(1e-10, 1e-7);
+    compare(case);
+}
+
 /// The fit starts at the coefficients without effects. Outcomes that are hardly possible there stop
 /// Stata's steps to these coefficients early.
 #[test]
@@ -236,6 +245,28 @@ foreach fit in "4 5 40 12 logit" "4 5 40 15 logit" {
     generate byte y = .2 + .8 * x - .5 * z + .5 * odd + u + e > 0
     quietly xtset id
     quietly xt`command' y x z odd, intpoints(`points')
+    matrix b = e(b)
+    matrix FITS = FITS \ (e(ll), e(ic), b)
+}
+"#;
+
+const OUTERMOST: &str = r#"
+clear
+set seed 123
+quietly set obs 50
+generate id = _n
+generate double u = cond(id == 1, 0, 1.2 * rnormal())
+generate double w = cond(id == 1, 1, 200)
+generate rows = cond(id == 1, 16, 10)
+quietly expand rows
+sort id, stable
+generate double x = .05 * rnormal()
+generate double off = cond(id == 1, -43, 0)
+generate byte y = cond(id == 1, 1, .2 * x + u + rlogistic() > 0)
+quietly xtset id
+matrix FITS = J(1, 5, .)
+foreach points in 60 180 195 {
+    quietly xtlogit y x [iw = w], offset(off) intpoints(`points') intmethod(ghermite)
     matrix b = e(b)
     matrix FITS = FITS \ (e(ll), e(ic), b)
 }

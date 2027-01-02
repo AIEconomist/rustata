@@ -185,7 +185,7 @@ fn binary_nodes(points: usize) -> (Vec<f64>, Vec<f64>) {
             [.., a, b] => 2.0 * b - a,
         };
         let mut slope = 0.0;
-        for _ in 0..10 {
+        for _ in 0..100 {
             let step;
             (slope, step) = newton(x);
             x -= step;
@@ -778,8 +778,8 @@ impl MlProblem for PanelMl<'_> {
 struct Pooled<'a>(PanelMl<'a>);
 
 impl Pooled<'_> {
-    /// The coefficients where the steps stop, from the share of successes.
-    fn start(&self, cancel: &CancelToken) -> Result<Vec<f64>, SessionError> {
+    /// The coefficients where the steps begin, from the share of successes.
+    fn first(&self) -> Vec<f64> {
         let all = &self.0;
         let (px, mut b) = (all.px, vec![0.0; all.px]);
         let (link, signs) = all.binary.as_ref().expect("a binary outcome");
@@ -801,7 +801,18 @@ impl Pooled<'_> {
             };
             b[px - 1] = index - sums[2] / sums[0];
         }
+        b
+    }
+
+    /// The coefficients where the steps from `b` stop, if they stay in reach.
+    fn stop(
+        &self,
+        mut b: Vec<f64>,
+        cancel: &CancelToken,
+    ) -> Result<Option<Vec<f64>>, SessionError> {
+        let px = self.0.px;
         let mut ll = self.loglik(&b);
+        let mut still = false;
         for _ in 0..DEFAULT_STOP.iterate {
             cancel.check()?;
             let at = self.derivs(&b);
@@ -819,13 +830,17 @@ impl Pooled<'_> {
                 scale /= 2.0;
                 best = self.loglik(&to(scale));
             }
-            if best.is_nan() || best < ll {
+            if !ll.is_finite() || !best.is_finite() {
+                return Ok(None);
+            }
+            if best < ll {
+                still = true;
                 break;
             }
             if longer {
                 loop {
                     let further = self.loglik(&to(scale + more));
-                    if further.is_nan() || further <= best + 1e-15 * best.abs() {
+                    if !further.is_finite() || further <= best + 1e-15 * best.abs() {
                         break;
                     }
                     best = further;
@@ -835,13 +850,16 @@ impl Pooled<'_> {
             }
             let next = to(scale);
             let mut moved = b.iter().zip(&next);
-            let still = moved.all(|(b, c)| (c - b).abs() <= 1e-14 * (1.0 + b.abs()));
+            still = moved.all(|(b, c)| (c - b).abs() <= 1e-14 * (1.0 + b.abs()));
             (b, ll) = (next, best);
             if still {
                 break;
             }
         }
-        Ok(b)
+        // Without a maximum the steps can go on or run away. Such a start is of no use.
+        let near = |eta: &f64| eta.abs() < 1e4;
+        let near = still && self.0.indices(&b).iter().all(near);
+        Ok(near.then_some(b))
     }
 
     /// The log likelihood of a panel, and the first two derivatives of its rows by the index.
@@ -854,7 +872,8 @@ impl Pooled<'_> {
         let certain = |&i: &usize| signs[i] * eta[i] > far;
         for &i in rows.iter().filter(|i| !certain(i)) {
             signs_here.push(signs[i]);
-            index.push(signs[i] * (signs[i] * eta[i]).max(-far));
+            let unlikely = signs[i] * eta[i] < -far;
+            index.push(if unlikely { -far * signs[i] } else { eta[i] });
         }
         let (mut ll, n) = ([0.0], index.len());
         let (mut d1, mut d2) = (vec![0.0; n], vec![0.0; n]);
@@ -988,17 +1007,20 @@ pub(crate) fn fit_binary(
         }),
         state: Mutex::default(),
     };
-    let eta = problem.indices(pooled);
-    let unlikely = |(eta, y): (&f64, &f64)| sign(y) * eta < -furthest(data.link);
-    let cut;
-    let pooled = if eta.iter().zip(data.y).any(unlikely) {
-        let model = Pooled(problem);
-        cut = model.start(cancel)?;
-        problem = model.0;
-        &cut[..]
-    } else {
-        pooled
+    let model = Pooled(problem);
+    let first = model.first();
+    let unlikely = |b: &[f64]| {
+        let eta = model.0.indices(b);
+        let mut rows = eta.iter().zip(data.y);
+        rows.any(|(eta, y)| sign(y) * eta < -furthest(data.link))
     };
+    let cut = if unlikely(&first) || unlikely(pooled) {
+        model.stop(first, cancel)?
+    } else {
+        None
+    };
+    let pooled = cut.as_deref().unwrap_or(pooled);
+    problem = model.0;
     // Black-box (`iterate(0)`): a share of the variance of .1, .2, and so on to .7, for as long as
     // the likelihood grows, with nodes that do not adapt.
     let at = |tenth: u8| {
